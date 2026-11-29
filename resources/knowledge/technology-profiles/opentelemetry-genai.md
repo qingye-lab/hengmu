@@ -15,32 +15,32 @@ quality_attributes:
 related:
 - technology.opentelemetry
 - domain.ai-agent
-last_reviewed: '2026-08-29'
+last_reviewed: '2026-11-29'
 review_after_days: 45
 source_policy: official-docs-required
 sources:
-- title: OpenTelemetry GenAI semantic conventions snapshot 67dff02
-  url: https://github.com/open-telemetry/semantic-conventions-genai/tree/67dff024110be5bd9f318006e733f4078e0f4c97
+- title: OpenTelemetry GenAI semantic conventions release v0.1.0 (d0e74ba)
+  url: https://github.com/open-telemetry/semantic-conventions-genai/tree/d0e74ba6c48bcc4ded473b1828a8212f06b23753
   authority: maintainer
   supports:
   - OTEL-SNAPSHOT
-- title: OpenTelemetry GenAI model manifest snapshot 67dff02
-  url: https://github.com/open-telemetry/semantic-conventions-genai/blob/67dff024110be5bd9f318006e733f4078e0f4c97/model/manifest.yaml
+- title: OpenTelemetry GenAI model manifest release v0.1.0 (d0e74ba)
+  url: https://github.com/open-telemetry/semantic-conventions-genai/blob/d0e74ba6c48bcc4ded473b1828a8212f06b23753/model/manifest.yaml
   authority: maintainer
   supports:
   - OTEL-MATURITY
-- title: OpenTelemetry GenAI attributes registry snapshot 67dff02
-  url: https://github.com/open-telemetry/semantic-conventions-genai/blob/67dff024110be5bd9f318006e733f4078e0f4c97/docs/registry/attributes/gen-ai.md
+- title: OpenTelemetry GenAI attributes registry release v0.1.0 (d0e74ba)
+  url: https://github.com/open-telemetry/semantic-conventions-genai/blob/d0e74ba6c48bcc4ded473b1828a8212f06b23753/docs/registry/attributes/gen-ai.md
   authority: maintainer
   supports:
   - OTEL-ATTRIBUTES
-- title: OpenTelemetry GenAI span conventions snapshot 67dff02
-  url: https://github.com/open-telemetry/semantic-conventions-genai/blob/67dff024110be5bd9f318006e733f4078e0f4c97/docs/gen-ai/gen-ai-spans.md
+- title: OpenTelemetry GenAI span conventions release v0.1.0 (d0e74ba)
+  url: https://github.com/open-telemetry/semantic-conventions-genai/blob/d0e74ba6c48bcc4ded473b1828a8212f06b23753/docs/gen-ai/gen-ai-spans.md
   authority: maintainer
   supports:
   - OTEL-SENSITIVE
 dynamic_facts: true
-version_range: Semantic conventions snapshot 67dff024110be5bd9f318006e733f4078e0f4c97, schema gen-ai-dev/1.42.0-dev, Development maturity.
+version_range: Semantic conventions release v0.1.0 at commit d0e74ba6c48bcc4ded473b1828a8212f06b23753, schema semconv-genai-dev/0.1.0-dev, Development maturity.
 ---
 
 # OpenTelemetry GenAI Semantic Conventions
@@ -127,8 +127,9 @@ complete behavioral evidence.
 
 ## Volatile facts
 
-This entry binds snapshot `67dff024110be5bd9f318006e733f4078e0f4c97`
-and schema `gen-ai-dev/1.42.0-dev`, both at Development maturity. Sensitive
+This entry binds release `v0.1.0` at commit
+`d0e74ba6c48bcc4ded473b1828a8212f06b23753` and schema
+`semconv-genai-dev/0.1.0-dev`, both at Development maturity. Sensitive
 content is opt-in. The conventions do not provide a privacy, retention,
 authorization, or trace-completeness guarantee.
 
@@ -136,5 +137,5 @@ authorization, or trace-completeness guarantee.
 
 - OTEL-ATTRIBUTES: The bound registry defines GenAI semantic attributes for interoperable instrumentation.
 - OTEL-SENSITIVE: Content-bearing telemetry requires explicit opt-in and separate privacy controls.
-- OTEL-SNAPSHOT: The exact repository snapshot and development schema identify the volatile contract.
+- OTEL-SNAPSHOT: The exact repository release commit and development schema identify the volatile contract.
 - OTEL-MATURITY: Development maturity means fields can change and must not be treated as a stable universal contract.

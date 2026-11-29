@@ -6,7 +6,7 @@ import re
 import sys
 import tempfile
 import unittest
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -20,12 +20,15 @@ sys.path.insert(0, str(SCRIPT_ROOT))
 import knowledge_model  # noqa: E402
 from build_project_profile import build_profile  # noqa: E402
 from inspect_repository import InspectionError, inspect_repository  # noqa: E402
+from knowledge_dates import latest_knowledge_review_date  # noqa: E402
 from knowledge_model import (  # noqa: E402
     KnowledgeError,
     validate_knowledge_tree,
     validate_markdown_entry,
 )
 from select_knowledge import SelectionError, select_knowledge  # noqa: E402
+
+KNOWLEDGE_TODAY = latest_knowledge_review_date()
 
 
 class TargetArchitectureTests(unittest.TestCase):
@@ -1049,7 +1052,7 @@ setup(name="example", install_requires=RUNTIME_REQUIREMENTS)
         manifest, entries = validate_knowledge_tree(
             ROOT / "resources" / "knowledge",
             schema_root=ROOT / "resources" / "schemas",
-            today=date(2026, 8, 29),
+            today=KNOWLEDGE_TODAY,
         )
 
         self.assertEqual(len(manifest["packs"]), 10)
@@ -1123,66 +1126,37 @@ setup(name="example", install_requires=RUNTIME_REQUIREMENTS)
                     )
                     self.assertEqual(set(entries), {"left", "right"})
 
-    def test_ai_knowledge_2026_freshness_boundaries_are_exact(self) -> None:
+    def test_ai_knowledge_freshness_boundaries_are_exact(self) -> None:
+        # Pin each fast-changing entry's review window so a silently
+        # lengthened window fails; derive the boundary from its review date.
         cases = (
-            (
-                "technology-profiles",
-                "model-context-protocol.md",
-                "technology-profile",
-                date(2026, 10, 13),
-                date(2026, 10, 14),
-            ),
-            (
-                "technology-profiles",
-                "opentelemetry-genai.md",
-                "technology-profile",
-                date(2026, 10, 13),
-                date(2026, 10, 14),
-            ),
-            (
-                "technology-profiles",
-                "a2a-protocol.md",
-                "technology-profile",
-                date(2026, 11, 27),
-                date(2026, 11, 28),
-            ),
-            (
-                "technology-profiles",
-                "agent-skills.md",
-                "technology-profile",
-                date(2026, 11, 27),
-                date(2026, 11, 28),
-            ),
-            (
-                "decision-guides",
-                "agent-evaluation-design.md",
-                "decision-guide",
-                date(2026, 11, 27),
-                date(2026, 11, 28),
-            ),
-            (
-                "reference-architectures",
-                "secure-agent-tool-runtime.md",
-                "reference-architecture",
-                date(2026, 11, 27),
-                date(2026, 11, 28),
-            ),
+            ("technology-profiles", "model-context-protocol.md", 45),
+            ("technology-profiles", "opentelemetry-genai.md", 45),
+            ("technology-profiles", "a2a-protocol.md", 90),
+            ("technology-profiles", "agent-skills.md", 90),
+            ("decision-guides", "agent-evaluation-design.md", 90),
+            ("reference-architectures", "secure-agent-tool-runtime.md", 90),
         )
-        for directory, filename, expected_kind, last_current, first_stale in cases:
+        for directory, filename, review_after_days in cases:
             path = ROOT / "resources" / "knowledge" / directory / filename
             with self.subTest(path=path.name):
+                metadata, _ = knowledge_model.parse_markdown_entry(path)
+                self.assertEqual(metadata["review_after_days"], review_after_days)
+                last_current = date.fromisoformat(
+                    str(metadata["last_reviewed"])
+                ) + timedelta(days=review_after_days)
                 validate_markdown_entry(
                     path,
                     schema_root=ROOT / "resources" / "schemas",
-                    expected_kind=expected_kind,
+                    expected_kind=metadata["kind"],
                     today=last_current,
                 )
                 with self.assertRaisesRegex(KnowledgeError, "is stale by 1 day"):
                     validate_markdown_entry(
                         path,
                         schema_root=ROOT / "resources" / "schemas",
-                        expected_kind=expected_kind,
-                        today=first_stale,
+                        expected_kind=metadata["kind"],
+                        today=last_current + timedelta(days=1),
                     )
 
     def test_knowledge_validator_rejects_future_review_date(self) -> None:
@@ -1193,23 +1167,26 @@ setup(name="example", install_requires=RUNTIME_REQUIREMENTS)
             / "decision-guides"
             / "agent-evaluation-design.md"
         )
+        metadata, _ = knowledge_model.parse_markdown_entry(source)
+        reviewed = date.fromisoformat(str(metadata["last_reviewed"]))
+        tomorrow = reviewed + timedelta(days=1)
         future = self.root / "future.md"
         future.write_text(
             source.read_text(encoding="utf-8").replace(
-                "last_reviewed: '2026-08-29'",
-                "last_reviewed: '2026-08-30'",
+                f"last_reviewed: '{reviewed.isoformat()}'",
+                f"last_reviewed: '{tomorrow.isoformat()}'",
             ),
             encoding="utf-8",
         )
         with self.assertRaisesRegex(
             KnowledgeError,
-            "last_reviewed 2026-08-30 is in the future",
+            f"last_reviewed {tomorrow.isoformat()} is in the future",
         ):
             validate_markdown_entry(
                 future,
                 schema_root=ROOT / "resources" / "schemas",
                 expected_kind="decision-guide",
-                today=date(2026, 8, 29),
+                today=reviewed,
             )
 
     def test_knowledge_validator_rejects_shallow_and_stale_entries(self) -> None:
@@ -1288,7 +1265,7 @@ setup(name="example", install_requires=RUNTIME_REQUIREMENTS)
         _, entries = validate_knowledge_tree(
             ROOT / "resources" / "knowledge",
             schema_root=ROOT / "resources" / "schemas",
-            today=date(2026, 8, 29),
+            today=KNOWLEDGE_TODAY,
         )
         decision = architecture_tool.load_yaml(
             ROOT / "resources" / "templates" / "architecture-decision.yaml"

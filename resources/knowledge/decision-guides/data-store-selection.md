@@ -18,7 +18,7 @@ review_after_days: 180
 source_policy: stable-principles-plus-official-docs
 sources:
 - title: Azure Data Store Models
-  url: https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview
+  url: https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/understand-data-store-models
   authority: official
 ---
 

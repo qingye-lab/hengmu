@@ -455,13 +455,19 @@ TECHNOLOGIES = (
         ("nextjs", "ssr", "rsc"),
         "https://nextjs.org/docs",
     ),
-    ("vue", "Vue", ("frontend",), ("vue", "spa"), "https://vuejs.org/guide/"),
+    (
+        "vue",
+        "Vue",
+        ("frontend",),
+        ("vue", "spa"),
+        "https://vuejs.org/guide/introduction.html",
+    ),
     (
         "astro",
         "Astro",
         ("frontend",),
         ("astro", "ssg", "islands"),
-        "https://docs.astro.build/",
+        "https://docs.astro.build/en/getting-started/",
     ),
     (
         "vite",

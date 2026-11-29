@@ -12,12 +12,15 @@ quality_attributes: []
 related: []
 legacy_ids:
 - domain-guidance:desktop-application
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: stable-principles-plus-official-docs
 sources:
-- title: OpenAI Practical Guide to Building Agents
-  url: https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/
+- title: Package and deploy Windows apps
+  url: https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/
+  authority: official
+- title: Apple XPC documentation
+  url: https://developer.apple.com/documentation/xpc
   authority: official
 ---
 

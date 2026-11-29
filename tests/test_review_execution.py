@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import datetime as dt
 import importlib.util
 import shutil
 import sys
@@ -23,6 +22,9 @@ assert SPEC and SPEC.loader
 architecture_tool = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(architecture_tool)
 import knowledge_model  # noqa: E402
+from knowledge_dates import latest_knowledge_review_date  # noqa: E402
+
+KNOWLEDGE_TODAY = latest_knowledge_review_date()
 
 
 class ReviewExecutionRuntimeTests(unittest.TestCase):
@@ -46,7 +48,7 @@ class ReviewExecutionRuntimeTests(unittest.TestCase):
                         knowledge_model.validate_knowledge_tree(
                             ROOT / "resources/knowledge",
                             schema_root=ROOT / "resources/schemas",
-                            today=dt.date(2026, 8, 29),
+                            today=KNOWLEDGE_TODAY,
                         )
                     )
                     with self.assertRaisesRegex(
@@ -63,7 +65,7 @@ class ReviewExecutionRuntimeTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(
             architecture_tool.ArchitectureError,
-            "knowledge foundation.evolutionary-architecture hash is stale",
+            r"knowledge [a-z0-9-]+\.[a-z0-9.-]+ hash is stale",
         ):
             architecture_tool.validate_decision(decision_path)
         architecture_tool.validate_decision(
@@ -89,20 +91,20 @@ class ReviewExecutionRuntimeTests(unittest.TestCase):
                 knowledge_model.validate_knowledge_tree(
                     knowledge_root,
                     schema_root=schema_root,
-                    today=dt.date(2026, 8, 29),
+                    today=KNOWLEDGE_TODAY,
                 )
                 first_count = mocked.call_count
                 knowledge_model.validate_knowledge_tree(
                     knowledge_root,
                     schema_root=schema_root,
-                    today=dt.date(2026, 8, 29),
+                    today=KNOWLEDGE_TODAY,
                 )
                 self.assertEqual(mocked.call_count, first_count)
                 target.write_bytes(target.read_bytes() + b"\n")
                 knowledge_model.validate_knowledge_tree(
                     knowledge_root,
                     schema_root=schema_root,
-                    today=dt.date(2026, 8, 29),
+                    today=KNOWLEDGE_TODAY,
                 )
                 self.assertGreater(mocked.call_count, first_count)
 
@@ -316,7 +318,7 @@ class ReviewExecutionRuntimeTests(unittest.TestCase):
         manifest, entries = knowledge_model.validate_knowledge_tree(
             ROOT / "resources" / "knowledge",
             schema_root=ROOT / "resources" / "schemas",
-            today=dt.date(2026, 8, 29),
+            today=KNOWLEDGE_TODAY,
         )
         manifest["packs"].clear()
         first_entry = next(iter(entries.values()))
@@ -325,7 +327,7 @@ class ReviewExecutionRuntimeTests(unittest.TestCase):
         fresh_manifest, fresh_entries = knowledge_model.validate_knowledge_tree(
             ROOT / "resources" / "knowledge",
             schema_root=ROOT / "resources" / "schemas",
-            today=dt.date(2026, 8, 29),
+            today=KNOWLEDGE_TODAY,
         )
         self.assertTrue(fresh_manifest["packs"])
         self.assertTrue(fresh_entries[first_entry.id].metadata["domains"])

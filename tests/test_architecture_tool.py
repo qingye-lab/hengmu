@@ -19,6 +19,8 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_PATH = ROOT / "resources" / "scripts" / "architecture_tool.py"
 sys.path.insert(0, str(SCRIPT_PATH.parent))
+from knowledge_dates import latest_knowledge_review_date  # noqa: E402
+
 SPEC = importlib.util.spec_from_file_location("architecture_tool", SCRIPT_PATH)
 assert SPEC and SPEC.loader
 architecture_tool = importlib.util.module_from_spec(SPEC)
@@ -731,7 +733,7 @@ class ArchitectureToolTests(unittest.TestCase):
         _, knowledge = architecture_tool.validate_knowledge_tree(
             ROOT / "resources" / "knowledge",
             schema_root=ROOT / "resources" / "schemas",
-            today=date(2026, 8, 29),
+            today=latest_knowledge_review_date(),
         )
         decision = architecture_tool.load_yaml(
             ROOT / "resources" / "templates" / "architecture-decision.yaml"

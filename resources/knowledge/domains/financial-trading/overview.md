@@ -12,13 +12,13 @@ quality_attributes: []
 related: []
 legacy_ids:
 - domain-guidance:financial-trading
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: stable-principles-plus-official-docs
 sources:
-- title: OpenAI Practical Guide to Building Agents
-  url: https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/
-  authority: official
+- title: 17 CFR 240.15c3-5 Risk management controls for brokers or dealers with market access
+  url: https://www.ecfr.gov/current/title-17/chapter-II/part-240/subject-group-ECFRc8401dcba174f73/section-240.15c3-5
+  authority: standard
 ---
 
 # Financial Trading Systems

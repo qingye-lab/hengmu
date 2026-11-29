@@ -13,24 +13,29 @@ quality_attributes:
 - reliability
 related:
 - domain.ai-agent
-last_reviewed: '2026-08-29'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: official-docs-required
 sources:
-- title: Agent2Agent Protocol specification v1.0.1
+- title: Agent2Agent Protocol specification (latest released version 1.0.0)
   url: https://a2a-protocol.org/latest/specification/
   authority: standard
   supports:
   - A2A-WIRE
   - A2A-TASK
   - A2A-SECURITY
-- title: Agent2Agent Protocol 1.0 announcement
-  url: https://a2a-protocol.org/latest/announcing-1.0/
+- title: A2A Protocol Ships v1.0 announcement
+  url: https://a2a-protocol.org/latest/blog/2026/03/12/a2a-protocol-ships-v10-production-ready-standard-for-agent-to-agent-communication/
   authority: official
   supports:
   - A2A-WIRE
+- title: A2A GitHub release v1.0.1
+  url: https://github.com/a2aproject/A2A/releases/tag/v1.0.1
+  authority: maintainer
+  supports:
+  - A2A-PATCH
 dynamic_facts: true
-version_range: Wire major 1.0 with current specification patch v1.0.1; verify the official patch and declared capabilities before use.
+version_range: Wire major 1.0; the specification site labels 1.0.0 as the latest released version and the maintainer repository publishes patch release v1.0.1; verify the negotiated patch and declared capabilities before use.
 ---
 
 # Agent2Agent Protocol
@@ -114,12 +119,15 @@ latency and cost.
 
 ## Volatile facts
 
-This entry binds wire major 1.0 and the current v1.0.1 specification patch.
+This entry binds wire major 1.0. The specification site labels 1.0.0 as
+the latest released version, while the maintainer repository publishes patch
+release v1.0.1; release candidates are not bound.
 Announcement language is not evidence of production fitness, security, or
 interoperability for a particular pair of implementations.
 
 ## Claim map
 
-- A2A-WIRE: The current official specification is v1.0.1 within wire major 1.0.
+- A2A-WIRE: The current official specification is wire major 1.0, labelled 1.0.0 on the specification site.
+- A2A-PATCH: The maintainer repository publishes patch release v1.0.1 within wire major 1.0.
 - A2A-TASK: Task state, messages, artifacts, streaming, and notifications require an explicit authoritative owner.
 - A2A-SECURITY: Protocol conformance does not prove peer trust, authorization correctness, idempotency, or recovery.

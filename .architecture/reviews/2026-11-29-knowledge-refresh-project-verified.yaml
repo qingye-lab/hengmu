@@ -1,0 +1,619 @@
+schema_version: '1.2'
+review:
+  id: hengmu-20261129-knowledge-refresh-project-verified
+  kind: project
+  workflow: project-architecture
+  subject:
+    id: hengmu
+    name: Hengmu
+    repository: .
+  performed_at: '2026-11-29T03:30:38.880925+00:00'
+  commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+  scope:
+  - .
+  verification_state: verified
+  reviewers:
+  - architecture-verifier
+  profile: .architecture/reviews/inputs/2026-11-29-knowledge-refresh-profile.yaml
+  repository_identity: hengmu
+  profile_sha256: 097e84ee71ec37bf236ef138e2e04a708f4a4450ea1c8fb9ae736e9c3cfa9e2d
+  dirty_tree: false
+  rule_packs:
+  - id: project-core
+    version: 1.0.0
+    sha256: b211d548ad5fe367b9dab8416051c43f3a206da81bd2a8e7596cd788ed3f100c
+  - id: plugin-platform
+    version: 1.0.0
+    sha256: 7ae17488df7a78ce1b857d3f842bd51b87de4ec30576fbe250cfa991472b3700
+  - id: test-automation-platform
+    version: 1.0.0
+    sha256: 23efb3c02cd9e4e2ec2cb83d1505b30dd780aff2a9ac7157506b361cb783c5aa
+  scope_manifest:
+  - .
+  verification_run:
+    id: hengmu-knowledge-refresh-20261129-independent-verifier
+    surface: claude-code-independent-subagent:general-purpose
+    model: claude-sonnet-5-5
+    started_at: '2026-11-29T03:28:41+00:00'
+    completed_at: '2026-11-29T03:30:38.880925+00:00'
+  source_candidate:
+    path: .architecture/reviews/2026-11-29-knowledge-refresh-project-candidates.yaml
+    review_id: hengmu-20261129-knowledge-refresh-project-candidates
+    sha256: 0cb3b1f98afec4a0f3aa580500ab82fdeaaa0a1f4477fe9c78aaeccafa648700
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+summary:
+  architecture: 'Hengmu keeps its nine-Skill, schema-bound governance package. This independent V2 pass re-read
+    the diff 0d37c53..8001103 and found it matches the candidate description: 71 Knowledge entries record a 2026-11-29
+    review date with every review_after_days value unchanged (no window widened), moved source URLs were replaced,
+    domain overviews gained domain-specific primary sources, the Selector lock points at the prior reviewed commit,
+    and real-tree tests derive their evaluation date from the newest recorded review date while still pinning each
+    fast-changing entry''s 45 or 90 day window. knowledge_model.py freshness logic, Rule Packs, schemas and publication
+    scripts are untouched. The verifier recomputed the profile, Rule Pack, input and Provider hashes, checked all
+    29 distinct evidence anchors against Git blobs and line counts, assessed the 31 rules and six critical flows,
+    accepted the three not_applicable decisions, and fetched 18 changed source URLs plus the eCFR section through
+    the eCFR structure API. No unresolved supported defect was found; no human verification, hosted CI, publication
+    or model-quality result is claimed.'
+  raw_findings: 0
+  confirmed: 0
+  rejected: 0
+  needs_evidence: 0
+coverage:
+- rule_id: PROJECT.BOUNDARY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id003
+    path: .codex-plugin/plugin.json
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 41f50ec9b9ce868b680d01c918a8f5ed9562b44b
+    line_start: 1
+    line_end: 41
+    observation: Native manifest is unchanged at 1.2.1 in this refresh; the nine Skill discovery contract, capabilities
+      and permissions are untouched.
+  - &id004
+    path: plugin.json
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: fa5de98791f50a60c796d24129a38ba2ae6e80bd
+    line_start: 1
+    line_end: 25
+    observation: Portable discovery identity is unchanged; the refresh adds no capability, permission or host contract.
+  - &id023
+    path: skills/hengmu/SKILL.md
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 19f859ecd6778d7da2b19cfb65d2f2ded5b4f102
+    line_start: 1
+    line_end: 100
+    observation: The public routing entry is unchanged and still maps explicit user goals to focused workflows without
+      implicit gate or application execution.
+  - &id012
+    path: scripts/package_plugin.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 2f9a23f6aea9d2b2fa157f1833e18c4ee93b3640
+    line_start: 38
+    line_end: 52
+    observation: Both formats keep the explicit runtime allowlist; refreshed Knowledge ships through the existing
+      resources path only.
+- rule_id: PROJECT.DEPENDENCY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id009
+    path: resources/scripts/knowledge_model.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 27506ead267aabe8aad9ca18089ff82372deb54b
+    line_start: 19
+    line_end: 21
+    observation: Knowledge parsing still uses only CSafeLoader or SafeLoader; refreshed frontmatter (including newly
+      quoted titles) parses through the same safe path.
+  - &id001
+    path: resources/scripts/knowledge_model.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 27506ead267aabe8aad9ca18089ff82372deb54b
+    line_start: 359
+    line_end: 466
+    observation: Manifest/schema, root containment, ID/alias uniqueness, freshness, relationships and the content-keyed
+      copied cache remain the authoritative Knowledge validation boundary.
+  - &id007
+    path: resources/scripts/architecture_tool.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 1349
+    line_end: 1588
+    observation: 'Provider execution is unchanged: no shell, executable/config/dependency closure and Git state
+      bound before and after, isolated caches, captured output and explicit terminal status.'
+- rule_id: PROJECT.COHESION.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id001
+  - &id006
+    path: resources/knowledge/domains/catalog.yaml
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 7c5a07174e0b4d1ce76ad8017edb3896d734dc8d
+    line_start: 86
+    line_end: 101
+    observation: Backend API overview now cites RFC 9110 and the OpenAPI Specification through a per-entry sources
+      override instead of inheriting the shared AI agent guide.
+  - &id014
+    path: tests/knowledge_dates.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 059597ba295f2441eec9cd8325cbc9e03e4a81a0
+    line_start: 1
+    line_end: 32
+    observation: Tests derive their evaluation date from the newest recorded review date in the committed tree,
+      so the real-tree tests stay deterministic without calendar dependence or pinned dates.
+  - &id021
+    path: CONTRIBUTING.md
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 5a8c058a263f1d804c702a90cdd9e452706e0840
+    line_start: 33
+    line_end: 80
+    observation: Contributor validation keeps complete PR/release checks and requires fresh governance after Selector
+      changes, which this refresh follows.
+- rule_id: PROJECT.FRONTEND.001
+  status: not_applicable
+  finding_ids: []
+  reason: No frontend/backend business-authority boundary exists in this local architecture tooling package.
+- rule_id: PROJECT.DATA.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id005
+    path: resources/schemas/review.schema.json
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: fb65714fe2a3261ed327a52ed8c92d4af7bb2673
+    line_start: 1
+    line_end: 35
+    observation: Review remains a schema-validated public artifact; no schema changes occur.
+  - *id001
+  - &id002
+    path: resources/selector-source.json
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: c065ec5dbce52ec337208661aa1a99ae18f2e384
+    line_start: 1
+    line_end: 6
+    observation: The Selector Runtime lock is re-anchored to the reviewed Knowledge commit, archiving the prior
+      lock so earlier selections must be regenerated rather than silently reused.
+  - &id013
+    path: resources/knowledge/domains/catalog.yaml
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 7c5a07174e0b4d1ce76ad8017edb3896d734dc8d
+    line_start: 17
+    line_end: 20
+    observation: Legacy domain catalog freshness anchor records the 2026-11-29 review with the unchanged 90-day
+      window.
+- rule_id: PROJECT.OWNERSHIP.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id001
+  - *id002
+  - &id008
+    path: resources/scripts/architecture_tool.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 2548
+    line_end: 2567
+    observation: Source snapshot ownership is unchanged; the refresh changes no trust or binding semantics.
+- rule_id: PROJECT.CONTRACT.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id003
+  - *id004
+  - *id005
+  - &id020
+    path: resources/knowledge/decision-guides/agent-evaluation-design.md
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: e06a5ed2a86a2c05f99098ad7fcdbe06f0d3f81b
+    line_start: 1
+    line_end: 43
+    observation: The agent evaluation guide records the new review date and cites the current OpenAI agent evals
+      documentation location plus research sources, with the unchanged 90-day window.
+  - *id006
+- rule_id: PROJECT.TRANSACTION.001
+  status: not_applicable
+  finding_ids: []
+  reason: No multi-system business transaction or authoritative database write is introduced; the refresh edits
+    committed Knowledge files and test date derivation only.
+- rule_id: PROJECT.IDEMPOTENCY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id025
+    path: resources/scripts/architecture_tool.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 4757
+    line_end: 4886
+    observation: Initialization still refuses an existing destination and publishes staged, validated state atomically;
+      the refresh does not touch it.
+  - &id017
+    path: scripts/publish_release.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 8af34086bba8805cb7748f00ba20e3d99878412d
+    line_start: 221
+    line_end: 262
+    observation: Immutable publication is unchanged and remains a separate release operation.
+  - *id001
+- rule_id: PROJECT.RELIABILITY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id010
+    path: resources/scripts/knowledge_model.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 27506ead267aabe8aad9ca18089ff82372deb54b
+    line_start: 275
+    line_end: 293
+    observation: 'Freshness and HTTPS-source checks are unchanged: future review dates and ages beyond review_after_days
+      still fail. The refresh records new review dates and does not widen any window.'
+  - *id007
+  - &id011
+    path: tests/test_review_execution.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: c5444c9dd7414a2d7b5ae983042d50a4034a80f4
+    line_start: 31
+    line_end: 58
+    observation: Both safe loaders validate the real tree at the derived date and still reject unsafe Python object
+      tags.
+  - &id015
+    path: tests/test_review_execution.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: c5444c9dd7414a2d7b5ae983042d50a4034a80f4
+    line_start: 60
+    line_end: 75
+    observation: The historical decision must still be refused for a stale Knowledge hash before explicit historical
+      allowance; only the asserted entry id is generalized.
+- rule_id: PROJECT.STATE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id007
+  - *id008
+  - &id024
+    path: resources/scripts/architecture_tool.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 3400
+    line_end: 3569
+    observation: Source Review or Greenfield Brief and Knowledge bindings remain validated; refreshed Knowledge
+      hashes must be re-bound by a new decision rather than reused.
+  - *id002
+- rule_id: PROJECT.SECURITY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id009
+  - *id010
+  - *id011
+  - *id007
+- rule_id: PROJECT.PRIVACY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - path: resources/scripts/inspect_repository.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 3aaaf008f1e36b3e0c33977c4d7ac7e54da79c48
+    line_start: 164
+    line_end: 198
+    observation: Fact collection remains local and deterministic and separate from conclusions; the refresh adds
+      no telemetry or credential access.
+  - *id012
+  - *id007
+- rule_id: PROJECT.OBSERVABILITY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id007
+  - *id010
+  - &id018
+    path: CHANGELOG.md
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: e174db677104f5d4637ca279c2ee43008b72f312
+    line_start: 8
+    line_end: 22
+    observation: Unreleased notes limit claims to the source re-review, replaced URLs, domain-specific sources and
+      deterministic test dates; no model behavior or schema claim.
+- rule_id: PROJECT.CONFIG.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - path: pyproject.toml
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 48e274b05f11ec98c36ab91047917968fb10743f
+    line_start: 5
+    line_end: 24
+    observation: Coverage configuration is unchanged.
+  - *id002
+  - *id013
+  - &id019
+    path: resources/knowledge/technology-profiles/catalog.yaml
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 04c2ae6a13315a083e1967f208fbe5f5a2d235a9
+    line_start: 20
+    line_end: 20
+    observation: Technology catalog freshness anchor records the 2026-11-29 review with the unchanged window.
+- rule_id: PROJECT.PERFORMANCE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id001
+  - &id016
+    path: tests/test_target_architecture.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: ff107745029fd760058aeaf41b6eea2092b8be89
+    line_start: 1077
+    line_end: 1128
+    observation: Golden similarity threshold and token-order tests are unchanged in behavior.
+- rule_id: PROJECT.TEST.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id014
+  - *id011
+  - *id015
+  - *id016
+- rule_id: PROJECT.DEPLOY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id012
+  - &id022
+    path: .github/workflows/ci.yml
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 61ab2d7db43d032f3a696dd20a4d05e53600d422
+    line_start: 15
+    line_end: 165
+    observation: All OS/Python lanes, coverage, diff coverage, strict types, gates, audits, archive smoke, checksums
+      and SBOMs remain mandatory; no workflow change.
+  - *id017
+- rule_id: PROJECT.CHANGE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id002
+  - *id018
+  - *id013
+  - *id019
+  - *id020
+  - path: resources/knowledge/domains/catalog.yaml
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: 7c5a07174e0b4d1ce76ad8017edb3896d734dc8d
+    line_start: 126
+    line_end: 128
+    observation: Financial trading cites the eCFR text of 17 CFR 240.15c3-5 market access risk controls as a standard-authority
+      source.
+- rule_id: PROJECT.DEBT.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id014
+  - *id021
+  - *id018
+- rule_id: PROJECT.DESIGN.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id010
+  - *id014
+  - *id006
+- rule_id: PLUGIN.MANIFEST.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id003
+  - *id004
+  - *id022
+- rule_id: PLUGIN.AUTHORITY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id023
+  - *id007
+  - *id011
+- rule_id: PLUGIN.ISOLATION.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id007
+  - *id011
+  - *id001
+- rule_id: PLUGIN.LIFECYCLE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id012
+  - *id017
+  - *id002
+- rule_id: PLUGIN.SUPPLYCHAIN.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id012
+  - *id022
+  - *id017
+- rule_id: TESTPLATFORM.RUN.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id007
+- rule_id: TESTPLATFORM.ISOLATION.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id007
+  - *id014
+- rule_id: TESTPLATFORM.EVIDENCE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id007
+  - *id010
+  - *id015
+- rule_id: TESTPLATFORM.SCHEDULE.001
+  status: not_applicable
+  finding_ids: []
+  reason: This is a local bounded test/provider runner, not a distributed tenant scheduler with worker leases or
+    fairness requirements.
+- rule_id: TESTPLATFORM.FLAKE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id014
+  - *id011
+  - *id022
+findings: []
+evidence_sources:
+- .codex-plugin/plugin.json
+- .github/workflows/ci.yml
+- CHANGELOG.md
+- CONTRIBUTING.md
+- plugin.json
+- pyproject.toml
+- resources/knowledge/decision-guides/agent-evaluation-design.md
+- resources/knowledge/domains/catalog.yaml
+- resources/knowledge/technology-profiles/catalog.yaml
+- resources/schemas/review.schema.json
+- resources/scripts/architecture_tool.py
+- resources/scripts/inspect_repository.py
+- resources/scripts/knowledge_model.py
+- resources/selector-source.json
+- scripts/package_plugin.py
+- scripts/publish_release.py
+- skills/hengmu/SKILL.md
+- tests/knowledge_dates.py
+- tests/test_review_execution.py
+- tests/test_target_architecture.py
+limitations:
+- Verification is V2 by an independent agent acting as architecture-verifier; it is not human V3-V5 or independent
+  GitHub approval.
+- 'Source spot-check covered 18 of 40 distinct newly added URLs by fetching them and comparing page title/topic
+  with the entry subject: RFC 9110, OpenAPI 3.2.1, WCAG 2.2, MDN Web Performance, OpenAI agent evals, NIST SP 800-63,
+  Vue introduction, Playwright best practices, Ink and Switch local-first, Kafka 4.4 introduction, A2A v1.0.1 release,
+  OpenTelemetry GenAI spans (pinned commit), TimescaleDB docs, LangGraph overview, Azure multitenant overview, Astro
+  getting started and RFC 6455 all opened and matched. The eCFR section page redirects automated clients to a bot-unblock
+  page, so the 17 CFR 240.15c3-5 link was verified instead through the eCFR versioner structure API (section 240.15c3-5
+  exists under subject group ECFRc8401dcba174f73), not by reading its text.'
+- The remaining 22 new URLs (for example Apple, Android, Chrome extension, Azure IoT and Windows docs, Linkerd,
+  Elastic, RFC 6749 and RFC 8216) and the unchanged sources of date-only entries were not fetched; for the 72 changed
+  Markdown entries only the presence of an https source was checked, not the content of every cited page. Whether
+  a re-review date is justified for each date-only entry rests on the auditor's fetch work and was verified only
+  by sampling.
+- Test date derivation uses the newest review date in the tree, so real-tree tests no longer detect calendar expiry
+  by themselves and one test assertion on a stale-hash message was generalized to any Knowledge id; window lengths
+  remain pinned by the exact-boundary test. Both are accepted trade-offs, not defects.
+- The Provider run (228 passed, 145 subtests) was inspected from its recorded result and hash; the verifier did
+  not re-run the full suite or the other repository gates, and used LC_ALL=C for commands.
+- The shortest 45 day windows expire again on 2027-01-14; this change does not alter review windows.
+- No model behavior benchmark or non-Codex client support validation is claimed; deterministic evidence is not an
+  adversarial sandbox for arbitrary provider code.
+coverage_complete: true
+tool_evidence:
+- provider_id: test-results
+  run_path: .architecture/evidence/test-results-20261129t032259914141z-8001103f4445.yaml
+  run_sha256: 31b17ce0a5186026b8e2bbc1993a1a57719f4e325fea15ffec2367d5de5b0637
+repository_facts:
+  path: .architecture/reviews/inputs/2026-11-29-knowledge-refresh-repository-facts.yaml
+  sha256: e5a2591035f9f988f1ddcb93fea7054ef5d4588b4eb259cd45f61353337d26a4
+knowledge_selection:
+  path: .architecture/reviews/inputs/2026-11-29-knowledge-refresh-knowledge-selection.yaml
+  sha256: 800b3e03f9f8c3c459a9b97837972a87a8b043d24237f7840818f24975f5e124
+selected_knowledge:
+- id: domain.test-automation-platform
+  version: 1.0.0
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+- id: foundation.data-ownership
+  version: 1.0.0
+  sha256: 260f240ec9782f5a42a68481652912532cfcd6a0b07fdc5366d44388cc3d0204
+- id: foundation.evidence-reasoning
+  version: 1.0.0
+  sha256: e3c370e04b8a9be5e64ea0d107281043652b1cdba3393fb61b57efd77262650f
+- id: foundation.proportional-design
+  version: 1.0.0
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+- id: foundation.quality-attributes
+  version: 1.0.0
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+- id: foundation.system-boundaries
+  version: 1.0.0
+  sha256: a326964ec74303e0f08f3e7207e4836a0ff04c93c7f8516e6190b47925ec06db
+- id: domain.plugin-platform
+  version: 1.0.0
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+- id: technology.a2a-protocol
+  version: 1.0.0
+  sha256: 979223f5ace1d478ae81e1e9134dd35ad1769d8f239964505a87188c37aefabc
+- id: technology.opentelemetry
+  version: 1.0.0
+  sha256: 404c72fad6d644525a5742b96e2dbe8fe54b53b6cc2257e6e41f03bdcfe29ec7
+- id: technology.opentelemetry-genai
+  version: 1.0.0
+  sha256: 1d18fe34aeaccce866766b1173237a02f4aa012da665ab5d4077700b749ac6fc
+- id: domain.ai-agent
+  version: 1.1.0
+  sha256: 75e0eb4160e3f2c955f3cb69c746675e3e85ff43c78765a168b7b39a1696c7cf
+critical_flow_coverage:
+- id: plugin-discovery-and-skill-execution
+  status: assessed
+  reason: Both discovery manifests and the routing entry are unchanged; refreshed Knowledge ships through the existing
+    runtime resources path.
+  evidence:
+  - *id003
+  - *id004
+  - *id023
+  - *id012
+- id: finding-verification-and-policy-enforcement
+  status: assessed
+  reason: Candidate and independent verification keep schema, source, role and deterministic Provider bindings;
+    the re-anchored Selector lock forces this fresh chain instead of reusing the prior one.
+  evidence:
+  - *id007
+  - *id002
+  - *id005
+  - *id024
+- id: architecture-knowledge-and-behavior-evaluation
+  status: assessed
+  reason: Safe parsing, freshness windows and source HTTPS checks are unchanged; 71 entries record a source re-review
+    and tests evaluate the tree at its newest recorded review date without claiming model quality.
+  evidence:
+  - *id009
+  - *id010
+  - *id001
+  - *id020
+  - *id006
+  - *id014
+- id: greenfield-architecture-decision
+  status: assessed
+  reason: Greenfield Brief and decision Knowledge validation are unchanged; refreshed Knowledge hashes must be re-bound
+    by a new decision, which the historical-decision test still enforces.
+  evidence:
+  - path: resources/scripts/architecture_tool.py
+    commit: 8001103f4445f55f966762e8d1eaad7512283b9c
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 3667
+    line_end: 3715
+    observation: Greenfield source Brief identity, validity and Knowledge bindings remain required.
+  - *id024
+  - *id015
+- id: safe-project-initialization
+  status: assessed
+  reason: Existing targets are still refused and staged state is validated before atomic creation; the refresh does
+    not touch initialization.
+  evidence:
+  - *id025
+  - *id023
+- id: deterministic-release-packaging
+  status: assessed
+  reason: Runtime allowlist, two-format deterministic packaging, hosted gates and immutable publication are unchanged.
+  evidence:
+  - *id012
+  - *id022
+  - *id017
+  - *id003
+  - *id004
+unknowns:
+- Hosted CI results for the final commit remain unknown until run.
+- No future client or stochastic model-quality outcome is established by deterministic validation.
+- Content accuracy of cited regulatory and vendor pages beyond title and topic was not reviewed by a subject-matter
+  expert.
