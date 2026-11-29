@@ -11,12 +11,15 @@ quality_attributes: []
 related: []
 legacy_ids:
 - domain-guidance:mobile
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: stable-principles-plus-official-docs
 sources:
-- title: OpenAI Practical Guide to Building Agents
-  url: https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/
+- title: 'Android Developers: Build an offline-first app'
+  url: https://developer.android.com/topic/architecture/data-layer/offline-first
+  authority: official
+- title: Apple Background Tasks documentation
+  url: https://developer.apple.com/documentation/backgroundtasks
   authority: official
 ---
 

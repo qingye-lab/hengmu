@@ -12,12 +12,12 @@ quality_attributes: []
 related: []
 legacy_ids:
 - technology-profile:apache-kafka
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: official-docs-required
 sources:
-- title: Apache Kafka Documentation
-  url: https://kafka.apache.org/documentation/
+- title: Apache Kafka Introduction (4.4 documentation)
+  url: https://kafka.apache.org/44/getting-started/introduction/
   authority: official
 dynamic_facts: true
 version_range: Current supported stable releases; verify official documentation before a project

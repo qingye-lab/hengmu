@@ -13,12 +13,12 @@ quality_attributes: []
 related: []
 legacy_ids:
 - technology-profile:azure-durable-functions
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: official-docs-required
 sources:
 - title: Durable Functions Overview
-  url: https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-overview
+  url: https://learn.microsoft.com/en-us/azure/durable-task/durable-functions/durable-functions-overview
   authority: official
 dynamic_facts: true
 version_range: Current supported stable releases; verify official documentation before a project

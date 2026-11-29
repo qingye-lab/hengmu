@@ -11,12 +11,12 @@ quality_attributes: []
 related: []
 legacy_ids:
 - technology-profile:timescaledb
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: official-docs-required
 sources:
-- title: Timescale Documentation
-  url: https://docs.timescale.com/
+- title: Tiger Data (TimescaleDB) Documentation
+  url: https://www.tigerdata.com/docs
   authority: official
 dynamic_facts: true
 version_range: Current supported stable releases; verify official documentation before a project

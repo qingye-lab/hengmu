@@ -12,12 +12,15 @@ quality_attributes: []
 related: []
 legacy_ids:
 - domain-guidance:plugin-platform
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: stable-principles-plus-official-docs
 sources:
-- title: OpenAI Practical Guide to Building Agents
-  url: https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/
+- title: 'Chrome Extensions: Declare permissions'
+  url: https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions
+  authority: official
+- title: Visual Studio Code Extension Host
+  url: https://code.visualstudio.com/api/advanced-topics/extension-host
   authority: official
 ---
 

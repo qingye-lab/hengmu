@@ -1,0 +1,68 @@
+schema_version: '1.1'
+selection_lock_sha256: 2b298e7331eab09ce2667750761f4b3ecf56dacffb8f94bb9a3b98af74a3eec5
+selection_result_sha256: f1d6e0509f38a4f2ee481612c9a27a10a8934e66f1080423b6d0144958054399
+disclosure:
+  order:
+  - operational-kernel
+  - project-context
+  - run-context
+  - source-evidence
+  knowledge_mode: validated-compact-projection
+  source_binding: selection-entry-sha256
+  full_source_required_for:
+  - candidate-driving-claim
+  - ambiguity
+  - volatile-fact
+  - explicit-source-review
+selected:
+- id: domain.plugin-platform
+  path: domains/plugin-platform/overview.md
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+  priority: required
+  reasons:
+  - 'Non-Golden exception: profile-required domain has no declared Golden replacement.'
+  - Project profile or detected facts require plugin-platform.
+  - 'Task matches trigger(s): plugin'
+- id: domain.test-automation-platform
+  path: domains/test-automation-platform/overview.md
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+  priority: required
+  reasons:
+  - 'Non-Golden exception: profile-required domain has no declared Golden replacement.'
+  - Project profile or detected facts require test-automation-platform.
+  - 'Task matches trigger(s): test'
+- id: foundation.evolutionary-architecture
+  path: foundations/evolutionary-architecture.md
+  sha256: b9b125fa34bdeb346145f926210f7052d60d8f3b5f4e225cf1aa0fdb6a7888e5
+  priority: required
+  reasons:
+  - 'Non-Golden exception: skill-required contract dependency.'
+  - Required foundation or lens for architecture-solution-advisor.
+- id: foundation.proportional-design
+  path: foundations/proportional-design.md
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+  priority: required
+  reasons:
+  - 'Non-Golden exception: skill-required contract dependency.'
+  - Required foundation or lens for architecture-solution-advisor.
+- id: foundation.quality-attributes
+  path: foundations/quality-attributes.md
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+  priority: required
+  reasons:
+  - 'Non-Golden exception: skill-required contract dependency.'
+  - Required foundation or lens for architecture-solution-advisor.
+- id: foundation.technology-selection
+  path: foundations/technology-selection.md
+  sha256: ce43c17d29cc79ad65c0f1a551a938f3fec642d1e75070b98d4aa3336ddf882d
+  priority: required
+  reasons:
+  - 'Non-Golden exception: skill-required contract dependency.'
+  - Required foundation or lens for architecture-solution-advisor.
+- id: foundation.tradeoff-analysis
+  path: foundations/tradeoff-analysis.md
+  sha256: 058c9756ba4d9306f42e0fb49365aff3564f3545e103c05812040ce2c9f8b9d5
+  priority: required
+  reasons:
+  - 'Non-Golden exception: skill-required contract dependency.'
+  - Required foundation or lens for architecture-solution-advisor.

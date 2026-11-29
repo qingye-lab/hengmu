@@ -12,12 +12,12 @@ quality_attributes: []
 related: []
 legacy_ids:
 - technology-profile:elasticsearch-opensearch
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: official-docs-required
 sources:
 - title: Elasticsearch Reference
-  url: https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html
+  url: https://www.elastic.co/docs/reference/elasticsearch
   authority: official
 - title: OpenSearch Documentation
   url: https://docs.opensearch.org/latest/

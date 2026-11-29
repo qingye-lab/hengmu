@@ -16,6 +16,9 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_ROOT = ROOT / "resources" / "scripts"
 sys.path.insert(0, str(SCRIPT_ROOT))
+from knowledge_dates import latest_knowledge_review_date  # noqa: E402
+
+KNOWLEDGE_TODAY = latest_knowledge_review_date().isoformat()
 
 
 def load_script(name: str):
@@ -187,7 +190,7 @@ class CliWrapperTests(unittest.TestCase):
     def test_validate_knowledge_real_tree_and_invalid_root(self) -> None:
         code, stdout, stderr = invoke_main(
             validate_knowledge,
-            ["--today", "2026-08-29"],
+            ["--today", KNOWLEDGE_TODAY],
         )
         self.assertEqual((code, stderr), (0, ""))
         self.assertIn("Knowledge validation passed", stdout)
@@ -195,7 +198,7 @@ class CliWrapperTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             code, _, stderr = invoke_main(
                 validate_knowledge,
-                ["--knowledge-root", temporary, "--today", "2026-08-29"],
+                ["--knowledge-root", temporary, "--today", KNOWLEDGE_TODAY],
             )
         self.assertEqual(code, 2)
         self.assertIn("Knowledge validation failed", stderr)

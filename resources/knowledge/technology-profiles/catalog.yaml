@@ -17,7 +17,7 @@ entries:
     lock_in: {level: medium, notes: [Tied to Spring Boot module conventions.]}
     sources:
       - {title: "Spring Modulith Reference", url: "https://docs.spring.io/spring-modulith/reference/index.html", authority: official}
-    freshness: &tech_freshness {reviewed_on: "2026-07-28", review_after_days: 90}
+    freshness: &tech_freshness {reviewed_on: "2026-11-29", review_after_days: 90}
   - <<: *tech_base
     id: archunit
     name: ArchUnit
@@ -143,7 +143,7 @@ entries:
     alternatives: [openai-agents-sdk, temporal]
     lock_in: {level: medium, notes: [Graph and checkpoint semantics bind orchestration to the runtime.]}
     sources:
-      - {title: "LangGraph Overview", url: "https://langchain-ai.github.io/langgraph/index.html", authority: official}
+      - {title: "LangGraph Overview", url: "https://docs.langchain.com/oss/python/langgraph/overview", authority: official}
   - <<: *tech_base
     id: microsoft-agent-framework
     name: Microsoft Agent Framework
@@ -172,7 +172,7 @@ entries:
     lock_in: {level: medium, notes: [APIs may be portable while policy and operations remain implementation-specific.]}
     sources:
       - {title: "Istio Documentation", url: "https://istio.io/latest/docs/", authority: official}
-      - {title: "Linkerd Documentation", url: "https://linkerd.io/2/overview/", authority: official}
+      - {title: "Linkerd Documentation", url: "https://linkerd.io/docs/overview/", authority: official}
   - <<: *tech_base
     id: dapr-workflow
     name: Dapr Workflow
@@ -214,7 +214,7 @@ entries:
     alternatives: [temporal, aws-step-functions, google-workflows]
     lock_in: {level: high, notes: [Runtime, hosting, storage, and binding semantics are Azure-specific.]}
     sources:
-      - {title: "Durable Functions Overview", url: "https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-overview", authority: official}
+      - {title: "Durable Functions Overview", url: "https://learn.microsoft.com/en-us/azure/durable-task/durable-functions/durable-functions-overview", authority: official}
   - <<: *tech_base
     id: google-workflows
     name: Google Cloud Workflows
@@ -228,7 +228,7 @@ entries:
     alternatives: [temporal, aws-step-functions, azure-durable-functions]
     lock_in: {level: high, notes: [Connectors, identity, deployment, and operations are Google Cloud-specific.]}
     sources:
-      - {title: "Google Cloud Workflows Overview", url: "https://cloud.google.com/workflows/docs/overview", authority: official}
+      - {title: "Google Cloud Workflows Overview", url: "https://docs.cloud.google.com/workflows/docs/overview", authority: official}
   - <<: *tech_base
     id: postgresql
     name: PostgreSQL
@@ -327,7 +327,7 @@ entries:
     alternatives: [apache-pulsar, rabbitmq, aws-sqs]
     lock_in: {level: medium, notes: [Protocol ecosystem is broad while platform features and operations vary.]}
     sources:
-      - {title: "Apache Kafka Documentation", url: "https://kafka.apache.org/documentation/", authority: official}
+      - {title: "Apache Kafka Introduction (4.4 documentation)", url: "https://kafka.apache.org/44/getting-started/introduction/", authority: official}
   - <<: *tech_base
     id: apache-pulsar
     name: Apache Pulsar
@@ -355,7 +355,7 @@ entries:
     alternatives: [postgresql, managed-search]
     lock_in: {level: medium, notes: [APIs are similar but features and compatibility differ between products and versions.]}
     sources:
-      - {title: "Elasticsearch Reference", url: "https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html", authority: official}
+      - {title: "Elasticsearch Reference", url: "https://www.elastic.co/docs/reference/elasticsearch", authority: official}
       - {title: "OpenSearch Documentation", url: "https://docs.opensearch.org/latest/", authority: official}
   - <<: *tech_base
     id: neo4j
@@ -412,7 +412,7 @@ entries:
     alternatives: [prometheus, postgresql]
     lock_in: {level: medium, notes: [Core data is SQL while hypertables and policies use extension semantics.]}
     sources:
-      - {title: "Timescale Documentation", url: "https://docs.timescale.com/", authority: official}
+      - {title: "Tiger Data (TimescaleDB) Documentation", url: "https://www.tigerdata.com/docs", authority: official}
   - <<: *tech_base
     id: prometheus
     name: Prometheus
