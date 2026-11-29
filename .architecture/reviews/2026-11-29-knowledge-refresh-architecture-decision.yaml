@@ -1,0 +1,335 @@
+schema_version: '1.2'
+decision:
+  id: ADR-HENGMU-KNOWLEDGE-REFRESH-2026-11-001
+  source_review: hengmu-20261129-knowledge-refresh-project-verified
+  source_review_sha256: 9cd58350e50155e86a3651aed39a282b6235b60a6da6f58d8329be5c5b23c2d7
+  decided_at: '2026-11-29T03:32:45.091337+00:00'
+  decision_makers:
+  - architecture-owner
+  status: accepted
+  supersedes: ADR-HENGMU-V1.2.1-WINDOWS-ENCODING-001
+  knowledge_selection_path: .architecture/reviews/inputs/2026-11-29-knowledge-refresh-decision-knowledge-selection.yaml
+  knowledge_selection_sha256: 2b298e7331eab09ce2667750761f4b3ecf56dacffb8f94bb9a3b98af74a3eec5
+problem:
+  quality_attributes:
+  - maintainability
+  - deterministic-enforcement
+  - compatibility
+  constraints:
+  - Retain public Skill names, artifact schemas, runtime scripts, Rule Packs and freshness windows.
+  - Advance review dates only for entries whose cited sources were inspected; replace moved sources instead of keeping
+    redirects.
+  - Require a fresh source-bound independent review and passed deterministic evidence after re-anchoring the Selector
+    Runtime lock.
+  finding_ids: []
+  assumptions:
+  - The user's explicit choice of a real source re-review with a new evidence chain authorizes this keep-current
+    maintenance change.
+  - No runtime or persisted-data migration is required; only committed Knowledge content and test date derivation
+    change.
+  known_facts:
+  - The independent verified Review is bound by its raw SHA-256 and records the verifier's own assessment of all
+    31 rules and six critical flows.
+  - The clean Provider run at the reviewed commit passed 228 tests with 145 subtests and recorded a clean tree before
+    and after.
+  - 71 Markdown entries and the two legacy catalog freshness anchors record the 2026-11-29 review without changing
+    review_after_days.
+  unknowns:
+  - Hosted CI results for the final commit remain unknown until run.
+  - The pre-existing locale-sensitive test still fails under the default Chinese local Git locale; it is outside
+    this change.
+  - No stochastic model-quality or additional host-support claim is made.
+knowledge_snapshot:
+- id: domain.plugin-platform
+  version: 1.0.0
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+- id: domain.test-automation-platform
+  version: 1.0.0
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+- id: foundation.evolutionary-architecture
+  version: 1.0.0
+  sha256: b9b125fa34bdeb346145f926210f7052d60d8f3b5f4e225cf1aa0fdb6a7888e5
+- id: foundation.proportional-design
+  version: 1.0.0
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+- id: foundation.quality-attributes
+  version: 1.0.0
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+- id: foundation.technology-selection
+  version: 1.0.0
+  sha256: ce43c17d29cc79ad65c0f1a551a938f3fec642d1e75070b98d4aa3336ddf882d
+- id: foundation.tradeoff-analysis
+  version: 1.0.0
+  sha256: 058c9756ba4d9306f42e0fb49365aff3564f3545e103c05812040ce2c9f8b9d5
+options:
+- id: keep-current
+  title: Retain the verified Knowledge freshness re-review
+  complexity_tier: keep-current
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Restores a passing Knowledge freshness gate with source-checked entries under the existing architecture.
+  liabilities:
+  - The 45-day entries expire again on 2027-01-14 and need another source re-review.
+  assumptions:
+  - The cited sources inspected on 2026-11-29 represent the entries' current guidance.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: improves
+    rationale: Sources point to current primary documentation and domain overviews cite domain-specific authorities.
+  - attribute: deterministic-enforcement
+    effect: improves
+    rationale: Freshness windows stay enforced and real-tree tests no longer depend on a pinned calendar date.
+  - attribute: compatibility
+    effect: neutral
+    rationale: No public Skill, schema, runtime script or Rule Pack changes.
+  business_fit: Restores a passing Knowledge freshness gate with source-checked entries under the existing architecture.
+  team_fit: Uses the existing single-maintainer Python and plugin workflow.
+  evolution_fit: Keeps the existing freshness policy as the owner of Knowledge currency.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: low
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: 2
+    quality_fit: 2
+    team_fit: 2
+    implementation: 2
+    operations: 2
+    migration: 2
+    reversibility: 2
+    cost: 2
+    maturity: 2
+    lock_in: 2
+    evolution: 2
+  rejected_reasons: []
+- id: defer-re-review
+  title: Defer the re-review and leave expired entries in place
+  complexity_tier: low
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Avoids review effort now.
+  liabilities:
+  - Blocks CI for every open pull request until the entries are reviewed.
+  assumptions:
+  - Expired Knowledge would be reviewed later.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: degrades
+    rationale: Expired entries keep moved or redirect-only sources.
+  - attribute: deterministic-enforcement
+    effect: degrades
+    rationale: The freshness gate keeps failing on main and every open pull request.
+  - attribute: compatibility
+    effect: neutral
+    rationale: No contract change.
+  business_fit: Avoids review effort now.
+  team_fit: Uses the existing single-maintainer Python and plugin workflow.
+  evolution_fit: Leaves Knowledge currency unowned while the gate fails.
+  implementation_complexity: low
+  operational_complexity: medium
+  migration_risk: low
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: 0
+    quality_fit: 0
+    team_fit: 0
+    implementation: 0
+    operations: 0
+    migration: 0
+    reversibility: 0
+    cost: 0
+    maturity: 0
+    lock_in: 0
+    evolution: 0
+  rejected_reasons:
+  - The expired entries make the enforced Knowledge freshness gate fail on main and on all open pull requests; deferring
+    keeps CI blocked without reducing review work.
+- id: relax-freshness-windows
+  title: Lengthen review_after_days so the expired entries pass
+  complexity_tier: low
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Makes the gate pass without inspecting sources.
+  liabilities:
+  - Presents unreviewed guidance as current and hides moved sources.
+  assumptions:
+  - Longer windows would be acceptable for fast-moving AI and protocol sources.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: degrades
+    rationale: Stale sources would be presented as current.
+  - attribute: deterministic-enforcement
+    effect: degrades
+    rationale: Weakens an enforced quality gate to make checks pass.
+  - attribute: compatibility
+    effect: neutral
+    rationale: No contract change.
+  business_fit: Makes the gate pass without inspecting sources.
+  team_fit: Uses the existing single-maintainer Python and plugin workflow.
+  evolution_fit: Erodes the freshness policy that the Knowledge model enforces.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: medium
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: -2
+    quality_fit: -2
+    team_fit: -2
+    implementation: -2
+    operations: -2
+    migration: -2
+    reversibility: -2
+    cost: -2
+    maturity: -2
+    lock_in: -2
+    evolution: -2
+  rejected_reasons:
+  - Repository rules prohibit weakening quality-gate policy to make checks pass, and the authoring guide forbids
+    advancing review dates without inspecting cited material.
+selected_option: keep-current
+rationale: Retain the independently verified Knowledge freshness re-review. It restores the enforced freshness gate
+  by inspecting cited sources and recording the review, not by relaxing windows, and keeps every public contract
+  and runtime owner unchanged. No Finding remediation or new runtime architecture is accepted.
+revisit_triggers:
+- Any Knowledge entry reaches its review window again (first on 2027-01-14).
+- A cited source moves, is withdrawn or contradicts the entry's guidance.
+- The Knowledge freshness, Selector Runtime lock or source-history anchor validation fails.
+acceptance_evidence:
+- The user explicitly chose a real source re-review with a new evidence chain merged by merge commit. This records
+  acceptance of that maintenance scope, not human verification of Findings or acceptance of risk.
+- The independent verifier supplies V2 agent evidence only; no V3, V4, V5 or independent GitHub human approval is
+  claimed.
+- Zero source Findings and keep-current require no remediation Plan; no waiver, risk acceptance or policy change
+  is created.
+hard_eliminations:
+- option_id: relax-freshness-windows
+  rule: Repository working agreements prohibit weakening quality-gate policy to make checks pass.
+  evidence:
+  - 'AGENTS.md: do not weaken schemas, verification states, baselines, waivers, or quality-gate policy to make checks
+    pass.'
+  - docs/knowledge-authoring.md requires inspecting cited material before moving last_reviewed forward.
+migration:
+  affected_paths:
+  - .architecture/evidence/test-results-20261129t032259914141z-8001103f4445.result
+  - .architecture/evidence/test-results-20261129t032259914141z-8001103f4445.stderr
+  - .architecture/evidence/test-results-20261129t032259914141z-8001103f4445.stdout
+  - .architecture/evidence/test-results-20261129t032259914141z-8001103f4445.yaml
+  - .architecture/reviews/2026-11-29-knowledge-refresh-architecture-decision.yaml
+  - .architecture/reviews/2026-11-29-knowledge-refresh-project-candidates.yaml
+  - .architecture/reviews/2026-11-29-knowledge-refresh-project-report.md
+  - .architecture/reviews/2026-11-29-knowledge-refresh-project-verified.yaml
+  - .architecture/reviews/inputs/2026-11-29-knowledge-refresh-decision-knowledge-context.yaml
+  - .architecture/reviews/inputs/2026-11-29-knowledge-refresh-decision-knowledge-selection.yaml
+  - .architecture/reviews/inputs/2026-11-29-knowledge-refresh-knowledge-context.yaml
+  - .architecture/reviews/inputs/2026-11-29-knowledge-refresh-knowledge-selection.yaml
+  - .architecture/reviews/inputs/2026-11-29-knowledge-refresh-profile.yaml
+  - .architecture/reviews/inputs/2026-11-29-knowledge-refresh-repository-facts.yaml
+  - CHANGELOG.md
+  - resources/knowledge/decision-guides/agent-evaluation-design.md
+  - resources/knowledge/decision-guides/agent-orchestration-selection.md
+  - resources/knowledge/decision-guides/data-store-selection.md
+  - resources/knowledge/decision-guides/system-style-selection.yaml
+  - resources/knowledge/domains/ai-agent/overview.md
+  - resources/knowledge/domains/backend-api/overview.md
+  - resources/knowledge/domains/catalog.yaml
+  - resources/knowledge/domains/cloud-native-platform/overview.md
+  - resources/knowledge/domains/data-platform/overview.md
+  - resources/knowledge/domains/desktop-application/overview.md
+  - resources/knowledge/domains/financial-trading/overview.md
+  - resources/knowledge/domains/identity/overview.md
+  - resources/knowledge/domains/iot-edge/overview.md
+  - resources/knowledge/domains/local-first-application/overview.md
+  - resources/knowledge/domains/mobile/overview.md
+  - resources/knowledge/domains/multi-tenant-saas/overview.md
+  - resources/knowledge/domains/plugin-platform/overview.md
+  - resources/knowledge/domains/real-time-system/overview.md
+  - resources/knowledge/domains/search-recommendation/overview.md
+  - resources/knowledge/domains/streaming-media/overview.md
+  - resources/knowledge/domains/test-automation-platform/overview.md
+  - resources/knowledge/domains/web-frontend/overview.md
+  - resources/knowledge/reference-architectures/secure-agent-tool-runtime.md
+  - resources/knowledge/technology-profiles/a2a-protocol.md
+  - resources/knowledge/technology-profiles/agent-skills.md
+  - resources/knowledge/technology-profiles/apache-kafka.md
+  - resources/knowledge/technology-profiles/apache-pulsar.md
+  - resources/knowledge/technology-profiles/archunit.md
+  - resources/knowledge/technology-profiles/aspnet-core.md
+  - resources/knowledge/technology-profiles/astro.md
+  - resources/knowledge/technology-profiles/aws-sqs.md
+  - resources/knowledge/technology-profiles/aws-step-functions.md
+  - resources/knowledge/technology-profiles/azure-durable-functions.md
+  - resources/knowledge/technology-profiles/caddy.md
+  - resources/knowledge/technology-profiles/catalog.yaml
+  - resources/knowledge/technology-profiles/dapr-workflow.md
+  - resources/knowledge/technology-profiles/dapr.md
+  - resources/knowledge/technology-profiles/dependency-cruiser.md
+  - resources/knowledge/technology-profiles/django.md
+  - resources/knowledge/technology-profiles/docker.md
+  - resources/knowledge/technology-profiles/elasticsearch-opensearch.md
+  - resources/knowledge/technology-profiles/fastapi.md
+  - resources/knowledge/technology-profiles/google-workflows.md
+  - resources/knowledge/technology-profiles/import-linter.md
+  - resources/knowledge/technology-profiles/kubernetes.md
+  - resources/knowledge/technology-profiles/langgraph.md
+  - resources/knowledge/technology-profiles/microsoft-agent-framework.md
+  - resources/knowledge/technology-profiles/milvus.md
+  - resources/knowledge/technology-profiles/model-context-protocol.md
+  - resources/knowledge/technology-profiles/mongodb.md
+  - resources/knowledge/technology-profiles/mysql.md
+  - resources/knowledge/technology-profiles/nats.md
+  - resources/knowledge/technology-profiles/neo4j.md
+  - resources/knowledge/technology-profiles/nestjs.md
+  - resources/knowledge/technology-profiles/nextjs.md
+  - resources/knowledge/technology-profiles/nginx.md
+  - resources/knowledge/technology-profiles/openai-agents-sdk.md
+  - resources/knowledge/technology-profiles/opentelemetry-genai.md
+  - resources/knowledge/technology-profiles/opentelemetry.md
+  - resources/knowledge/technology-profiles/pgvector.md
+  - resources/knowledge/technology-profiles/postgresql.md
+  - resources/knowledge/technology-profiles/prometheus.md
+  - resources/knowledge/technology-profiles/rabbitmq.md
+  - resources/knowledge/technology-profiles/react.md
+  - resources/knowledge/technology-profiles/redis-streams.md
+  - resources/knowledge/technology-profiles/redis-valkey.md
+  - resources/knowledge/technology-profiles/redis.md
+  - resources/knowledge/technology-profiles/service-mesh.md
+  - resources/knowledge/technology-profiles/spring-boot.md
+  - resources/knowledge/technology-profiles/spring-modulith.md
+  - resources/knowledge/technology-profiles/sqlite.md
+  - resources/knowledge/technology-profiles/temporal.md
+  - resources/knowledge/technology-profiles/timescaledb.md
+  - resources/knowledge/technology-profiles/vite.md
+  - resources/knowledge/technology-profiles/vue.md
+  - resources/selector-source.json
+  - scripts/generate_target_knowledge.py
+  - tests/knowledge_dates.py
+  - tests/test_architecture_tool.py
+  - tests/test_cli_wrappers.py
+  - tests/test_review_execution.py
+  - tests/test_target_architecture.py
+  slices:
+  - Keep the Knowledge commit, the Selector anchor commit, and the evidence/review chain commit as separate source
+    ancestry.
+  - Merge the pull request with a merge commit after hosted CI passes; do not squash or rebase.
+  - Rebase or update the other open pull requests onto main after this lands so their gates see fresh Knowledge.
+  rollback: Revert the merge commit; Knowledge returns to the expired state and the freshness gate fails again until
+    another re-review.
+  validation:
+  - Validate candidate, independent Review, Decision, selections and contexts, Provider closure, repository/project/history
+    anchors and the change gate.
+  - Require the hosted Python/OS lanes including coverage, types, lint, audits, packaging, checksums and SBOMs.
