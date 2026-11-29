@@ -1,0 +1,656 @@
+schema_version: '1.2'
+review:
+  id: hengmu-20261129-deps-maintenance-project-candidates
+  kind: project
+  workflow: project-architecture
+  subject:
+    id: hengmu
+    name: Hengmu
+    repository: .
+  performed_at: '2026-11-29T05:17:36.151270+00:00'
+  commit: 152a201c6257089568f11b87a6f37b640a909fbc
+  scope:
+  - .
+  verification_state: candidates
+  reviewers:
+  - architecture-auditor
+  profile: .architecture/reviews/inputs/2026-11-29-deps-maintenance-profile.yaml
+  repository_identity: hengmu
+  profile_sha256: 4fcb549ad053c6302f7a4bd3f1af352fe6ca64fc8bf25461084052225bc6828a
+  dirty_tree: false
+  rule_packs:
+  - id: project-core
+    version: 1.0.0
+    sha256: b211d548ad5fe367b9dab8416051c43f3a206da81bd2a8e7596cd788ed3f100c
+  - id: plugin-platform
+    version: 1.0.0
+    sha256: 7ae17488df7a78ce1b857d3f842bd51b87de4ec30576fbe250cfa991472b3700
+  - id: test-automation-platform
+    version: 1.0.0
+    sha256: 23efb3c02cd9e4e2ec2cb83d1505b30dd780aff2a9ac7157506b361cb783c5aa
+  scope_manifest:
+  - .
+summary:
+  architecture: Hengmu retains the existing nine-Skill, schema-bound architecture governance package. This change upgrades
+    three SHA-pinned GitHub Actions (Setup Python v7.1.0, Dependency Review v5.0.1, Deploy Pages v5.0.1), records them in
+    the changelog, raises the declared runtime PyYAML floor to 6.0.4, upgrades development tool pins, and regenerates both
+    hashed lock files with pip-compile on Python 3.13 while preserving the hand-retained typing-extensions entry needed
+    on Python 3.12. No public Skill, artifact schema, runtime script, Rule Pack, Evidence Provider, Knowledge entry or packaging
+    logic changes. This is a fresh candidate assessment across all 31 loaded rules (28 assessed, 3 not applicable) and six
+    critical flows with zero candidate findings, not an independent verification or a model-behavior result.
+  raw_findings: 0
+  confirmed: 0
+  rejected: 0
+  needs_evidence: 0
+coverage:
+- rule_id: PROJECT.BOUNDARY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id003
+    path: .codex-plugin/plugin.json
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 41f50ec9b9ce868b680d01c918a8f5ed9562b44b
+    line_start: 1
+    line_end: 41
+    observation: Native manifest is untouched by this dependency maintenance; Skill discovery, capabilities and permissions
+      are unchanged and no new dependency is declared there.
+  - &id004
+    path: plugin.json
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: fa5de98791f50a60c796d24129a38ba2ae6e80bd
+    line_start: 1
+    line_end: 25
+    observation: Portable discovery identity is untouched; the change adds no capability, permission or host contract.
+  - &id024
+    path: skills/hengmu/SKILL.md
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 19f859ecd6778d7da2b19cfb65d2f2ded5b4f102
+    line_start: 1
+    line_end: 100
+    observation: The public routing entry is unchanged and still maps explicit user goals to focused workflows without implicit
+      gate or application execution.
+  - &id012
+    path: scripts/package_plugin.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 2f9a23f6aea9d2b2fa157f1833e18c4ee93b3640
+    line_start: 38
+    line_end: 52
+    observation: The runtime allowlist ships only requirements.txt and requirements-runtime.lock from the dependency files;
+      the development lock and requirements-dev.txt stay out of both archive formats, so only the PyYAML 6.0.4 bump reaches
+      users.
+- rule_id: PROJECT.DEPENDENCY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id006
+    path: requirements.txt
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 7e9a5050ffaffc7d154eddfe3691154efb501143
+    line_start: 1
+    line_end: 2
+    observation: Runtime floors are jsonschema>=4.26.0 and PyYAML>=6.0.4 with upper major bounds; the PyYAML floor now equals
+      the locked 6.0.4, so the declared minimum and the shipped lock agree.
+  - &id029
+    path: requirements-runtime.lock
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: b799346a55bb0e8926cb3f224eac3b9f26273155
+    line_start: 1
+    line_end: 24
+    observation: The runtime lock keeps pip-compile --generate-hashes headers and hash lines for every entry; only PyYAML
+      changes from 6.0.3 to 6.0.4 with a refreshed full hash set.
+  - &id013
+    path: requirements-dev.lock
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 41f8f137afa1c490a3fe869f81e964f7e6b9c346
+    line_start: 1
+    line_end: 12
+    observation: The development lock is regenerated with pip-compile on Python 3.13 with hashes; every package block carries
+      at least one sha256 hash, and ast-serialize 0.13.1 and librt 0.16.0 move only as mypy 2.4.1 transitive dependencies.
+  - &id009
+    path: resources/scripts/knowledge_model.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 27506ead267aabe8aad9ca18089ff82372deb54b
+    line_start: 19
+    line_end: 21
+    observation: Knowledge parsing still uses only CSafeLoader or SafeLoader; the PyYAML 6.0.3 to 6.0.4 bump does not change
+      the loader selection.
+  - &id007
+    path: resources/scripts/architecture_tool.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 1349
+    line_end: 1588
+    observation: 'Provider execution is unchanged: no shell, executable/config/dependency closure and Git state bound before
+      and after, isolated caches, captured output and explicit terminal status; the clean-tree test run at the reviewed
+      commit passed 228 tests.'
+- rule_id: PROJECT.COHESION.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id001
+    path: resources/scripts/knowledge_model.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 27506ead267aabe8aad9ca18089ff82372deb54b
+    line_start: 359
+    line_end: 466
+    observation: Manifest/schema, root containment, ID/alias uniqueness, freshness, relationships and the content-keyed
+      copied cache remain the authoritative Knowledge validation boundary; no Knowledge file changed.
+  - &id014
+    path: tests/knowledge_dates.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 059597ba295f2441eec9cd8325cbc9e03e4a81a0
+    line_start: 1
+    line_end: 32
+    observation: Tests still derive their evaluation date from the newest recorded review date in the committed tree, so
+      dependency upgrades do not interact with calendar-dependent fixtures.
+  - &id021
+    path: CONTRIBUTING.md
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 5a8c058a263f1d804c702a90cdd9e452706e0840
+    line_start: 33
+    line_end: 80
+    observation: Contributor validation still requires the complete PR/release checks, including locked installs, lint,
+      type, audit and packaging gates that this change must pass.
+- rule_id: PROJECT.FRONTEND.001
+  status: not_applicable
+  finding_ids: []
+  reason: No frontend/backend business-authority boundary exists in this local architecture tooling package.
+- rule_id: PROJECT.DATA.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id005
+    path: resources/schemas/review.schema.json
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: fb65714fe2a3261ed327a52ed8c92d4af7bb2673
+    line_start: 1
+    line_end: 35
+    observation: Review remains a schema-validated public artifact; no schema changes occur.
+  - *id001
+  - &id002
+    path: resources/selector-source.json
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: c065ec5dbce52ec337208661aa1a99ae18f2e384
+    line_start: 1
+    line_end: 6
+    observation: The Selector Runtime lock is unchanged by this change; Knowledge content and its anchored commit are untouched.
+- rule_id: PROJECT.OWNERSHIP.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id001
+  - *id002
+  - &id008
+    path: resources/scripts/architecture_tool.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 2548
+    line_end: 2567
+    observation: Source snapshot ownership is unchanged; the change touches no trust or binding semantics.
+- rule_id: PROJECT.CONTRACT.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id003
+  - *id004
+  - *id005
+  - *id006
+- rule_id: PROJECT.TRANSACTION.001
+  status: not_applicable
+  finding_ids: []
+  reason: No multi-system business transaction or authoritative database write is introduced; the change edits CI action
+    pins and dependency manifests only.
+- rule_id: PROJECT.IDEMPOTENCY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id031
+    path: resources/scripts/architecture_tool.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 4757
+    line_end: 4886
+    observation: Initialization still refuses an existing destination and publishes staged, validated state atomically;
+      the change does not touch it.
+  - &id018
+    path: scripts/publish_release.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 8af34086bba8805cb7748f00ba20e3d99878412d
+    line_start: 221
+    line_end: 262
+    observation: Immutable publication is unchanged and remains a separate release operation.
+  - *id001
+- rule_id: PROJECT.RELIABILITY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id010
+    path: resources/scripts/knowledge_model.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 27506ead267aabe8aad9ca18089ff82372deb54b
+    line_start: 275
+    line_end: 293
+    observation: 'Freshness and HTTPS-source checks are unchanged: future review dates and ages beyond review_after_days
+      still fail.'
+  - *id007
+  - &id011
+    path: tests/test_review_execution.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: c5444c9dd7414a2d7b5ae983042d50a4034a80f4
+    line_start: 31
+    line_end: 58
+    observation: Both safe loaders still validate the real tree and reject unsafe Python object tags under PyYAML 6.0.4
+      (228 tests passed at the reviewed commit).
+  - &id015
+    path: tests/test_review_execution.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: c5444c9dd7414a2d7b5ae983042d50a4034a80f4
+    line_start: 60
+    line_end: 75
+    observation: The historical decision must still be refused for a stale Knowledge hash before explicit historical allowance.
+- rule_id: PROJECT.STATE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id007
+  - *id008
+  - &id030
+    path: resources/scripts/architecture_tool.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 3400
+    line_end: 3569
+    observation: Source Review or Greenfield Brief and Knowledge bindings remain validated; no Knowledge hash changes in
+      this commit.
+  - *id002
+- rule_id: PROJECT.SECURITY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id009
+  - *id010
+  - *id011
+  - *id007
+  - &id026
+    path: .github/workflows/ci.yml
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 3a3a50ea3d5099fee004e1d28dc9d8ccd4330976
+    line_start: 160
+    line_end: 168
+    observation: Dependency Review moves from v5.0.0 to v5.0.1 pinned by full commit SHA bbc44d14 (matches the upstream
+      v5.0.1 tag) with the same GPL-3.0/AGPL-3.0 deny list and read-only permissions.
+  - &id017
+    path: .github/workflows/ci.yml
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 3a3a50ea3d5099fee004e1d28dc9d8ccd4330976
+    line_start: 110
+    line_end: 117
+    observation: The pip-audit step against requirements-runtime.lock and the license audit remain; a local pip-audit of
+      the new runtime lock reports no known vulnerabilities and the license audit passes.
+- rule_id: PROJECT.PRIVACY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - path: resources/scripts/inspect_repository.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 3aaaf008f1e36b3e0c33977c4d7ac7e54da79c48
+    line_start: 164
+    line_end: 198
+    observation: Fact collection remains local and deterministic and separate from conclusions; the change adds no telemetry
+      or credential access.
+  - *id012
+  - *id007
+- rule_id: PROJECT.OBSERVABILITY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id007
+  - *id010
+  - &id019
+    path: CHANGELOG.md
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 9c90934252ac60b3d5e35c336b11a83a674a9988
+    line_start: 8
+    line_end: 27
+    observation: The Unreleased section now records the Setup Python 7.1.0, Dependency Review 5.0.1 and Deploy Pages 5.0.1
+      pin upgrades, the PyYAML 6.0.4 runtime floor and the development lock tool upgrades with regenerated hashed locks,
+      matching the earlier convention of recording dependency bounds; it makes no schema, model-behavior or public Skill
+      claim.
+- rule_id: PROJECT.CONFIG.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - path: pyproject.toml
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 48e274b05f11ec98c36ab91047917968fb10743f
+    line_start: 5
+    line_end: 24
+    observation: Coverage configuration is unchanged; the pytest and diff-cover upgrades keep the same configuration surface.
+  - &id020
+    path: requirements-dev.txt
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 89e255c2929344d83c68464ee5266c733daaac6e
+    line_start: 1
+    line_end: 11
+    observation: Development floors and exact pins (pytest>=9.2.0, diff-cover 11.0.4, mypy 2.4.1, types-PyYAML, types-jsonschema,
+      ruff>=0.17.6) each equal the version selected in requirements-dev.lock; typing-extensions stays pinned at 4.16.0.
+  - *id013
+  - &id025
+    path: .github/workflows/ci.yml
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 3a3a50ea3d5099fee004e1d28dc9d8ccd4330976
+    line_start: 35
+    line_end: 50
+    observation: Setup Python moves from v7.0.0 to v7.1.0 pinned by full commit SHA 6d4fd22b (matches the upstream v7.1.0
+      tag), and dependencies are still installed with --require-hashes from requirements-dev.lock on every matrix lane including
+      3.12.
+- rule_id: PROJECT.PERFORMANCE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id001
+  - &id016
+    path: tests/test_target_architecture.py
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: ff107745029fd760058aeaf41b6eea2092b8be89
+    line_start: 1077
+    line_end: 1128
+    observation: Golden similarity threshold and token-order tests are unchanged in behavior.
+- rule_id: PROJECT.TEST.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id014
+  - *id011
+  - *id015
+  - *id016
+  - *id017
+- rule_id: PROJECT.DEPLOY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id012
+  - &id023
+    path: .github/workflows/ci.yml
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 3a3a50ea3d5099fee004e1d28dc9d8ccd4330976
+    line_start: 15
+    line_end: 196
+    observation: All OS/Python lanes (3.11 to 3.14), coverage, diff coverage, strict types, gates, audits, archive smoke,
+      checksums and SBOMs remain mandatory; only two action pins changed (Setup Python and Dependency Review) and no step
+      was removed or made optional.
+  - *id018
+  - &id028
+    path: .github/workflows/pages.yml
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 9cbd08cfd34f6e940acbeaf33cdecd0c7ee7e906
+    line_start: 78
+    line_end: 82
+    observation: Deploy Pages moves from v5.0.0 to v5.0.1 pinned by full commit SHA 368f8252 (matches the upstream v5.0.1
+      tag) within the unchanged github-pages environment.
+- rule_id: PROJECT.CHANGE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id002
+  - *id019
+  - *id006
+  - *id020
+- rule_id: PROJECT.DEBT.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id014
+  - *id021
+  - *id019
+  - &id022
+    path: requirements-runtime.lock
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: b799346a55bb0e8926cb3f224eac3b9f26273155
+    line_start: 224
+    line_end: 227
+    observation: typing-extensions 4.16.0 with both hashes is preserved by hand because referencing needs it on Python 3.12
+      while pip-compile on 3.13 would omit it; a dry-run hashed install of this lock succeeds on Python 3.11, 3.13 and 3.14.
+- rule_id: PROJECT.DESIGN.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id010
+  - *id014
+  - *id001
+  - *id022
+- rule_id: PLUGIN.MANIFEST.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id003
+  - *id004
+  - *id023
+- rule_id: PLUGIN.AUTHORITY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id024
+  - *id007
+  - *id011
+- rule_id: PLUGIN.ISOLATION.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id007
+  - *id011
+  - *id001
+- rule_id: PLUGIN.LIFECYCLE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id012
+  - *id018
+  - *id002
+  - &id027
+    path: .github/workflows/release.yml
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: fac21896bf94e99c59c526326b788efc7b2e1fc6
+    line_start: 17
+    line_end: 32
+    observation: The release workflow pins Setup Python v7.1.0 by the same verified commit SHA and still installs the development
+      lock with --require-hashes before tag, build and attestation steps.
+- rule_id: PLUGIN.SUPPLYCHAIN.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id012
+  - *id023
+  - *id025
+  - *id026
+  - *id027
+  - *id028
+  - path: .github/workflows/knowledge-freshness.yml
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: c76b5169a65a615bed60596932564304f3d230f9
+    line_start: 17
+    line_end: 30
+    observation: Knowledge freshness uses Setup Python v7.1.0 by the same pinned SHA on Python 3.13 and installs the runtime
+      lock with --require-hashes.
+  - *id029
+  - *id013
+  - *id022
+  - path: requirements-dev.lock
+    commit: 152a201c6257089568f11b87a6f37b640a909fbc
+    blob_sha: 41f8f137afa1c490a3fe869f81e964f7e6b9c346
+    line_start: 1122
+    line_end: 1130
+    observation: typing-extensions 4.16.0 with both hashes remains in the development lock; a dry-run hashed install of
+      the whole lock succeeds on Python 3.11, 3.13 and 3.14 (Python 3.12 was not available locally).
+- rule_id: TESTPLATFORM.RUN.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id007
+- rule_id: TESTPLATFORM.ISOLATION.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id007
+  - *id014
+- rule_id: TESTPLATFORM.EVIDENCE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id007
+  - *id015
+  - *id017
+- rule_id: TESTPLATFORM.SCHEDULE.001
+  status: not_applicable
+  finding_ids: []
+  reason: This is a local bounded test/provider runner, not a distributed tenant scheduler with worker leases or fairness
+    requirements.
+- rule_id: TESTPLATFORM.FLAKE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id014
+  - *id011
+  - *id023
+findings: []
+evidence_sources:
+- .codex-plugin/plugin.json
+- .github/workflows/ci.yml
+- .github/workflows/knowledge-freshness.yml
+- .github/workflows/pages.yml
+- .github/workflows/release.yml
+- CHANGELOG.md
+- CONTRIBUTING.md
+- plugin.json
+- pyproject.toml
+- requirements-dev.lock
+- requirements-dev.txt
+- requirements-runtime.lock
+- requirements.txt
+- resources/schemas/review.schema.json
+- resources/scripts/architecture_tool.py
+- resources/scripts/inspect_repository.py
+- resources/scripts/knowledge_model.py
+- resources/selector-source.json
+- scripts/package_plugin.py
+- scripts/publish_release.py
+- skills/hengmu/SKILL.md
+- tests/knowledge_dates.py
+- tests/test_review_execution.py
+- tests/test_target_architecture.py
+limitations:
+- Candidate assessment is not independent V2 or human V3-V5 verification.
+- Action SHAs were compared with the upstream release tags by an AI agent through the GitHub API; upstream release content
+  was not code-reviewed.
+- The locks were checked for hash completeness, declared-floor agreement and dry-run hashed installability on Python 3.11,
+  3.13 and 3.14; Python 3.12 was not available locally and relies on the retained typing-extensions entry plus hosted CI.
+- The runtime lock carries a hand-retained typing-extensions entry that a plain pip-compile run on Python 3.13 would drop;
+  regeneration therefore needs the same manual step.
+- The CHANGELOG Unreleased section records the PyYAML 6.0.4 floor, the tool lock upgrades and the action pin upgrades in
+  this reviewed commit, so the earlier documentation gap is closed.
+- The clean Provider run executed with LC_ALL=C because a pre-existing test parses English Git error text; the default Chinese
+  local locale fails that test and is not changed here.
+- No model behavior benchmark or non-Codex client support validation is claimed.
+- Deterministic evidence records the configured dependency closure and command, not an adversarial sandbox for arbitrary
+  provider code.
+coverage_complete: true
+tool_evidence:
+- provider_id: test-results
+  run_path: .architecture/evidence/test-results-20261129t051557925803z-152a201c6257.yaml
+  run_sha256: da0dc7328e8de49baab14bb20571f390dfcf1ad93c481e61ac60b2d35c74886a
+repository_facts:
+  path: .architecture/reviews/inputs/2026-11-29-deps-maintenance-repository-facts.yaml
+  sha256: f1119618d6c0424b69ae9b82c4fb3c3fc7d400b2e217509657c22b3d35ee72b8
+knowledge_selection:
+  path: .architecture/reviews/inputs/2026-11-29-deps-maintenance-knowledge-selection.yaml
+  sha256: 1a43e5ea6041df80a36be64bd84d8ae2f3547d2a92a8bfa877f40292b06034c9
+selected_knowledge:
+- id: foundation.data-ownership
+  version: 1.0.0
+  sha256: 260f240ec9782f5a42a68481652912532cfcd6a0b07fdc5366d44388cc3d0204
+- id: foundation.evidence-reasoning
+  version: 1.0.0
+  sha256: e3c370e04b8a9be5e64ea0d107281043652b1cdba3393fb61b57efd77262650f
+- id: foundation.proportional-design
+  version: 1.0.0
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+- id: foundation.quality-attributes
+  version: 1.0.0
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+- id: foundation.system-boundaries
+  version: 1.0.0
+  sha256: a326964ec74303e0f08f3e7207e4836a0ff04c93c7f8516e6190b47925ec06db
+- id: domain.plugin-platform
+  version: 1.0.0
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+- id: domain.test-automation-platform
+  version: 1.0.0
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+- id: anti-pattern.websocket-for-rare-updates
+  version: 1.0.0
+  sha256: e53f3f694e01eaaa0c1b6596c776a55565421c01259ee47c721dd3554b0b4309
+- id: technology.dependency-cruiser
+  version: 1.0.0
+  sha256: 87cf3a6c63ebca8cae6070e877a1ff26f8c1584a526d7c59e4524d4ae9fb29bf
+critical_flow_coverage:
+- id: plugin-discovery-and-skill-execution
+  status: assessed
+  reason: Both discovery manifests and the routing entry are untouched; only requirements.txt and the runtime lock ship
+    from this change through the existing allowlist, and the declared floor equals the lock.
+  evidence:
+  - *id003
+  - *id004
+  - *id024
+  - *id012
+  - *id006
+- id: finding-verification-and-policy-enforcement
+  status: assessed
+  reason: Candidate and independent verification keep schema, source, role and deterministic Provider bindings; the clean-tree
+    Provider run at the reviewed commit passed 228 tests, 145 subtests under the upgraded tool locks.
+  evidence:
+  - *id007
+  - *id008
+  - *id030
+  - *id017
+  - *id013
+- id: architecture-knowledge-and-behavior-evaluation
+  status: assessed
+  reason: Safe parsing, freshness windows and source HTTPS checks are unchanged and pass under PyYAML 6.0.4; no Knowledge,
+    Rule Pack or evaluation fixture changed.
+  evidence:
+  - *id009
+  - *id010
+  - *id001
+  - *id014
+  - *id029
+- id: greenfield-architecture-decision
+  status: assessed
+  reason: Greenfield Brief and decision Knowledge validation are unchanged; Knowledge hashes are untouched so existing bindings
+    stay valid.
+  evidence:
+  - *id030
+  - *id002
+  - *id015
+- id: safe-project-initialization
+  status: assessed
+  reason: Existing targets are still refused and staged state is validated before atomic creation; this change does not
+    touch initialization.
+  evidence:
+  - *id031
+  - *id024
+- id: deterministic-release-packaging
+  status: assessed
+  reason: Runtime allowlist and two-format deterministic packaging are unchanged; release and Pages workflows keep SHA-pinned
+    actions, hashed installs, audits and immutable publication, with the three upgraded pins matching their upstream tags.
+  evidence:
+  - *id012
+  - *id027
+  - *id028
+  - *id017
+  - *id018
+  - *id029
+  - *id022
+unknowns:
+- Hosted CI results for the final commit remain unknown until run, in particular the Python 3.12 lane.
+- No future client or stochastic model-quality outcome is established by deterministic validation.
