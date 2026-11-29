@@ -68,7 +68,9 @@
     "footerAria": "Footer navigation",
     "footerDocs": "Documentation",
     "footerSecurity": "Security",
-    "footerLicense": "MIT License"
+    "footerLicense": "MIT License",
+    "authorAria": "Visit Yanqing Li's personal site (yanqing.li)",
+    "authorName": "Yanqing Li"
   },
   "zh-CN": {
     "pageTitle": "衡木 — 面向 Codex 与 Agent Plugins 的受证据约束架构审查",
@@ -139,6 +141,8 @@
     "footerAria": "页脚导航",
     "footerDocs": "文档",
     "footerSecurity": "安全",
-    "footerLicense": "MIT 许可证"
+    "footerLicense": "MIT 许可证",
+    "authorAria": "访问李彦卿个人网站（yanqing.li）",
+    "authorName": "李彦卿"
   }
 }
