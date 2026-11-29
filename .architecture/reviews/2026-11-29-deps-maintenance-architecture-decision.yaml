@@ -1,0 +1,305 @@
+schema_version: '1.2'
+decision:
+  id: ADR-HENGMU-DEPS-MAINTENANCE-2026-11-001
+  source_review: hengmu-20261129-deps-maintenance-project-verified
+  source_review_sha256: c0e78fde0b6677af9b592ca4d6783ba48fb33759b16074b9296d798dcf82b442
+  decided_at: '2026-11-29T05:21:49.495795+00:00'
+  decision_makers:
+  - architecture-owner
+  status: accepted
+  supersedes: ADR-HENGMU-KNOWLEDGE-REFRESH-2026-11-001
+  knowledge_selection_path: .architecture/reviews/inputs/2026-11-29-deps-maintenance-decision-knowledge-selection.yaml
+  knowledge_selection_sha256: d89ccf37cc9374a50ad47e98716608ccda8f9c9c2b01ae00de21121640ba31c6
+problem:
+  quality_attributes:
+  - maintainability
+  - deterministic-enforcement
+  - compatibility
+  constraints:
+  - Retain public Skill names, artifact schemas, runtime scripts, Rule Packs, Knowledge entries and gate policy.
+  - Keep every GitHub Action pinned by full commit SHA and every dependency lock hash-complete, with declared floors equal
+    to locked versions.
+  - Require a fresh source-bound independent review and passed deterministic evidence for the combined maintenance change.
+  finding_ids: []
+  assumptions:
+  - 'The user''s explicit choice to combine #46 and #49 into one maintenance pull request with a new evidence chain authorizes
+    this keep-current maintenance change.'
+  - No runtime or persisted-data migration is required; only CI action pins, dependency floors and hashed locks change.
+  known_facts:
+  - The independent verified Review is bound by its raw SHA-256 and records the verifier's own assessment of all 31 rules
+    and six critical flows at reviewed commit 152a201.
+  - The clean Provider run at the reviewed commit passed 228 tests with 145 subtests and recorded a clean tree before and
+    after.
+  - The three new action SHAs resolve to their upstream release tags, both locks are hash-complete, the declared floors
+    match the locked versions, and a dry-run hashed install succeeds on Python 3.11, 3.13 and 3.14.
+  unknowns:
+  - Hosted CI results for the final commit, including the Python 3.12 lane, remain unknown until run.
+  - The pre-existing locale-sensitive test still fails under the default Chinese local Git locale; it is outside this change.
+  - The runtime lock keeps a hand-retained typing-extensions entry that plain pip-compile on Python 3.13 would drop.
+  - No stochastic model-quality or additional host-support claim is made.
+knowledge_snapshot:
+- id: domain.plugin-platform
+  version: 1.0.0
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+- id: domain.test-automation-platform
+  version: 1.0.0
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+- id: foundation.evolutionary-architecture
+  version: 1.0.0
+  sha256: b9b125fa34bdeb346145f926210f7052d60d8f3b5f4e225cf1aa0fdb6a7888e5
+- id: foundation.proportional-design
+  version: 1.0.0
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+- id: foundation.quality-attributes
+  version: 1.0.0
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+- id: foundation.technology-selection
+  version: 1.0.0
+  sha256: ce43c17d29cc79ad65c0f1a551a938f3fec642d1e75070b98d4aa3336ddf882d
+- id: foundation.tradeoff-analysis
+  version: 1.0.0
+  sha256: 058c9756ba4d9306f42e0fb49365aff3564f3545e103c05812040ce2c9f8b9d5
+options:
+- id: keep-current
+  title: Retain the combined, independently verified dependency maintenance
+  complexity_tier: keep-current
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Applies pinned action patch releases, the PyYAML 6.0.4 floor and refreshed hashed locks once, under one new evidence
+    chain.
+  liabilities:
+  - Hosted CI on the final commit is still pending, and the typing-extensions lock entry needs a manual step on regeneration.
+  assumptions:
+  - The upgraded versions are compatible with the existing test and gate suite, as the clean Provider run indicates.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: improves
+    rationale: Current pinned actions and tool versions reduce drift and keep locks reproducible.
+  - attribute: deterministic-enforcement
+    effect: neutral
+    rationale: Hashed installs, audits and gates stay mandatory and unchanged.
+  - attribute: compatibility
+    effect: neutral
+    rationale: No public Skill, schema or runtime script changes; Python 3.11 to 3.14 stay supported.
+  business_fit: Applies pinned action patch releases, the PyYAML 6.0.4 floor and refreshed hashed locks once, under one
+    new evidence chain.
+  team_fit: Uses the existing single-maintainer Python and plugin workflow.
+  evolution_fit: Hosted CI on the final commit is still pending, and the typing-extensions lock entry needs a manual step
+    on regeneration.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: low
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: 2
+    quality_fit: 2
+    team_fit: 2
+    implementation: 2
+    operations: 2
+    migration: 2
+    reversibility: 2
+    cost: 2
+    maturity: 2
+    lock_in: 2
+    evolution: 2
+  rejected_reasons: []
+- id: split-maintenance-prs
+  title: Merge the two update pull requests separately
+  complexity_tier: low
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Smaller individual review units.
+  liabilities:
+  - Two overlapping evidence chains and lock regenerations that can conflict and each need independent verification.
+  assumptions:
+  - Both pull requests could be merged independently without lock conflicts.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: degrades
+    rationale: Parallel lock regenerations risk conflicting hashes and duplicated review effort.
+  - attribute: deterministic-enforcement
+    effect: neutral
+    rationale: Gates apply equally to each pull request.
+  - attribute: compatibility
+    effect: neutral
+    rationale: No contract change.
+  business_fit: Smaller individual review units.
+  team_fit: Uses the existing single-maintainer Python and plugin workflow.
+  evolution_fit: Two overlapping evidence chains and lock regenerations that can conflict and each need independent verification.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: low
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: 0
+    quality_fit: 0
+    team_fit: 0
+    implementation: 0
+    operations: 0
+    migration: 0
+    reversibility: 0
+    cost: 0
+    maturity: 0
+    lock_in: 0
+    evolution: 0
+  rejected_reasons:
+  - The user chose a single combined maintenance pull request; separate merges duplicate evidence chains and conflict on
+    the regenerated locks without reducing risk.
+- id: skip-upgrades
+  title: Do not upgrade actions or dependencies
+  complexity_tier: low
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Avoids any change and review effort now.
+  liabilities:
+  - Leaves older pinned actions and tool versions to age and the PyYAML floor unchanged.
+  assumptions:
+  - The current pins remain acceptable indefinitely.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: degrades
+    rationale: Dependency drift grows and later upgrades become larger.
+  - attribute: deterministic-enforcement
+    effect: neutral
+    rationale: Existing gates are unaffected.
+  - attribute: compatibility
+    effect: neutral
+    rationale: No contract change.
+  business_fit: Avoids any change and review effort now.
+  team_fit: Uses the existing single-maintainer Python and plugin workflow.
+  evolution_fit: Leaves older pinned actions and tool versions to age and the PyYAML floor unchanged.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: low
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: 0
+    quality_fit: 0
+    team_fit: 0
+    implementation: 0
+    operations: 0
+    migration: 0
+    reversibility: 0
+    cost: 0
+    maturity: 0
+    lock_in: 0
+    evolution: 0
+  rejected_reasons:
+  - The user decided to apply the pending updates, and deferring only postpones the same verified maintenance.
+- id: relax-lock-gates
+  title: Relax hash or gate requirements so upgraded locks pass
+  complexity_tier: low
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Avoids regenerating hashes or investigating failures.
+  liabilities:
+  - Presents unverified dependency artifacts as trusted.
+  assumptions:
+  - Weaker lock or gate requirements would be acceptable for routine updates.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: degrades
+    rationale: Hides integrity failures behind weaker checks.
+  - attribute: deterministic-enforcement
+    effect: degrades
+    rationale: Weakens an enforced supply-chain gate to make checks pass.
+  - attribute: compatibility
+    effect: neutral
+    rationale: No contract change.
+  business_fit: Avoids regenerating hashes or investigating failures.
+  team_fit: Uses the existing single-maintainer Python and plugin workflow.
+  evolution_fit: Presents unverified dependency artifacts as trusted.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: medium
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: -2
+    quality_fit: -2
+    team_fit: -2
+    implementation: -2
+    operations: -2
+    migration: -2
+    reversibility: -2
+    cost: -2
+    maturity: -2
+    lock_in: -2
+    evolution: -2
+  rejected_reasons:
+  - Repository rules prohibit weakening quality-gate policy or verification requirements to make checks pass, and the release
+    process requires hash-locked installs.
+selected_option: keep-current
+rationale: Retain the independently verified combined dependency maintenance. It applies pinned action patch releases, the
+  PyYAML 6.0.4 floor and regenerated hashed locks without relaxing any gate, and keeps every public contract and runtime
+  owner unchanged. No Finding remediation or new runtime architecture is accepted.
+revisit_triggers:
+- Hosted CI fails on any Python or OS lane for this change, in particular Python 3.12.
+- A dependency or action in the changed pins is yanked, advised against or fails pip-audit or license audit.
+- Regenerating the locks with pip-compile changes the typing-extensions handling or any hash set.
+acceptance_evidence:
+- 'The user explicitly chose to combine #46 and #49 into one maintenance pull request with a new evidence chain, merged
+  by merge commit. This records acceptance of that maintenance scope, not human verification of Findings or acceptance of
+  risk.'
+- The independent verifier supplies V2 agent evidence only; no V3, V4, V5 or independent GitHub human approval is claimed.
+- Zero source Findings and keep-current require no remediation Plan; no waiver, risk acceptance or policy change is created.
+hard_eliminations:
+- option_id: relax-lock-gates
+  rule: Repository working agreements prohibit weakening quality-gate policy to make checks pass.
+  evidence:
+  - 'AGENTS.md: do not weaken schemas, verification states, baselines, waivers, or quality-gate policy to make checks pass.'
+  - The CI and release workflows install only from hashed lock files with --require-hashes.
+migration:
+  affected_paths:
+  - .architecture/evidence/test-results-20261129t051557925803z-152a201c6257.result
+  - .architecture/evidence/test-results-20261129t051557925803z-152a201c6257.stderr
+  - .architecture/evidence/test-results-20261129t051557925803z-152a201c6257.stdout
+  - .architecture/evidence/test-results-20261129t051557925803z-152a201c6257.yaml
+  - .architecture/reviews/2026-11-29-deps-maintenance-architecture-decision.yaml
+  - .architecture/reviews/2026-11-29-deps-maintenance-project-candidates.yaml
+  - .architecture/reviews/2026-11-29-deps-maintenance-project-report.md
+  - .architecture/reviews/2026-11-29-deps-maintenance-project-verified.yaml
+  - .architecture/reviews/inputs/2026-11-29-deps-maintenance-decision-knowledge-context.yaml
+  - .architecture/reviews/inputs/2026-11-29-deps-maintenance-decision-knowledge-selection.yaml
+  - .architecture/reviews/inputs/2026-11-29-deps-maintenance-knowledge-context.yaml
+  - .architecture/reviews/inputs/2026-11-29-deps-maintenance-knowledge-selection.yaml
+  - .architecture/reviews/inputs/2026-11-29-deps-maintenance-profile.yaml
+  - .architecture/reviews/inputs/2026-11-29-deps-maintenance-repository-facts.yaml
+  - .github/workflows/ci.yml
+  - .github/workflows/knowledge-freshness.yml
+  - .github/workflows/pages.yml
+  - .github/workflows/release.yml
+  - CHANGELOG.md
+  - requirements-dev.lock
+  - requirements-dev.txt
+  - requirements-runtime.lock
+  - requirements.txt
+  slices:
+  - Keep the dependency maintenance commit, the changelog commit and the evidence/review chain commit as separate source
+    ancestry.
+  - Merge the pull request with a merge commit after hosted CI passes; do not squash or rebase.
+  - 'Close or supersede the separate pull requests #46 and #49 once this combined pull request lands.'
+  rollback: Revert the merge commit; actions, floors and locks return to the previous pinned versions.
+  validation:
+  - Validate candidate, independent Review, Decision, selections and contexts, Provider closure, repository/project/history
+    anchors and the change gate.
+  - Require the hosted Python/OS lanes including coverage, types, lint, audits, packaging, checksums and SBOMs.
