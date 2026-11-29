@@ -12,12 +12,15 @@ quality_attributes: []
 related: []
 legacy_ids:
 - domain-guidance:search-recommendation
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: stable-principles-plus-official-docs
 sources:
-- title: OpenAI Practical Guide to Building Agents
-  url: https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/
+- title: Azure AI Search overview
+  url: https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search
+  authority: official
+- title: 'Google Recommendation Systems: Candidate generation overview'
+  url: https://developers.google.com/machine-learning/recommendation/overview/candidate-generation
   authority: official
 ---
 

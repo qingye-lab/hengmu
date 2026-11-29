@@ -16,7 +16,7 @@ entries:
     decision_rules: [Prefer deterministic code, then model call, fixed workflow, single agent, and only then multi-agent.]
     sources: &domain_sources
       - {title: "OpenAI Practical Guide to Building Agents", url: "https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/", authority: official}
-    freshness: &domain_freshness {reviewed_on: "2026-07-28", review_after_days: 90}
+    freshness: &domain_freshness {reviewed_on: "2026-11-29", review_after_days: 90}
   - <<: *domain_base
     id: mobile
     name: Mobile and Client Applications
@@ -28,6 +28,9 @@ entries:
     required_capabilities: [mobile-core, migration-tests]
     warning_signals: [client-as-authority, untested-upgrades]
     decision_rules: [Choose server-first, cache, or offline-first from explicit offline requirements.]
+    sources:
+      - {title: "Android Developers: Build an offline-first app", url: "https://developer.android.com/topic/architecture/data-layer/offline-first", authority: official}
+      - {title: "Apple Background Tasks documentation", url: "https://developer.apple.com/documentation/backgroundtasks", authority: official}
   - <<: *domain_base
     id: web-frontend
     name: Web Frontend
@@ -39,6 +42,9 @@ entries:
     required_capabilities: [contract-validation, performance-budgets, accessibility]
     warning_signals: [security-in-client-only, duplicated-server-state]
     decision_rules: [Keep authoritative security and cross-client invariants on a trusted boundary.]
+    sources:
+      - {title: "W3C Web Content Accessibility Guidelines", url: "https://www.w3.org/TR/WCAG22/", authority: standard}
+      - {title: "MDN Web performance", url: "https://developer.mozilla.org/en-US/docs/Web/Performance", authority: official}
   - <<: *domain_base
     id: data-platform
     name: Data Platform
@@ -50,6 +56,8 @@ entries:
     required_capabilities: [catalog, lineage, quality-checks, retention]
     warning_signals: [unknown-owner, silent-schema-drift]
     decision_rules: [Select stores from access, consistency, volume, retention, and operations evidence.]
+    sources:
+      - {title: "Azure Architecture Center: Understand data models", url: "https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/understand-data-store-models", authority: official}
   - <<: *domain_base
     id: identity
     name: Identity and Authorization
@@ -61,6 +69,9 @@ entries:
     required_capabilities: [threat-model, audit, least-privilege]
     warning_signals: [role-string-sprawl, client-only-authorization]
     decision_rules: [Centralize semantics only when trust, lifecycle, and availability requirements align.]
+    sources:
+      - {title: "NIST SP 800-63-4 Digital Identity Guidelines", url: "https://pages.nist.gov/800-63-4/", authority: standard}
+      - {title: "RFC 6749 The OAuth 2.0 Authorization Framework", url: "https://www.rfc-editor.org/rfc/rfc6749", authority: standard}
   - <<: *domain_base
     id: multi-tenant-saas
     name: Multi-Tenant SaaS
@@ -72,6 +83,8 @@ entries:
     required_capabilities: [tenant-aware-auth, data-partitioning, quotas, audit]
     warning_signals: [optional-tenant-filter, global-admin-bypass]
     decision_rules: [Select isolation tier from threat, scale, cost, and operational maturity.]
+    sources:
+      - {title: "Azure Architecture Center: Architect multitenant solutions on Azure", url: "https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/overview", authority: official}
   - <<: *domain_base
     id: backend-api
     name: Backend API Services
@@ -83,6 +96,9 @@ entries:
     required_capabilities: [backend-api, contract-tests, rate-limits]
     warning_signals: [transport-owned-domain, undocumented-errors]
     decision_rules: [Select synchronous APIs only when caller deadlines and coupling are acceptable.]
+    sources:
+      - {title: "RFC 9110 HTTP Semantics", url: "https://www.rfc-editor.org/rfc/rfc9110", authority: standard}
+      - {title: "OpenAPI Specification", url: "https://spec.openapis.org/oas/latest.html", authority: standard}
   - <<: *domain_base
     id: real-time-system
     name: Real-Time Systems
@@ -94,6 +110,8 @@ entries:
     required_capabilities: [real-time-system, load-tests, state-recovery]
     warning_signals: [average-latency-only, unbounded-buffer]
     decision_rules: [Use the simplest processing model that meets measured latency and ordering needs.]
+    sources:
+      - {title: "RFC 6455 The WebSocket Protocol", url: "https://www.rfc-editor.org/rfc/rfc6455", authority: standard}
   - <<: *domain_base
     id: financial-trading
     name: Financial Trading Systems
@@ -105,6 +123,8 @@ entries:
     required_capabilities: [financial-trading, deterministic-risk, reconciliation]
     warning_signals: [model-direct-to-order, stale-position-state]
     decision_rules: [Models may inform decisions but cannot own authoritative risk limits.]
+    sources:
+      - {title: "17 CFR 240.15c3-5 Risk management controls for brokers or dealers with market access", url: "https://www.ecfr.gov/current/title-17/chapter-II/part-240/subject-group-ECFRc8401dcba174f73/section-240.15c3-5", authority: standard}
   - <<: *domain_base
     id: iot-edge
     name: IoT and Edge Systems
@@ -116,6 +136,9 @@ entries:
     required_capabilities: [iot-edge, device-inventory, signed-updates]
     warning_signals: [cloud-only-safety, shared-device-credentials]
     decision_rules: [Keep safety-critical controls local and deterministic.]
+    sources:
+      - {title: "AWS Well-Architected IoT Lens", url: "https://docs.aws.amazon.com/wellarchitected/latest/iot-lens/iot-lens.html", authority: official}
+      - {title: "Introduction to Azure IoT", url: "https://learn.microsoft.com/en-us/azure/iot/iot-introduction", authority: official}
   - <<: *domain_base
     id: search-recommendation
     name: Search and Recommendation
@@ -127,6 +150,9 @@ entries:
     required_capabilities: [search-recommendation, evaluation-datasets, index-reconciliation]
     warning_signals: [authorization-after-ranking, no-index-rebuild]
     decision_rules: [Choose search or vector infrastructure from retrieval semantics and scale, not popularity.]
+    sources:
+      - {title: "Azure AI Search overview", url: "https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search", authority: official}
+      - {title: "Google Recommendation Systems: Candidate generation overview", url: "https://developers.google.com/machine-learning/recommendation/overview/candidate-generation", authority: official}
   - <<: *domain_base
     id: streaming-media
     name: Streaming Media
@@ -138,6 +164,8 @@ entries:
     required_capabilities: [streaming-media, media-observability, content-rights]
     warning_signals: [non-resumable-ingest, no-qoe-metrics]
     decision_rules: [Use managed media services unless custom control produces demonstrated value.]
+    sources:
+      - {title: "RFC 8216 HTTP Live Streaming", url: "https://www.rfc-editor.org/rfc/rfc8216", authority: standard}
   - <<: *domain_base
     id: test-automation-platform
     name: Test Automation Platforms
@@ -149,6 +177,8 @@ entries:
     required_capabilities: [test-automation-platform, sandboxing, immutable-run-inputs]
     warning_signals: [retry-means-pass, shared-worker-credentials]
     decision_rules: [Treat every test result as an artifact bound to code and environment.]
+    sources:
+      - {title: "Playwright Best Practices", url: "https://playwright.dev/docs/best-practices", authority: official}
   - <<: *domain_base
     id: plugin-platform
     name: Plugin Platforms
@@ -160,6 +190,9 @@ entries:
     required_capabilities: [plugin-platform, manifest-schema, artifact-provenance]
     warning_signals: [plugins-call-host-internals, unbounded-permissions]
     decision_rules: [Prefer internal modules until independent extension lifecycle is a product need.]
+    sources:
+      - {title: "Chrome Extensions: Declare permissions", url: "https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions", authority: official}
+      - {title: "Visual Studio Code Extension Host", url: "https://code.visualstudio.com/api/advanced-topics/extension-host", authority: official}
   - <<: *domain_base
     id: local-first-application
     name: Local-First Applications
@@ -171,6 +204,9 @@ entries:
     required_capabilities: [local-first, sync-protocol, migration-matrix]
     warning_signals: [implicit-last-write-wins, missing-delete-sync]
     decision_rules: [Require explicit product evidence before accepting local-first complexity.]
+    sources:
+      - {title: "Local-first software: You own your data, in spite of the cloud", url: "https://www.inkandswitch.com/essay/local-first/", authority: research}
+      - {title: "Android Developers: Build an offline-first app", url: "https://developer.android.com/topic/architecture/data-layer/offline-first", authority: official}
   - <<: *domain_base
     id: desktop-application
     name: Desktop Applications
@@ -182,6 +218,9 @@ entries:
     required_capabilities: [desktop-application, signed-updates, upgrade-tests]
     warning_signals: [privileged-unauthenticated-ipc, destructive-update]
     decision_rules: [Keep privileged helpers minimal and authenticate local callers.]
+    sources:
+      - {title: "Package and deploy Windows apps", url: "https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/", authority: official}
+      - {title: "Apple XPC documentation", url: "https://developer.apple.com/documentation/xpc", authority: official}
   - <<: *domain_base
     id: cloud-native-platform
     name: Cloud-Native Platforms
@@ -193,3 +232,5 @@ entries:
     required_capabilities: [cloud-native-platform, workload-catalog, platform-slo]
     warning_signals: [platform-without-consumers, kubernetes-as-architecture]
     decision_rules: [Build a platform only around repeated, owned consumer needs.]
+    sources:
+      - {title: "AWS Well-Architected Framework", url: "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html", authority: official}

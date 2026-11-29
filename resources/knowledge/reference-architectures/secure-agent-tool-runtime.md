@@ -14,7 +14,7 @@ quality_attributes:
 - reliability
 related:
 - domain.ai-agent
-last_reviewed: '2026-08-29'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: stable-principles-plus-official-docs
 sources:

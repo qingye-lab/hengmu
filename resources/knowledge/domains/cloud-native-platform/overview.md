@@ -13,12 +13,12 @@ quality_attributes: []
 related: []
 legacy_ids:
 - domain-guidance:cloud-native-platform
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: stable-principles-plus-official-docs
 sources:
-- title: OpenAI Practical Guide to Building Agents
-  url: https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/
+- title: AWS Well-Architected Framework
+  url: https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html
   authority: official
 ---
 

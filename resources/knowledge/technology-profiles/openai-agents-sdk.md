@@ -13,7 +13,7 @@ quality_attributes: []
 related: []
 legacy_ids:
 - technology-profile:openai-agents-sdk
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: official-docs-required
 sources:
