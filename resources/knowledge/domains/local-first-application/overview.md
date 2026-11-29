@@ -13,12 +13,15 @@ quality_attributes: []
 related: []
 legacy_ids:
 - domain-guidance:local-first-application
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: stable-principles-plus-official-docs
 sources:
-- title: OpenAI Practical Guide to Building Agents
-  url: https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/
+- title: 'Local-first software: You own your data, in spite of the cloud'
+  url: https://www.inkandswitch.com/essay/local-first/
+  authority: research
+- title: 'Android Developers: Build an offline-first app'
+  url: https://developer.android.com/topic/architecture/data-layer/offline-first
   authority: official
 ---
 

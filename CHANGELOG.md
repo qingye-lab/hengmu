@@ -7,6 +7,20 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Changed
+
+- Re-review the 71 knowledge entries whose review window expired on
+  2026-11-29 against their cited sources and record the new review date.
+  Replace moved or redirect-only source URLs (LangGraph, OpenAI agent evals,
+  Kafka, Astro, Vue, Linkerd, Elasticsearch, Durable Functions, Google
+  Workflows, TimescaleDB, Azure data store models), bind OpenTelemetry GenAI to
+  semantic conventions release v0.1.0 and A2A to wire 1.0 with patch v1.0.1,
+  and give each domain overview its own domain-specific primary sources
+  instead of the shared AI agent guide.
+- Tests that validate the real knowledge tree evaluate it at the newest
+  recorded review date instead of a pinned calendar date, so a routine
+  knowledge review no longer requires editing test fixtures.
+
 ## [1.2.1] - 2026-09-08
 
 ### Fixed

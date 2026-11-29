@@ -12,7 +12,7 @@ quality_attributes: []
 related: []
 legacy_ids:
 - technology-profile:service-mesh
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: official-docs-required
 sources:
@@ -20,7 +20,7 @@ sources:
   url: https://istio.io/latest/docs/
   authority: official
 - title: Linkerd Documentation
-  url: https://linkerd.io/2/overview/
+  url: https://linkerd.io/docs/overview/
   authority: official
 dynamic_facts: true
 version_range: Current supported stable releases; verify official documentation before a project

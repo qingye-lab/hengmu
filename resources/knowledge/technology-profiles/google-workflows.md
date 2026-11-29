@@ -12,12 +12,12 @@ quality_attributes: []
 related: []
 legacy_ids:
 - technology-profile:google-workflows
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: official-docs-required
 sources:
 - title: Google Cloud Workflows Overview
-  url: https://cloud.google.com/workflows/docs/overview
+  url: https://docs.cloud.google.com/workflows/docs/overview
   authority: official
 dynamic_facts: true
 version_range: Current supported stable releases; verify official documentation before a project

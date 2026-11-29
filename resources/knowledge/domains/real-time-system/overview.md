@@ -13,13 +13,13 @@ quality_attributes: []
 related: []
 legacy_ids:
 - domain-guidance:real-time-system
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: stable-principles-plus-official-docs
 sources:
-- title: OpenAI Practical Guide to Building Agents
-  url: https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/
-  authority: official
+- title: RFC 6455 The WebSocket Protocol
+  url: https://www.rfc-editor.org/rfc/rfc6455
+  authority: standard
 ---
 
 # Real-Time Systems

@@ -42,7 +42,7 @@ entries:
       - Define authoritative source, replication lag, rebuild, deletion, backup, restore, and exit path for every derived store.
       - Compare operational maturity, unit cost, portability, and migration before peak benchmark claims.
     sources:
-      - {title: "Azure Data Store Models", url: "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview", authority: official}
+      - {title: "Azure Data Store Models", url: "https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/understand-data-store-models", authority: official}
     freshness: {reviewed_on: "2026-07-28", review_after_days: 180}
   - id: integration-style-selection
     name: Integration Style Selection
@@ -81,7 +81,7 @@ entries:
       - Keep authorization and irreversible policy deterministic.
     sources:
       - {title: "OpenAI Practical Guide to Building Agents", url: "https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/", authority: official}
-    freshness: {reviewed_on: "2026-07-28", review_after_days: 90}
+    freshness: {reviewed_on: "2026-11-29", review_after_days: 90}
   - id: client-data-model-selection
     name: Client Data Model Selection
     category: decision-process

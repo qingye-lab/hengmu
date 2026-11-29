@@ -13,7 +13,7 @@ quality_attributes:
 - security
 related:
 - domain.ai-agent
-last_reviewed: '2026-08-29'
+last_reviewed: '2026-11-29'
 review_after_days: 45
 source_policy: official-docs-required
 sources:

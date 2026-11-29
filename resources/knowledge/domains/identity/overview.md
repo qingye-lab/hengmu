@@ -11,13 +11,16 @@ quality_attributes: []
 related: []
 legacy_ids:
 - domain-guidance:identity
-last_reviewed: '2026-07-28'
+last_reviewed: '2026-11-29'
 review_after_days: 90
 source_policy: stable-principles-plus-official-docs
 sources:
-- title: OpenAI Practical Guide to Building Agents
-  url: https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/
-  authority: official
+- title: NIST SP 800-63-4 Digital Identity Guidelines
+  url: https://pages.nist.gov/800-63-4/
+  authority: standard
+- title: RFC 6749 The OAuth 2.0 Authorization Framework
+  url: https://www.rfc-editor.org/rfc/rfc6749
+  authority: standard
 ---
 
 # Identity and Authorization
