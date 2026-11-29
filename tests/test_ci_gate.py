@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
+import os
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -81,6 +84,8 @@ class CiGateTests(unittest.TestCase):
             quality["strategy"]["matrix"],
             "${{ fromJSON(needs.plan.outputs.matrix) }}",
         )
+        self.assertEqual(quality["needs"], "plan")
+        self.assertNotIn("if", quality)
         for name, job in workflow["jobs"].items():
             if name != "release":
                 self.assertIn("timeout-minutes", job, name)
@@ -95,21 +100,35 @@ class CiGateTests(unittest.TestCase):
             "&& startsWith(github.ref, 'refs/tags/v') }}",
         )
 
-    def test_docs_only_pull_request_may_skip_matrix(self) -> None:
-        evaluate = evaluate_ci_gate.evaluate
-        self.assertTrue(evaluate("pull_request", "skipped", "success", True)[0])
-        self.assertFalse(evaluate("pull_request", "skipped", "success", False)[0])
-        self.assertFalse(evaluate("pull_request", "skipped", "failure", True)[0])
-        self.assertFalse(evaluate("push", "skipped", "skipped", True)[0])
-        self.assertFalse(evaluate("pull_request", "failure", "success", True)[0])
-
-    def test_docs_only_detection(self) -> None:
-        docs = ci_plan.is_docs_only
-        self.assertTrue(docs("pull_request", ["README.md", "CHANGELOG.md"]))
-        self.assertFalse(docs("pull_request", ["README.md", "scripts/x.py"]))
-        self.assertFalse(docs("pull_request", ["skills/a/SKILL.md"]))
-        self.assertFalse(docs("pull_request", []))
-        self.assertFalse(docs("push", ["README.md"]))
+    def test_plan_main_writes_event_matrix_to_github_output(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "github-output"
+            for event, lanes in (
+                ("pull_request", ci_plan.PULL_REQUEST_LANES),
+                ("push", ci_plan.FULL_LANES),
+            ):
+                target.write_text("", encoding="utf-8")
+                stdout = io.StringIO()
+                with (
+                    patch.dict(os.environ, {"GITHUB_OUTPUT": str(target)}),
+                    redirect_stdout(stdout),
+                ):
+                    self.assertEqual(ci_plan.main(["--event", event]), 0)
+                written = target.read_text(encoding="utf-8")
+                self.assertEqual(written, stdout.getvalue())
+                key, _, value = written.strip().partition("=")
+                self.assertEqual(key, "matrix")
+                self.assertEqual(
+                    [
+                        (lane["os"], lane["python-version"])
+                        for lane in json.loads(value)["include"]
+                    ],
+                    list(lanes),
+                )
+        stdout = io.StringIO()
+        with patch.dict(os.environ, {}, clear=True), redirect_stdout(stdout):
+            self.assertEqual(ci_plan.main(["--event", "workflow_dispatch"]), 0)
+        self.assertTrue(stdout.getvalue().startswith("matrix="))
 
     def test_release_guard_truth_table(self) -> None:
         cases = (

@@ -22,30 +22,19 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
-      docs_only: ${{ steps.plan.outputs.docs_only }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
-      - name: Select matrix and detect documentation-only changes
+      - name: Select event-specific quality matrix
         id: plan
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: >-
-          python3 scripts/ci_plan.py
-          --event "${{ github.event_name }}"
-          --base "${PR_BASE_SHA}"
-          --head "${PR_HEAD_SHA}"
+        run: python3 scripts/ci_plan.py --event "${{ github.event_name }}"
 
   quality:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     needs: plan
-    if: needs.plan.outputs.docs_only != 'true'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -205,7 +194,6 @@ jobs:
           --event "${{ github.event_name }}"
           --quality "${{ needs.quality.result }}"
           --dependency-review "${{ needs.dependency-review.result }}"
-          ${{ needs.plan.outputs.docs_only == 'true' && '--docs-only' || '' }}
 
   release:
     name: Prepare verified tag draft
