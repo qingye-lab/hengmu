@@ -20,6 +20,11 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Tests that validate the real knowledge tree evaluate it at the newest
   recorded review date instead of a pinned calendar date, so a routine
   knowledge review no longer requires editing test fixtures.
+- GitHub workflows now use the pinned releases of Setup Python 7.1.0,
+  Dependency Review 5.0.1, and Deploy Pages 5.0.1.
+- Runtime dependency bounds now require PyYAML 6.0.4. The development lock now
+  uses pytest 9.2.0, Ruff 0.17.6, mypy 2.4.1, diff-cover 11.0.4, and refreshed
+  PyYAML and JSON Schema typing stubs; both hashed locks were regenerated.
 
 ## [1.2.1] - 2026-09-08
 
