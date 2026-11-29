@@ -1,0 +1,834 @@
+schema_version: '1.2'
+review:
+  id: hengmu-20261129-ci-optimize-project-verified
+  kind: project
+  workflow: project-architecture
+  subject:
+    id: hengmu
+    name: Hengmu
+    repository: .
+  performed_at: '2026-11-29T06:22:46.976431+00:00'
+  commit: f841348787b5f51a410109926d6d96ef0367c8a5
+  scope:
+  - .
+  verification_state: verified
+  reviewers:
+  - architecture-verifier
+  profile: .architecture/reviews/inputs/2026-11-29-ci-optimize-profile.yaml
+  repository_identity: hengmu
+  profile_sha256: da399b48fd6691fda17c5afde9638ad991227319590d6c868caead4124c1a9ed
+  dirty_tree: false
+  rule_packs:
+  - id: project-core
+    version: 1.0.0
+    sha256: b211d548ad5fe367b9dab8416051c43f3a206da81bd2a8e7596cd788ed3f100c
+  - id: plugin-platform
+    version: 1.0.0
+    sha256: 7ae17488df7a78ce1b857d3f842bd51b87de4ec30576fbe250cfa991472b3700
+  - id: test-automation-platform
+    version: 1.0.0
+    sha256: 23efb3c02cd9e4e2ec2cb83d1505b30dd780aff2a9ac7157506b361cb783c5aa
+  scope_manifest:
+  - .
+  verification_run:
+    id: hengmu-ci-optimize-20261129-independent-verifier
+    surface: claude-code-independent-subagent:general-purpose
+    model: claude-sonnet-5-5
+    started_at: '2026-11-29T06:21:00+00:00'
+    completed_at: '2026-11-29T06:22:46.976431+00:00'
+  source_candidate:
+    path: .architecture/reviews/2026-11-29-ci-optimize-project-candidates.yaml
+    review_id: hengmu-20261129-ci-optimize-project-candidates
+    sha256: 1e4c57711457d24d37c52a17b1b59339b1659f3d259dbf55d4432598d379e3cd
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+summary:
+  architecture: 'Hengmu keeps its nine-Skill, schema-bound governance package. This independent V2 pass re-read the diff
+    1c1c1f5..f841348 (10 files: ci.yml, three other workflows, the new scripts/ci_plan.py, two test files, CHANGELOG and two
+    documents) and found it matches the candidate: push triggers narrow to main and v* tags, a Plan quality matrix job feeds
+    the quality matrix through fromJSON (three Ubuntu lanes for pull_request, the full eight for every other event), the summary
+    Quality gate also needs plan, and jobs gain timeout-minutes. The verifier reasoned independently that a tag push is a push
+    event and so always gets the full matrix, that a failed or skipped plan leaves quality skipped and evaluate_ci_gate.py rejects
+    any quality result other than success (so the release draft, which needs the gate, is not created), that ci_plan.py writes
+    only fixed-key compact JSON to GITHUB_OUTPUT with only github.event_name interpolated into the run line, that every uses:
+    in the workflows is still a 40-character commit SHA, and that no permissions block was widened. It recomputed the candidate,
+    input, repository-facts, selection, Provider and Rule Pack hashes, checked all 48 distinct evidence anchors against Git blobs
+    and line counts, spot-read the key line ranges, re-ran tests/test_ci_gate.py and tests/test_supply_chain.py (13 passed, 17
+    subtests), and accepted the three not_applicable decisions. No unresolved supported defect was found; the reduced pre-merge
+    coverage for pull requests (no macOS, Windows or Ubuntu 3.12) is a documented trade-off, not a defect. No human verification,
+    hosted CI result or model-quality result is claimed.'
+  raw_findings: 0
+  confirmed: 0
+  rejected: 0
+  needs_evidence: 0
+coverage:
+- rule_id: PROJECT.BOUNDARY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id004
+    path: .codex-plugin/plugin.json
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 41f50ec9b9ce868b680d01c918a8f5ed9562b44b
+    line_start: 1
+    line_end: 41
+    observation: Native manifest is untouched by this CI optimization; Skill discovery, capabilities and permissions are unchanged
+      and no dependency or CI behavior is declared there.
+  - &id005
+    path: plugin.json
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: fa5de98791f50a60c796d24129a38ba2ae6e80bd
+    line_start: 1
+    line_end: 25
+    observation: Portable discovery identity is untouched by this CI optimization; no capability, permission or host contract
+      is added.
+  - &id034
+    path: skills/hengmu/SKILL.md
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 19f859ecd6778d7da2b19cfb65d2f2ded5b4f102
+    line_start: 1
+    line_end: 100
+    observation: The public routing entry is unchanged and still maps explicit user goals to focused workflows without implicit
+      gate or application execution.
+  - &id018
+    path: scripts/package_plugin.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 2f9a23f6aea9d2b2fa157f1833e18c4ee93b3640
+    line_start: 38
+    line_end: 52
+    observation: 'The runtime allowlist is unchanged: LICENSE, NOTICE, the runtime lock, requirements.txt, third-party notices,
+      resources and skills only, so scripts/ci_plan.py, workflows and tests never reach either archive format.'
+  - &id008
+    path: .github/workflows/ci.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: d2bfd35462da4d6500ea35b0d74aa19a86323c22
+    line_start: 19
+    line_end: 31
+    observation: The plan job has timeout-minutes 5, inherits read-only permissions, checks out with the SHA-pinned checkout
+      action and runs scripts/ci_plan.py with only github.event_name (a GitHub-defined event name, not attacker-controlled
+      text) interpolated; its single matrix output feeds the quality job.
+  - &id001
+    path: scripts/ci_plan.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: bb7df3065cf932075793f53dd5441e84b5f558e9
+    line_start: 1
+    line_end: 53
+    observation: The new planner uses only the standard library, derives the matrix solely from the event name, has no file
+      or Git inspection (the earlier docs-only skip was removed), prints and appends key=value lines to GITHUB_OUTPUT in append
+      mode and returns 0.
+- rule_id: PROJECT.DEPENDENCY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id007
+    path: requirements.txt
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 7e9a5050ffaffc7d154eddfe3691154efb501143
+    line_start: 1
+    line_end: 2
+    observation: Runtime dependency declaration is untouched by this CI optimization; ci_plan.py imports only the standard
+      library.
+  - &id039
+    path: requirements-runtime.lock
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: b799346a55bb0e8926cb3f224eac3b9f26273155
+    line_start: 1
+    line_end: 24
+    observation: The hashed runtime lock is untouched by this CI optimization; the shipped dependency closure is unchanged.
+  - &id040
+    path: requirements-dev.lock
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 41f8f137afa1c490a3fe869f81e964f7e6b9c346
+    line_start: 1
+    line_end: 12
+    observation: The hashed development lock is untouched by this CI optimization; the CI quality job still installs it with
+      --require-hashes.
+  - &id014
+    path: resources/scripts/knowledge_model.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 27506ead267aabe8aad9ca18089ff82372deb54b
+    line_start: 19
+    line_end: 21
+    observation: Knowledge parsing still uses only CSafeLoader or SafeLoader; no runtime script changed in this commit range.
+  - &id010
+    path: resources/scripts/architecture_tool.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 1349
+    line_end: 1588
+    observation: 'Provider execution is unchanged: no shell, executable/config/dependency closure and Git state bound before
+      and after, isolated caches, captured output and explicit terminal status; the clean-tree Provider run at the reviewed
+      commit passed 229 tests and 145 subtests.'
+  - &id017
+    path: .github/workflows/ci.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: d2bfd35462da4d6500ea35b0d74aa19a86323c22
+    line_start: 43
+    line_end: 58
+    observation: Checkout (fetch-depth 0) and Setup Python stay pinned by full commit SHA, and development dependencies are
+      still installed with --require-hashes on every lane.
+  - *id001
+- rule_id: PROJECT.COHESION.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id002
+    path: resources/scripts/knowledge_model.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 27506ead267aabe8aad9ca18089ff82372deb54b
+    line_start: 359
+    line_end: 466
+    observation: Manifest/schema, root containment, ID/alias uniqueness, freshness, relationships and the content-keyed copied
+      cache remain the authoritative Knowledge validation boundary; no Knowledge file changed.
+  - *id001
+  - &id012
+    path: scripts/evaluate_ci_gate.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: f7c7e5edb8d0e16b821f4d7acb6d2abfb550159d
+    line_start: 12
+    line_end: 23
+    observation: Any quality result other than success fails regardless of event, so a skipped quality job after a failed
+      plan, or any failed lane, fails the summary gate; dependency-review rules are unchanged.
+  - &id032
+    path: CONTRIBUTING.md
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 5a8c058a263f1d804c702a90cdd9e452706e0840
+    line_start: 33
+    line_end: 80
+    observation: Contributor validation still requires the complete PR/release checks, including locked installs, lint, type,
+      audit and packaging gates that this change must pass.
+- rule_id: PROJECT.FRONTEND.001
+  status: not_applicable
+  finding_ids: []
+  reason: No frontend/backend business-authority boundary exists in this local architecture tooling package.
+- rule_id: PROJECT.DATA.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id006
+    path: resources/schemas/review.schema.json
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: fb65714fe2a3261ed327a52ed8c92d4af7bb2673
+    line_start: 1
+    line_end: 35
+    observation: Review remains a schema-validated public artifact; no schema changes occur.
+  - *id002
+  - &id003
+    path: resources/selector-source.json
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: c065ec5dbce52ec337208661aa1a99ae18f2e384
+    line_start: 1
+    line_end: 6
+    observation: The Selector Runtime lock is unchanged by this change; Knowledge content and its anchored commit are untouched.
+- rule_id: PROJECT.OWNERSHIP.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id002
+  - *id003
+  - &id013
+    path: resources/scripts/architecture_tool.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 2548
+    line_end: 2567
+    observation: Source snapshot ownership is unchanged; the change touches no trust or binding semantics.
+  - &id021
+    path: scripts/ci_plan.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: bb7df3065cf932075793f53dd5441e84b5f558e9
+    line_start: 10
+    line_end: 29
+    observation: FULL_LANES holds exactly the eight required lanes and PULL_REQUEST_LANES holds Ubuntu 3.11, 3.13 and 3.14;
+      every non-pull_request event, including unknown ones, falls back to the full set.
+  - &id011
+    path: .github/workflows/ci.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: d2bfd35462da4d6500ea35b0d74aa19a86323c22
+    line_start: 33
+    line_end: 40
+    observation: quality needs plan, takes its matrix from fromJSON of the plan output, keeps fail-fast false, has timeout-minutes
+      30 and has no if condition, so a failed or skipped plan leaves quality skipped rather than silently omitting lanes.
+- rule_id: PROJECT.CONTRACT.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id004
+  - *id005
+  - *id006
+  - *id007
+  - *id008
+  - &id009
+    path: scripts/ci_plan.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: bb7df3065cf932075793f53dd5441e84b5f558e9
+    line_start: 32
+    line_end: 49
+    observation: Output is a single-line compact JSON value built with json.dumps and fixed keys, so no event-controlled text
+      reaches GITHUB_OUTPUT beyond the lane lookup; a missing GITHUB_OUTPUT only prints.
+  - &id025
+    path: tests/test_ci_gate.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: ffe146b8159694dcecc88f76dbbeb03bc1dfb1fe
+    line_start: 51
+    line_end: 131
+    observation: Tests pin the exact eight full lanes, the pull-request lane subset including Ubuntu 3.13, the fromJSON matrix,
+      needs plan, absence of an if on quality, timeout-minutes on every job except the reusable release call, the summary
+      needs list, and the GITHUB_OUTPUT write for pull_request, push and workflow_dispatch.
+- rule_id: PROJECT.TRANSACTION.001
+  status: not_applicable
+  finding_ids: []
+  reason: No multi-system business transaction or authoritative database write is introduced; the change edits CI workflow
+    triggers, matrix planning and job timeouts only.
+- rule_id: PROJECT.IDEMPOTENCY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id042
+    path: resources/scripts/architecture_tool.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 4757
+    line_end: 4886
+    observation: Initialization still refuses an existing destination and publishes staged, validated state atomically; the
+      change does not touch it.
+  - &id027
+    path: scripts/publish_release.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 8af34086bba8805cb7748f00ba20e3d99878412d
+    line_start: 221
+    line_end: 262
+    observation: Immutable publication is unchanged and remains a separate release operation.
+  - *id002
+  - *id009
+- rule_id: PROJECT.RELIABILITY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id015
+    path: resources/scripts/knowledge_model.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 27506ead267aabe8aad9ca18089ff82372deb54b
+    line_start: 275
+    line_end: 293
+    observation: 'Freshness and HTTPS-source checks are unchanged: future review dates and ages beyond review_after_days still
+      fail.'
+  - *id010
+  - &id016
+    path: tests/test_review_execution.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: c5444c9dd7414a2d7b5ae983042d50a4034a80f4
+    line_start: 31
+    line_end: 58
+    observation: Both safe loaders still validate the real tree and reject unsafe Python object tags (229 tests passed at
+      the reviewed commit).
+  - &id023
+    path: tests/test_review_execution.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: c5444c9dd7414a2d7b5ae983042d50a4034a80f4
+    line_start: 60
+    line_end: 75
+    observation: The historical decision must still be refused for a stale Knowledge hash before explicit historical allowance.
+  - *id011
+  - &id019
+    path: .github/workflows/ci.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: d2bfd35462da4d6500ea35b0d74aa19a86323c22
+    line_start: 178
+    line_end: 196
+    observation: 'The summary Quality gate keeps if: always(), now also needs plan, has timeout-minutes 5, and passes the
+      quality and dependency-review results to evaluate_ci_gate.py, so a failed plan (quality skipped) fails the gate.'
+  - *id012
+  - &id022
+    path: .github/workflows/pages.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 5dd49fb56726404704fbdd24c0a32dbb7716b555
+    line_start: 24
+    line_end: 84
+    observation: Pages build and deploy jobs gain timeout-minutes 15 each; SHA-pinned actions, triggers, permissions and the
+      github-pages environment are unchanged.
+  - &id028
+    path: .github/workflows/release.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 32ca733efad88157493592f229c2c4679f6324f7
+    line_start: 11
+    line_end: 35
+    observation: The reusable release job gains timeout-minutes 15; the workflow_call trigger, permissions, SHA-pinned actions
+      and hashed development install are unchanged.
+  - &id038
+    path: .github/workflows/knowledge-freshness.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 2f42fd23f16d1e91eb0111bc787f63443200c0dc
+    line_start: 12
+    line_end: 30
+    observation: The freshness job gains timeout-minutes 10; schedule trigger, read permissions and SHA-pinned actions are
+      unchanged.
+- rule_id: PROJECT.STATE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id010
+  - *id013
+  - &id041
+    path: resources/scripts/architecture_tool.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: cff4289a1278dfcc9c03051214a469574731f02f
+    line_start: 3400
+    line_end: 3569
+    observation: Source Review or Greenfield Brief and Knowledge bindings remain validated; no Knowledge hash changes in this
+      commit range.
+  - *id003
+  - *id009
+- rule_id: PROJECT.SECURITY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id014
+  - *id015
+  - *id016
+  - *id010
+  - &id020
+    path: .github/workflows/ci.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: d2bfd35462da4d6500ea35b0d74aa19a86323c22
+    line_start: 1
+    line_end: 16
+    observation: 'push now triggers only for the main branch and v* tags while pull_request is unchanged; workflow-level permissions
+      stay contents: read and the concurrency group is unchanged. Pushes to other branches without a pull request no longer
+      run CI, but pull requests cover reviewed changes and main and tag pushes run the full lanes.'
+  - *id008
+  - *id009
+  - *id017
+  - &id036
+    path: .github/workflows/ci.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: d2bfd35462da4d6500ea35b0d74aa19a86323c22
+    line_start: 161
+    line_end: 176
+    observation: Dependency review still runs only for pull requests with the same SHA-pinned action, deny list and read-only
+      permissions, now with timeout-minutes 10.
+  - &id037
+    path: .github/workflows/ci.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: d2bfd35462da4d6500ea35b0d74aa19a86323c22
+    line_start: 122
+    line_end: 127
+    observation: pip-audit runs on ubuntu-latest Python 3.14 and the license audit on every lane; Ubuntu 3.14 exists in both
+      the pull-request and full lane sets.
+- rule_id: PROJECT.PRIVACY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - path: resources/scripts/inspect_repository.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 3aaaf008f1e36b3e0c33977c4d7ac7e54da79c48
+    line_start: 164
+    line_end: 198
+    observation: Fact collection remains local and deterministic and separate from conclusions; the change adds no telemetry
+      or credential access.
+  - *id018
+  - *id010
+- rule_id: PROJECT.OBSERVABILITY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id010
+  - *id015
+  - &id029
+    path: CHANGELOG.md
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: a14d0b65a1e48db083ceed3ff6c74b7e1356f3e3
+    line_start: 8
+    line_end: 34
+    observation: The Unreleased section records the plan job, the pull-request lane subset, the push trigger narrowing, the
+      timeout limits and that the tag draft keeps the full matrix.
+  - *id012
+  - *id019
+- rule_id: PROJECT.CONFIG.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - path: pyproject.toml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 48e274b05f11ec98c36ab91047917968fb10743f
+    line_start: 5
+    line_end: 24
+    observation: Coverage and pytest configuration are unchanged; the workflow still enforces the same coverage thresholds.
+  - path: requirements-dev.txt
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 89e255c2929344d83c68464ee5266c733daaac6e
+    line_start: 1
+    line_end: 11
+    observation: Development floors and pins is untouched by this CI optimization and still match the development lock.
+  - *id020
+  - *id011
+  - &id030
+    path: docs/compatibility.md
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: a1edf4a2d77a1a450b6ab2f837295d9ef8beec3d
+    line_start: 15
+    line_end: 18
+    observation: Compatibility documentation states that main pushes, tags and other events run all eight lanes while pull
+      requests run three Ubuntu lanes and the rest run after merge and before any tagged release.
+- rule_id: PROJECT.PERFORMANCE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id002
+  - &id024
+    path: tests/test_target_architecture.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: ff107745029fd760058aeaf41b6eea2092b8be89
+    line_start: 1077
+    line_end: 1128
+    observation: Golden similarity threshold and token-order tests are unchanged in behavior.
+  - *id011
+  - *id021
+  - *id022
+- rule_id: PROJECT.TEST.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - &id031
+    path: tests/knowledge_dates.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: 059597ba295f2441eec9cd8325cbc9e03e4a81a0
+    line_start: 1
+    line_end: 32
+    observation: Tests still derive their evaluation date from the newest recorded review date in the committed tree, so the
+      CI change does not interact with calendar-dependent fixtures.
+  - *id016
+  - *id023
+  - *id024
+  - *id025
+  - &id033
+    path: tests/test_ci_gate.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: ffe146b8159694dcecc88f76dbbeb03bc1dfb1fe
+    line_start: 31
+    line_end: 49
+    observation: The event and result table covers dependency-review outcomes only with quality success; quality failure or
+      skipped is not exercised in this table, although the unchanged evaluate branch rejects it.
+  - &id043
+    path: tests/test_supply_chain.py
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: c189fcaefd62fcc8f9c3311fd522fe040a8e26b7
+    line_start: 146
+    line_end: 210
+    observation: The supply-chain test now asserts the fromJSON matrix, eight unique full lanes and eight lanes for push,
+      and still pins coverage thresholds, the tag-draft job and the reusable release workflow.
+  - &id026
+    path: .github/workflows/ci.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: d2bfd35462da4d6500ea35b0d74aa19a86323c22
+    line_start: 60
+    line_end: 114
+    observation: Repository, profile, history-anchor, Knowledge, coverage, changed-line coverage, mypy and change-gate steps
+      are unchanged; the 3.13 steps gated on ubuntu-latest and Python 3.13 are present in both the pull-request and full lane
+      sets.
+- rule_id: PROJECT.DEPLOY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id018
+  - *id011
+  - *id026
+  - path: .github/workflows/ci.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: d2bfd35462da4d6500ea35b0d74aa19a86323c22
+    line_start: 129
+    line_end: 159
+    observation: Deterministic archive builds, smoke tests, checksum verification and SBOM generation still run on every lane
+      that quality executes.
+  - &id035
+    path: .github/workflows/ci.yml
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: d2bfd35462da4d6500ea35b0d74aa19a86323c22
+    line_start: 198
+    line_end: 207
+    observation: The release draft still requires quality-gate success and a v* tag ref; tag pushes use the push event and
+      therefore the complete eight-lane matrix; the reusable-workflow call carries its own permissions and no timeout, which
+      GitHub does not allow on such jobs.
+  - *id027
+  - *id022
+  - *id028
+- rule_id: PROJECT.CHANGE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id003
+  - *id029
+  - *id030
+  - path: docs/comprehensive-review-implementation.md
+    commit: f841348787b5f51a410109926d6d96ef0367c8a5
+    blob_sha: a9cf3ae362b1e51ff9aa4b7daa0523ab04e57660
+    line_start: 107
+    line_end: 107
+    observation: The runtime compatibility row states the main/tag eight-lane coverage and the three-lane pull-request subset
+      consistently with the workflow.
+  - *id020
+- rule_id: PROJECT.DEBT.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id031
+  - *id032
+  - *id029
+  - *id001
+  - *id033
+- rule_id: PROJECT.DESIGN.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id015
+  - *id031
+  - *id002
+  - *id001
+  - *id021
+- rule_id: PLUGIN.MANIFEST.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id004
+  - *id005
+  - *id011
+- rule_id: PLUGIN.AUTHORITY.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id034
+  - *id010
+  - *id016
+  - *id020
+- rule_id: PLUGIN.ISOLATION.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id010
+  - *id016
+  - *id002
+- rule_id: PLUGIN.LIFECYCLE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id018
+  - *id027
+  - *id003
+  - *id028
+  - *id035
+- rule_id: PLUGIN.SUPPLYCHAIN.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id018
+  - *id017
+  - *id036
+  - *id008
+  - *id037
+  - *id028
+  - *id022
+  - *id038
+  - *id039
+  - *id040
+- rule_id: TESTPLATFORM.RUN.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id010
+- rule_id: TESTPLATFORM.ISOLATION.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id010
+  - *id031
+- rule_id: TESTPLATFORM.EVIDENCE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id010
+  - *id023
+  - *id037
+- rule_id: TESTPLATFORM.SCHEDULE.001
+  status: not_applicable
+  finding_ids: []
+  reason: This is a local bounded test/provider runner, not a distributed tenant scheduler with worker leases or fairness
+    requirements.
+- rule_id: TESTPLATFORM.FLAKE.001
+  status: assessed
+  finding_ids: []
+  evidence:
+  - *id031
+  - *id016
+  - *id011
+  - *id025
+findings: []
+evidence_sources:
+- .codex-plugin/plugin.json
+- .github/workflows/ci.yml
+- .github/workflows/knowledge-freshness.yml
+- .github/workflows/pages.yml
+- .github/workflows/release.yml
+- CHANGELOG.md
+- CONTRIBUTING.md
+- docs/compatibility.md
+- docs/comprehensive-review-implementation.md
+- plugin.json
+- pyproject.toml
+- requirements-dev.lock
+- requirements-dev.txt
+- requirements-runtime.lock
+- requirements.txt
+- resources/schemas/review.schema.json
+- resources/scripts/architecture_tool.py
+- resources/scripts/inspect_repository.py
+- resources/scripts/knowledge_model.py
+- resources/selector-source.json
+- scripts/ci_plan.py
+- scripts/evaluate_ci_gate.py
+- scripts/package_plugin.py
+- scripts/publish_release.py
+- skills/hengmu/SKILL.md
+- tests/knowledge_dates.py
+- tests/test_ci_gate.py
+- tests/test_review_execution.py
+- tests/test_supply_chain.py
+- tests/test_target_architecture.py
+limitations:
+- This is an agent-performed V2 verification, not human V3 to V5 review; no signature or human approval is claimed.
+- Hosted GitHub Actions behavior (fromJSON expansion, skipping after a failed needs job, timeout enforcement, tag-push triggering)
+  was reasoned from the workflow text and the gate script, not observed in a hosted run.
+- The timeout values were not compared with measured hosted durations; the Windows lane with fetch-depth 0 and the full suite is
+  the one most likely to approach the 30-minute limit.
+- Pull requests no longer run macOS, Windows or Ubuntu Python 3.12 before merge; regressions confined to them surface after merge
+  to main or at a tag. Whether any branch-protection rule requires the removed per-lane check names is not visible in the repository.
+- tests/test_ci_gate.py exercises evaluate_ci_gate only with quality success; the fail-closed path for a failed or skipped quality
+  job rests on the unchanged check and workflow structure assertions, not a dedicated unit case. The verifier read the check directly.
+- The test result (229 passed, 145 subtests) is taken from the recorded Provider run whose hash was recomputed; the verifier re-ran
+  only tests/test_ci_gate.py and tests/test_supply_chain.py, not the full suite.
+- The Provider run used LC_ALL=C because a pre-existing test parses English Git error text; the default Chinese locale fails that
+  test and is not changed here.
+- Observations on unchanged files (plugin manifests, schemas, Knowledge, Provider code) were checked for blob identity and line
+  range only, not re-read in depth, because the diff does not touch them.
+- No model behavior benchmark or non-Codex client support validation is claimed.
+- Deterministic evidence records the configured dependency closure and command, not an adversarial sandbox for arbitrary provider code.
+coverage_complete: true
+tool_evidence:
+- provider_id: test-results
+  run_path: .architecture/evidence/test-results-20261129t061435528689z-f841348787b5.yaml
+  run_sha256: f8a98dc2dbbf36bfb3a6ea50709881249e590c733bbddf5ef4412c2e6d24f058
+repository_facts:
+  path: .architecture/reviews/inputs/2026-11-29-ci-optimize-repository-facts.yaml
+  sha256: 7bfc7d577529cb8d02aef8bcb786c14b55f396008ee6dbe8e34f19ea8036543b
+knowledge_selection:
+  path: .architecture/reviews/inputs/2026-11-29-ci-optimize-knowledge-selection.yaml
+  sha256: c3d72fba3665151b14bbba663cc1cfe1ae2e8819b6acfc1a117674b7e0f66030
+selected_knowledge:
+- id: foundation.quality-attributes
+  version: 1.0.0
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+- id: foundation.data-ownership
+  version: 1.0.0
+  sha256: 260f240ec9782f5a42a68481652912532cfcd6a0b07fdc5366d44388cc3d0204
+- id: foundation.evidence-reasoning
+  version: 1.0.0
+  sha256: e3c370e04b8a9be5e64ea0d107281043652b1cdba3393fb61b57efd77262650f
+- id: foundation.proportional-design
+  version: 1.0.0
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+- id: foundation.system-boundaries
+  version: 1.0.0
+  sha256: a326964ec74303e0f08f3e7207e4836a0ff04c93c7f8516e6190b47925ec06db
+- id: domain.plugin-platform
+  version: 1.0.0
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+- id: domain.test-automation-platform
+  version: 1.0.0
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+- id: decision.request-vs-background-job
+  version: 2.0.0
+  sha256: b54da8477e8dd3c64d074a728729ce169a7830bbac48b73491b5537e61a88a43
+- id: migration.synchronous-to-background-job
+  version: 1.0.0
+  sha256: 3fc839ed3fbe936ee8c70930b97b237df269684f01a832b8c94a8802ae3e1ad9
+- id: foundation.quality-attribute-scenario
+  version: 1.0.0
+  sha256: 5ac5810dc0f9f168080d03ee43270407bd8ed0945fafd73de32e0447c22ffe42
+- id: technology.google-workflows
+  version: 1.0.0
+  sha256: 3fab8656ff37a5e992efe39d76a00fbccec9a6490fba2eec2a4a6e628ac926b7
+- id: decision.sync-vs-async
+  version: 2.0.0
+  sha256: 14c441bec1a112719eea8a8e0a4f855ff3e3053ea7aa274cca7c9b2331403fcf
+- id: style.durable-workflow
+  version: 2.0.0
+  sha256: ecf4dc9fb8529f4ab7950c6bca6043a16bbbc0af8937a08b33abdfb870e6be9d
+critical_flow_coverage:
+- id: plugin-discovery-and-skill-execution
+  status: assessed
+  reason: Both discovery manifests and the routing entry are untouched, and the runtime allowlist ships none of the CI planner,
+    workflow or test files, so installed plugin behavior cannot change.
+  evidence:
+  - *id004
+  - *id005
+  - *id034
+  - *id018
+  - *id035
+- id: finding-verification-and-policy-enforcement
+  status: assessed
+  reason: Evaluation, gate and Provider code are untouched; the summary Quality gate still fails when plan fails because quality
+    is then skipped and evaluate_ci_gate.py rejects any quality result other than success, and the clean-tree Provider run
+    at the reviewed commit passed 229 tests and 145 subtests. Direct unit coverage of a non-success quality result is absent.
+  evidence:
+  - *id010
+  - *id012
+  - *id019
+  - *id011
+  - *id033
+  - *id016
+- id: architecture-knowledge-and-behavior-evaluation
+  status: assessed
+  reason: Safe parsing, freshness windows, Knowledge validation and behavior fixtures are unchanged; the Knowledge validation
+    step still runs on every lane of both matrices.
+  evidence:
+  - *id014
+  - *id015
+  - *id002
+  - *id031
+  - *id026
+  - *id024
+- id: greenfield-architecture-decision
+  status: assessed
+  reason: Greenfield Brief and decision Knowledge validation are unchanged and Knowledge hashes are untouched, so existing
+    bindings stay valid.
+  evidence:
+  - *id041
+  - *id002
+  - *id003
+- id: safe-project-initialization
+  status: assessed
+  reason: Existing targets are still refused and staged state is validated before atomic creation; this change does not touch
+    initialization.
+  evidence:
+  - *id042
+  - *id034
+- id: deterministic-release-packaging
+  status: assessed
+  reason: The runtime allowlist and two-format packaging are unchanged; tag pushes keep the full eight-lane matrix, the release
+    draft still needs the summary gate, and SHA-pinned actions, hashed installs and read-only default permissions are preserved
+    while release, Pages and freshness jobs gain finite timeouts.
+  evidence:
+  - *id018
+  - *id020
+  - *id008
+  - *id011
+  - *id019
+  - *id035
+  - *id021
+  - *id025
+  - *id043
+  - *id028
+  - *id022
+  - *id027
+unknowns:
+- Hosted CI results for the final commit remain unknown until run, in particular lane durations against the new timeouts and
+  the pull-request lane subset.
+- No future client or stochastic model-quality outcome is established by deterministic validation.

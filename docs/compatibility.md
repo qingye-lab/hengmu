@@ -12,6 +12,11 @@ formatting, packaging, and checksum verification on:
 | macOS | CI | — | — | CI |
 | Windows | CI | — | — | CI |
 
+Pushes to `main`, release tags, and other non-pull-request events run all eight
+lanes above. Pull requests run the Ubuntu Python 3.11, 3.13, and 3.14 lanes;
+the macOS, Windows, and Ubuntu Python 3.12 lanes are exercised after merge and
+again before any tagged release, whose draft requires the complete matrix.
+
 `requirements.txt` contains supported dependency ranges. The lock is the
 reproducible installation boundary used by CI and release packaging.
 

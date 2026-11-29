@@ -1,0 +1,85 @@
+schema_version: '1.1'
+selection_lock_sha256: 2bf4ad47a54acfa483f6ad333516a37328ae2c72426092a6e4c959f2144f2628
+selection_result_sha256: 7c56eb7be9ca63c76179081f366284efc6ff36514e328c2922f45698afc7573e
+disclosure:
+  order:
+  - operational-kernel
+  - project-context
+  - run-context
+  - source-evidence
+  knowledge_mode: validated-compact-projection
+  source_binding: selection-entry-sha256
+  full_source_required_for:
+  - candidate-driving-claim
+  - ambiguity
+  - volatile-fact
+  - explicit-source-review
+selected:
+- id: foundation.quality-attributes
+  path: foundations/quality-attributes.md
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+  priority: required
+  reasons:
+  - 'Non-Golden exception: skill-required contract dependency.'
+  - Required foundation or lens for architecture-solution-advisor.
+  - 'Task matches trigger(s): quality'
+- id: foundation.evolutionary-architecture
+  path: foundations/evolutionary-architecture.md
+  sha256: b9b125fa34bdeb346145f926210f7052d60d8f3b5f4e225cf1aa0fdb6a7888e5
+  priority: required
+  reasons:
+  - 'Non-Golden exception: skill-required contract dependency.'
+  - Required foundation or lens for architecture-solution-advisor.
+- id: foundation.proportional-design
+  path: foundations/proportional-design.md
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+  priority: required
+  reasons:
+  - 'Non-Golden exception: skill-required contract dependency.'
+  - Required foundation or lens for architecture-solution-advisor.
+- id: foundation.technology-selection
+  path: foundations/technology-selection.md
+  sha256: ce43c17d29cc79ad65c0f1a551a938f3fec642d1e75070b98d4aa3336ddf882d
+  priority: required
+  reasons:
+  - 'Non-Golden exception: skill-required contract dependency.'
+  - Required foundation or lens for architecture-solution-advisor.
+- id: foundation.tradeoff-analysis
+  path: foundations/tradeoff-analysis.md
+  sha256: 058c9756ba4d9306f42e0fb49365aff3564f3545e103c05812040ce2c9f8b9d5
+  priority: required
+  reasons:
+  - 'Non-Golden exception: skill-required contract dependency.'
+  - Required foundation or lens for architecture-solution-advisor.
+- id: domain.plugin-platform
+  path: domains/plugin-platform/overview.md
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+  priority: required
+  reasons:
+  - 'Non-Golden exception: profile-required domain has no declared Golden replacement.'
+  - Project profile or detected facts require plugin-platform.
+- id: domain.test-automation-platform
+  path: domains/test-automation-platform/overview.md
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+  priority: required
+  reasons:
+  - 'Non-Golden exception: profile-required domain has no declared Golden replacement.'
+  - Project profile or detected facts require test-automation-platform.
+- id: decision.request-vs-background-job
+  path: decision-guides/request-vs-background-job.md
+  sha256: b54da8477e8dd3c64d074a728729ce169a7830bbac48b73491b5537e61a88a43
+  priority: recommended
+  reasons:
+  - 'Task matches trigger(s): job, request'
+- id: decision.sync-vs-async
+  path: decision-guides/sync-vs-async.md
+  sha256: 14c441bec1a112719eea8a8e0a4f855ff3e3053ea7aa274cca7c9b2331403fcf
+  priority: optional
+  reasons:
+  - One-hop relation from decision.request-vs-background-job.
+- id: style.durable-workflow
+  path: architecture-styles/durable-workflow.md
+  sha256: ecf4dc9fb8529f4ab7950c6bca6043a16bbbc0af8937a08b33abdfb870e6be9d
+  priority: optional
+  reasons:
+  - One-hop relation from decision.request-vs-background-job.

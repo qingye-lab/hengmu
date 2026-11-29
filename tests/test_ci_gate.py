@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
+import os
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -17,6 +20,11 @@ SPEC = importlib.util.spec_from_file_location("evaluate_ci_gate", SCRIPT)
 assert SPEC and SPEC.loader
 evaluate_ci_gate = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(evaluate_ci_gate)
+PLAN_SCRIPT = ROOT / "scripts" / "ci_plan.py"
+PLAN_SPEC = importlib.util.spec_from_file_location("ci_plan", PLAN_SCRIPT)
+assert PLAN_SPEC and PLAN_SPEC.loader
+ci_plan = importlib.util.module_from_spec(PLAN_SPEC)
+PLAN_SPEC.loader.exec_module(ci_plan)
 
 
 class CiGateTests(unittest.TestCase):
@@ -45,15 +53,8 @@ class CiGateTests(unittest.TestCase):
             (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"),
             Loader=yaml.BaseLoader,
         )
-        matrix = workflow["jobs"]["quality"]["strategy"]["matrix"]
-        base = {
-            (operating_system, python)
-            for operating_system in matrix["os"]
-            for python in matrix["python-version"]
-        }
-        included = {(item["os"], item["python-version"]) for item in matrix["include"]}
         self.assertEqual(
-            base | included,
+            set(ci_plan.FULL_LANES),
             {
                 ("ubuntu-latest", "3.11"),
                 ("ubuntu-latest", "3.12"),
@@ -65,9 +66,32 @@ class CiGateTests(unittest.TestCase):
                 ("windows-latest", "3.14"),
             },
         )
+        for event in ("push", "schedule", "workflow_dispatch"):
+            self.assertEqual(
+                len(ci_plan.build_matrix(event)["include"]),
+                len(ci_plan.FULL_LANES),
+            )
+        self.assertEqual(
+            {
+                (i["os"], i["python-version"])
+                for i in ci_plan.build_matrix("pull_request")["include"]
+            },
+            set(ci_plan.PULL_REQUEST_LANES),
+        )
+        self.assertIn(("ubuntu-latest", "3.13"), ci_plan.PULL_REQUEST_LANES)
+        quality = workflow["jobs"]["quality"]
+        self.assertEqual(
+            quality["strategy"]["matrix"],
+            "${{ fromJSON(needs.plan.outputs.matrix) }}",
+        )
+        self.assertEqual(quality["needs"], "plan")
+        self.assertNotIn("if", quality)
+        for name, job in workflow["jobs"].items():
+            if name != "release":
+                self.assertIn("timeout-minutes", job, name)
         summary = workflow["jobs"]["quality-gate"]
         self.assertEqual(summary["if"], "always()")
-        self.assertEqual(summary["needs"], ["quality", "dependency-review"])
+        self.assertEqual(summary["needs"], ["plan", "quality", "dependency-review"])
         release = workflow["jobs"]["release"]
         self.assertEqual(release["needs"], ["quality-gate"])
         self.assertEqual(
@@ -75,6 +99,36 @@ class CiGateTests(unittest.TestCase):
             "${{ !cancelled() && needs.quality-gate.result == 'success' "
             "&& startsWith(github.ref, 'refs/tags/v') }}",
         )
+
+    def test_plan_main_writes_event_matrix_to_github_output(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "github-output"
+            for event, lanes in (
+                ("pull_request", ci_plan.PULL_REQUEST_LANES),
+                ("push", ci_plan.FULL_LANES),
+            ):
+                target.write_text("", encoding="utf-8")
+                stdout = io.StringIO()
+                with (
+                    patch.dict(os.environ, {"GITHUB_OUTPUT": str(target)}),
+                    redirect_stdout(stdout),
+                ):
+                    self.assertEqual(ci_plan.main(["--event", event]), 0)
+                written = target.read_text(encoding="utf-8")
+                self.assertEqual(written, stdout.getvalue())
+                key, _, value = written.strip().partition("=")
+                self.assertEqual(key, "matrix")
+                self.assertEqual(
+                    [
+                        (lane["os"], lane["python-version"])
+                        for lane in json.loads(value)["include"]
+                    ],
+                    list(lanes),
+                )
+        stdout = io.StringIO()
+        with patch.dict(os.environ, {}, clear=True), redirect_stdout(stdout):
+            self.assertEqual(ci_plan.main(["--event", "workflow_dispatch"]), 0)
+        self.assertTrue(stdout.getvalue().startswith("matrix="))
 
     def test_release_guard_truth_table(self) -> None:
         cases = (

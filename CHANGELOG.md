@@ -25,6 +25,13 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Runtime dependency bounds now require PyYAML 6.0.4. The development lock now
   uses pytest 9.2.0, Ruff 0.17.6, mypy 2.4.1, diff-cover 11.0.4, and refreshed
   PyYAML and JSON Schema typing stubs; both hashed locks were regenerated.
+- CI now selects its quality matrix in a `Plan quality matrix` job: pull
+  requests run the Ubuntu Python 3.11, 3.13, and 3.14 lanes, while pushes to
+  `main`, `v*` tags, and other events keep the complete eight-lane matrix that
+  release drafts require. Push-triggered CI runs only for `main` and `v*`
+  tags. Every CI, Pages, release, and knowledge-freshness job now has a
+  `timeout-minutes` limit; the tag-draft job inherits the limit of the reusable
+  release workflow.
 
 ## [1.2.1] - 2026-09-08
 
