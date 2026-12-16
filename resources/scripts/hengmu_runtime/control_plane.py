@@ -163,6 +163,7 @@ def validate_project(root: Path) -> list[Path]:
         raise ArchitectureError(f"Missing review output directory: {reviews_root}")
 
     review_records: dict[str, Path] = {}
+    decision_artifacts: list[tuple[Path, dict[str, Any]]] = []
     decision_records: dict[str, tuple[Path, dict[str, Any]]] = {}
     plan_artifacts: list[tuple[Path, dict[str, Any]]] = []
     for artifact in sorted(reviews_root.glob("*.yaml")):
@@ -190,17 +191,7 @@ def validate_project(root: Path) -> list[Path]:
                 )
             review_records[review["review"]["id"]] = artifact
         elif "decision" in payload:
-            decision = _facade_fn("validate_decision", validate_decision)(
-                artifact,
-                repository_root=root,
-                allow_unverifiable_historical=True,
-            )
-            decision_id = decision["decision"]["id"]
-            if decision_id in decision_records:
-                raise ArchitectureError(
-                    f"Duplicate decision ID {decision_id} in {reviews_root}"
-                )
-            decision_records[decision_id] = (artifact, decision)
+            decision_artifacts.append((artifact, payload))
         elif "plan" in payload:
             plan_artifacts.append((artifact, payload))
         else:
@@ -208,32 +199,53 @@ def validate_project(root: Path) -> list[Path]:
                 f"Unknown YAML artifact in reviews directory: {artifact}"
             )
         validated.append(artifact)
-    for artifact, decision in decision_records.values():
-        if decision["decision"].get("decision_kind", "remediation") == "greenfield":
+    validate_decision_fn = _facade_fn("validate_decision", validate_decision)
+    for artifact, payload in decision_artifacts:
+        decision_meta = payload.get("decision")
+        if (
+            isinstance(decision_meta, dict)
+            and decision_meta.get("decision_kind", "remediation") == "greenfield"
+            and isinstance(decision_meta.get("source_context"), str)
+        ):
             brief_path = require_within_root(
                 root,
-                root / decision["decision"]["source_context"],
+                root / decision_meta["source_context"],
                 "decision source design brief",
             )
-            _facade_fn("validate_decision", validate_decision)(
+            decision = validate_decision_fn(
                 artifact,
                 design_brief_path=brief_path,
                 repository_root=root,
                 allow_unverifiable_historical=True,
             )
+        elif (
+            isinstance(decision_meta, dict)
+            and isinstance(decision_meta.get("source_review"), str)
+            and decision_meta["source_review"] in review_records
+        ):
+            decision = validate_decision_fn(
+                artifact,
+                review_path=review_records[decision_meta["source_review"]],
+                repository_root=root,
+                allow_unverifiable_historical=True,
+            )
         else:
-            source_review = review_records.get(decision["decision"]["source_review"])
-            if source_review is None:
+            decision = validate_decision_fn(
+                artifact,
+                repository_root=root,
+                allow_unverifiable_historical=True,
+            )
+            if decision["decision"].get("decision_kind", "remediation") != "greenfield":
                 raise ArchitectureError(
                     f"{artifact} references a missing source review "
                     f"{decision['decision']['source_review']}"
                 )
-            _facade_fn("validate_decision", validate_decision)(
-                artifact,
-                review_path=source_review,
-                repository_root=root,
-                allow_unverifiable_historical=True,
+        decision_id = decision["decision"]["id"]
+        if decision_id in decision_records:
+            raise ArchitectureError(
+                f"Duplicate decision ID {decision_id} in {reviews_root}"
             )
+        decision_records[decision_id] = (artifact, decision)
     for artifact, payload in plan_artifacts:
         source_decision_record = decision_records.get(
             payload["plan"].get("source_decision", "")

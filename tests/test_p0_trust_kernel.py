@@ -446,6 +446,314 @@ class P0TrustKernelTests(unittest.TestCase):
         )
         self.assertEqual(drifted_deleted, ["requirements-runtime.lock"])
 
+    def test_yaml_cache_is_mutation_safe_and_supports_loader_fallback(self) -> None:
+        from hengmu_runtime import foundation
+
+        sample = self.root / "sample.yaml"
+        sample.write_text("key: [1, 2]\n", encoding="utf-8")
+        for loader in (foundation.SAFE_YAML_LOADER, yaml.SafeLoader):
+            with patch.object(foundation, "SAFE_YAML_LOADER", loader):
+                first = foundation.load_yaml(sample)
+                first["key"].append(3)
+                second = foundation.load_yaml(sample)
+                self.assertEqual(second, {"key": [1, 2]})
+
+        # Mutating the file invalidates by content SHA-256 even within the same mtime.
+        sample.write_text("key: [9]\n", encoding="utf-8")
+        self.assertEqual(foundation.load_yaml(sample), {"key": [9]})
+
+        # Validation cache honors bounded size and facade patches.
+        config_root = self.init_project("cache-bounds")
+        baseline = config_root / "baseline.yaml"
+        with patch.object(foundation, "_YAML_CACHE_MAX", 1):
+            foundation.validate_file(baseline, "baseline.schema.json")
+            foundation.validate_file(
+                config_root / "gate-policy.yaml",
+                "gate-policy.schema.json",
+            )
+        with (
+            patch.object(
+                architecture_tool,
+                "load_yaml",
+                return_value={"patched": True},
+            ),
+            patch.object(architecture_tool, "validate_data") as validate_data_mock,
+        ):
+            self.assertEqual(
+                foundation.validate_file(baseline, "baseline.schema.json"),
+                {"patched": True},
+            )
+            validate_data_mock.assert_called_once()
+
+    def test_git_blobs_bytes_matches_single_reads_and_rejects_missing(self) -> None:
+        from hengmu_runtime import foundation
+
+        sub = self.root / "pkg"
+        sub.mkdir()
+        (sub / "a.txt").write_text("alpha\n", encoding="utf-8")
+        (sub / "b.txt").write_text("beta\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(self.root), "add", "."], check=True)
+        subprocess.run(
+            ["git", "-C", str(self.root), "commit", "-qm", "Add blobs"],
+            check=True,
+        )
+        commit = architecture_tool.current_git_commit(self.root)
+        self.assertEqual(foundation.git_blobs_bytes(self.root, commit, []), {})
+        batch = foundation.git_blobs_bytes(
+            self.root,
+            commit,
+            ["pkg/a.txt", "pkg/b.txt", "pkg/a.txt"],
+        )
+        self.assertEqual(
+            batch,
+            {
+                "pkg/a.txt": foundation.git_blob_bytes(self.root, commit, "pkg/a.txt"),
+                "pkg/b.txt": foundation.git_blob_bytes(self.root, commit, "pkg/b.txt"),
+            },
+        )
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError,
+            "cannot resolve missing.txt",
+        ):
+            foundation.git_blobs_bytes(self.root, commit, ["missing.txt"])
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError,
+            "cannot resolve pkg",
+        ):
+            foundation.git_blobs_bytes(self.root, commit, ["pkg"])
+        for fake_result, expected in (
+            (
+                subprocess.CompletedProcess([], 1, b"", b"fatal: bad"),
+                "batch read failed",
+            ),
+            (
+                subprocess.CompletedProcess([], 0, b"", b""),
+                "truncated output",
+            ),
+            (
+                subprocess.CompletedProcess([], 0, b"abc blob 10\nshort", b""),
+                "truncated blob",
+            ),
+        ):
+            with (
+                patch.object(foundation.subprocess, "run", return_value=fake_result),
+                self.assertRaisesRegex(architecture_tool.ArchitectureError, expected),
+            ):
+                foundation.git_blobs_bytes(self.root, commit, ["pkg/a.txt"])
+
+    def test_require_current_runtime_short_circuits_archived_verification(self) -> None:
+        from hengmu_runtime import selector_provenance
+
+        config_root = self.init_project("short-circuit")
+        facts_path = config_root / "repository-facts.yaml"
+        profile_path = config_root / "profile.yaml"
+        selection_path = config_root / "selection.yaml"
+        facts = inspect_repository.inspect_repository(self.root)
+        facts_path.write_text(
+            yaml.safe_dump(facts, sort_keys=False),
+            encoding="utf-8",
+        )
+        selection = select_knowledge.select_knowledge(
+            facts_path=facts_path,
+            profile_path=profile_path,
+            task="Verify short-circuiting of archived runtime verification.",
+            skill="project-architecture-audit",
+            maximum_entries=10,
+        )
+        selection["selector"]["source"]["commit"] = "0" * 40
+        selection["result_sha256"] = select_knowledge.selection_result_sha256(selection)
+        selection_path.write_text(
+            yaml.safe_dump(selection, sort_keys=False),
+            encoding="utf-8",
+        )
+        with (
+            patch.object(
+                selector_provenance,
+                "verify_archived_selector_runtime",
+                side_effect=AssertionError("must not verify archived runtime"),
+            ),
+            self.assertRaisesRegex(
+                architecture_tool.ArchitectureError,
+                "uses an archived Selector Runtime lock",
+            ),
+        ):
+            selector_provenance.validate_knowledge_selection_artifact(
+                selection_path,
+                facts_path=facts_path,
+                profile_path=profile_path,
+                require_current_runtime=True,
+            )
+
+    def test_completed_required_reviews_checks_newest_valid_first(self) -> None:
+        from hengmu_runtime import gate
+
+        config_root = self.init_project("newest-first")
+        profile = architecture_tool.load_yaml(config_root / "profile.yaml")
+        head = architecture_tool.current_git_commit(self.root)
+        reviews_dir = config_root / "reviews"
+        older = reviews_dir / "2026-12-01-project-verified.yaml"
+        newer = reviews_dir / "2026-12-16-project-verified.yaml"
+        for review_path, review_id, performed_at in (
+            (older, "rev-old", "2026-12-01T00:00:00+00:00"),
+            (newer, "rev-new", "2026-12-16T00:00:00+00:00"),
+        ):
+            payload = {
+                "schema_version": "1.2",
+                "review": {
+                    "id": review_id,
+                    "kind": "project",
+                    "workflow": "project-architecture",
+                    "verification_state": "verified",
+                    "commit": head,
+                    "performed_at": performed_at,
+                    "rule_packs": [
+                        {"id": pack_id} for pack_id in profile["project"]["rule_packs"]
+                    ],
+                    "scope_manifest": ["."],
+                },
+                "findings": [],
+            }
+            review_path.write_text(
+                yaml.safe_dump(payload, sort_keys=False),
+                encoding="utf-8",
+            )
+        # Non-matching metadata variants should be filtered out before validation.
+        for name, overrides in (
+            ("2026-12-17-bad-kind.yaml", {"kind": "mobile"}),
+            ("2026-12-17-bad-packs.yaml", {"rule_packs": "invalid"}),
+            ("2026-12-17-wrong-packs.yaml", {"rule_packs": [{"id": "other"}]}),
+            ("2026-12-17-bad-commit.yaml", {"commit": 123}),
+            ("2026-12-17-bad-date.yaml", {"performed_at": "not-a-date"}),
+        ):
+            bad_payload = {
+                "schema_version": "1.2",
+                "review": {
+                    "id": f"rev-{name}",
+                    "kind": "project",
+                    "workflow": "project-architecture",
+                    "verification_state": "verified",
+                    "commit": head,
+                    "performed_at": "2026-12-17T00:00:00+00:00",
+                    "rule_packs": [
+                        {"id": pack_id} for pack_id in profile["project"]["rule_packs"]
+                    ],
+                    **overrides,
+                },
+                "findings": [],
+            }
+            (reviews_dir / name).write_text(
+                yaml.safe_dump(bad_payload, sort_keys=False),
+                encoding="utf-8",
+            )
+
+        validated_paths: list[Path] = []
+
+        def fake_validate_review(path: Path, **_kwargs: object) -> dict[str, object]:
+            validated_paths.append(path)
+            return architecture_tool.load_yaml(path)
+
+        with patch.object(
+            architecture_tool,
+            "validate_review",
+            side_effect=fake_validate_review,
+        ):
+            completed = gate.completed_required_reviews(
+                self.root,
+                config_root,
+                profile,
+                head=head,
+                freshness_strategy="diff-aware",
+                evaluation_date=date(2026, 12, 16),
+                max_review_age_days=90,
+            )
+        self.assertEqual(completed["project-architecture"], str(newer))
+        self.assertEqual(validated_paths, [newer])
+
+    def test_validate_project_single_pass_decision_validation(self) -> None:
+        config_root = self.init_project("decision-pass")
+        reviews_dir = config_root / "reviews"
+        brief_path = config_root / "brief.yaml"
+        brief_path.write_text("schema_version: '1.0'\n", encoding="utf-8")
+        greenfield = reviews_dir / "2026-12-16-greenfield-decision.yaml"
+        greenfield.write_text(
+            yaml.safe_dump(
+                {
+                    "schema_version": "1.2",
+                    "decision": {
+                        "id": "ADR-GF-1",
+                        "decision_kind": "greenfield",
+                        "source_context": ".architecture/brief.yaml",
+                    },
+                },
+                sort_keys=False,
+            ),
+            encoding="utf-8",
+        )
+        calls: list[tuple[Path, Path | None]] = []
+
+        def fake_validate_decision(
+            path: Path,
+            *,
+            design_brief_path: Path | None = None,
+            **_kwargs: object,
+        ) -> dict[str, object]:
+            calls.append((path, design_brief_path))
+            return architecture_tool.load_yaml(path)
+
+        with patch.object(
+            architecture_tool,
+            "validate_decision",
+            side_effect=fake_validate_decision,
+        ):
+            architecture_tool.validate_project(self.root)
+        self.assertEqual(calls, [(greenfield.resolve(), brief_path.resolve())])
+
+        # Duplicate decision ID fails closed.
+        dup = reviews_dir / "2026-12-16-greenfield-decision-dup.yaml"
+        dup.write_text(greenfield.read_text(encoding="utf-8"), encoding="utf-8")
+        with (
+            patch.object(
+                architecture_tool,
+                "validate_decision",
+                side_effect=fake_validate_decision,
+            ),
+            self.assertRaisesRegex(
+                architecture_tool.ArchitectureError,
+                "Duplicate decision ID ADR-GF-1",
+            ),
+        ):
+            architecture_tool.validate_project(self.root)
+        dup.unlink()
+
+        # Remediation decision referencing a missing source review fails closed.
+        greenfield.unlink()
+        orphan = reviews_dir / "2026-12-16-orphan-decision.yaml"
+        orphan.write_text(
+            yaml.safe_dump(
+                {
+                    "schema_version": "1.2",
+                    "decision": {
+                        "id": "ADR-ORPHAN-1",
+                        "source_review": "missing-review",
+                    },
+                },
+                sort_keys=False,
+            ),
+            encoding="utf-8",
+        )
+        with (
+            patch.object(
+                architecture_tool,
+                "validate_decision",
+                side_effect=fake_validate_decision,
+            ),
+            self.assertRaisesRegex(
+                architecture_tool.ArchitectureError,
+                "references a missing source review missing-review",
+            ),
+        ):
+            architecture_tool.validate_project(self.root)
+
 
 if __name__ == "__main__":
     unittest.main()

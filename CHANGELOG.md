@@ -33,6 +33,14 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
   The repository's critical, security and public-contract path rules now cover
   both; downstream policies tracking the launcher should add the same glob.
   No schema or historical review rewrite is required.
+- Speed up project validation, archived provenance reads and architecture gates
+  using `CSafeLoader`, content-addressed YAML/schema caching, batched
+  `git cat-file --batch` blob reads, single-pass decision validation, newest-first
+  required-review selection and fast-fail current-runtime enforcement.
+- Deduplicate OS-independent static, validation, gate and SBOM steps across CI
+  matrix lanes while retaining the eight-lane push/tag matrix, cross-OS archive
+  smoke tests, pinned lockfile pip caches, fail-fast static ordering and
+  test-excluded branch coverage collection.
 
 - Re-review the 71 knowledge entries whose review window expired on
   2026-11-29 against their cited sources and record the new review date.

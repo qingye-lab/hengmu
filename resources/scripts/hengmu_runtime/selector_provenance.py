@@ -31,10 +31,12 @@ from hengmu_runtime.foundation import (
     expected_rules,
     file_sha256,
     git_blob_bytes,
+    git_blobs_bytes,
     git_output,
     git_process,
     git_tree_manifest,
     load_rule_packs,
+    load_yaml_text,
     normalize_git_repository,
     parse_date,
     sha256_bytes,
@@ -73,7 +75,7 @@ def archived_knowledge_index(
 ) -> dict[str, dict[str, str]]:
     manifest_path = "resources/knowledge/manifest.yaml"
     try:
-        manifest = yaml.safe_load(
+        manifest = load_yaml_text(
             git_blob_bytes(root, commit, manifest_path).decode("utf-8")
         )
     except (UnicodeDecodeError, yaml.YAMLError) as exc:
@@ -86,6 +88,7 @@ def archived_knowledge_index(
         )
     index: dict[str, dict[str, str]] = {}
     seen_paths: set[str] = set()
+    ordered_entries: list[tuple[str, str]] = []
     for pack in manifest["packs"]:
         if not isinstance(pack, dict) or not isinstance(pack.get("path"), str):
             raise ArchitectureError(
@@ -125,48 +128,55 @@ def archived_knowledge_index(
                     + knowledge_path
                 )
             seen_paths.add(knowledge_path)
-            content = git_blob_bytes(root, commit, git_path)
-            try:
-                lines = content.decode("utf-8").splitlines()
-            except UnicodeDecodeError as exc:
-                raise ArchitectureError(
-                    f"Selector historical Knowledge is not UTF-8: {git_path}"
-                ) from exc
-            if not lines or lines[0] != "---":
-                raise ArchitectureError(
-                    f"Selector historical Knowledge has no frontmatter: {git_path}"
-                )
-            try:
-                closing = lines.index("---", 1)
-                metadata = yaml.safe_load("\n".join(lines[1:closing]))
-            except (ValueError, yaml.YAMLError) as exc:
-                raise ArchitectureError(
-                    f"Selector historical Knowledge frontmatter is invalid: {git_path}"
-                ) from exc
-            required = ("id", "version", "kind")
-            if not isinstance(metadata, dict) or any(
-                not isinstance(metadata.get(field), str) for field in required
-            ):
-                raise ArchitectureError(
-                    f"Selector historical Knowledge metadata is incomplete: {git_path}"
-                )
-            entry_id = metadata["id"]
-            if entry_id in index:
-                raise ArchitectureError(
-                    f"Selector historical Knowledge repeats ID {entry_id}"
-                )
-            maturity = metadata.get("maturity", "standard")
-            if not isinstance(maturity, str):
-                raise ArchitectureError(
-                    f"Selector historical Knowledge maturity is invalid: {git_path}"
-                )
-            index[entry_id] = {
-                "version": metadata["version"],
-                "path": knowledge_path,
-                "sha256": sha256_bytes(content),
-                "kind": metadata["kind"],
-                "maturity": maturity,
-            }
+            ordered_entries.append((git_path, knowledge_path))
+    blobs = git_blobs_bytes(
+        root,
+        commit,
+        [git_path for git_path, _ in ordered_entries],
+    )
+    for git_path, knowledge_path in ordered_entries:
+        content = blobs[git_path]
+        try:
+            lines = content.decode("utf-8").splitlines()
+        except UnicodeDecodeError as exc:
+            raise ArchitectureError(
+                f"Selector historical Knowledge is not UTF-8: {git_path}"
+            ) from exc
+        if not lines or lines[0] != "---":
+            raise ArchitectureError(
+                f"Selector historical Knowledge has no frontmatter: {git_path}"
+            )
+        try:
+            closing = lines.index("---", 1)
+            metadata = load_yaml_text("\n".join(lines[1:closing]))
+        except (ValueError, yaml.YAMLError) as exc:
+            raise ArchitectureError(
+                f"Selector historical Knowledge frontmatter is invalid: {git_path}"
+            ) from exc
+        required = ("id", "version", "kind")
+        if not isinstance(metadata, dict) or any(
+            not isinstance(metadata.get(field), str) for field in required
+        ):
+            raise ArchitectureError(
+                f"Selector historical Knowledge metadata is incomplete: {git_path}"
+            )
+        entry_id = metadata["id"]
+        if entry_id in index:
+            raise ArchitectureError(
+                f"Selector historical Knowledge repeats ID {entry_id}"
+            )
+        maturity = metadata.get("maturity", "standard")
+        if not isinstance(maturity, str):
+            raise ArchitectureError(
+                f"Selector historical Knowledge maturity is invalid: {git_path}"
+            )
+        index[entry_id] = {
+            "version": metadata["version"],
+            "path": knowledge_path,
+            "sha256": sha256_bytes(content),
+            "kind": metadata["kind"],
+            "maturity": maturity,
+        }
     if not index:
         raise ArchitectureError(
             f"Selector historical Knowledge tree is empty at {commit}"
@@ -204,16 +214,22 @@ def verify_archived_selector_runtime(
         raise ArchitectureError(
             f"{path} Selector implementation bundle hash does not match its inputs"
         )
+    plugin_path = ".codex-plugin/plugin.json"
+    knowledge_manifest_path = "resources/knowledge/manifest.yaml"
+    header_blobs = git_blobs_bytes(
+        root,
+        commit,
+        [*paths, plugin_path, knowledge_manifest_path],
+    )
     for item in implementation_inputs:
-        actual = sha256_bytes(git_blob_bytes(root, commit, item["path"]))
+        actual = sha256_bytes(header_blobs[item["path"]])
         if actual != item["sha256"]:
             raise ArchitectureError(
                 f"{path} Selector historical input hash does not match "
                 f"{item['path']} at {commit}"
             )
 
-    plugin_path = ".codex-plugin/plugin.json"
-    plugin_bytes = git_blob_bytes(root, commit, plugin_path)
+    plugin_bytes = header_blobs[plugin_path]
     if sha256_bytes(plugin_bytes) != source["plugin_manifest_sha256"]:
         raise ArchitectureError(
             f"{path} Selector plugin manifest hash does not match {commit}"
@@ -231,11 +247,7 @@ def verify_archived_selector_runtime(
             f"{path} Selector plugin identity does not match {commit}"
         )
 
-    knowledge_manifest = git_blob_bytes(
-        root,
-        commit,
-        "resources/knowledge/manifest.yaml",
-    )
+    knowledge_manifest = header_blobs[knowledge_manifest_path]
     if sha256_bytes(knowledge_manifest) != selector["knowledge_manifest_sha256"]:
         raise ArchitectureError(
             f"{path} Selector historical Knowledge manifest hash does not match"
@@ -333,8 +345,14 @@ def validate_knowledge_selection_artifact(
                 raise ArchitectureError(
                     f"{path} has an unverifiable legacy Selector Runtime lock"
                 )
+            if require_current_runtime:
+                raise ArchitectureError(
+                    f"{path} uses an archived Selector Runtime lock; regenerate the "
+                    "Knowledge Selection with the current runtime before creating a "
+                    "new trusted Review, Decision, Plan, or Gate chain"
+                )
             verify_archived_selector_runtime(selection, path)
-        if not replay_with_current_runtime and require_current_runtime:
+        elif not replay_with_current_runtime and require_current_runtime:
             raise ArchitectureError(
                 f"{path} uses an archived Selector Runtime lock; regenerate the "
                 "Knowledge Selection with the current runtime before creating a "

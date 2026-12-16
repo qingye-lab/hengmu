@@ -25,6 +25,7 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
+          cache-dependency-path: requirements-dev.lock
 
       - name: Install locked development dependencies
         run: >-
@@ -49,17 +50,29 @@ jobs:
               raise SystemExit(f"tag {actual!r} does not match {expected!r}")
           PY
 
+      - name: Lint
+        run: python -m ruff check .
+
+      - name: Check formatting
+        run: python -m ruff format --check .
+
+      - name: Run strict type checking
+        run: python -m mypy resources/scripts scripts
+
       - name: Validate repository contracts
         run: python scripts/validate_repository.py
+
+      - name: Validate architecture knowledge
+        run: python resources/scripts/validate_knowledge.py
+
+      - name: Audit runtime dependency licenses
+        run: python scripts/audit_licenses.py
 
       - name: Validate dogfood architecture profile
         run: python resources/scripts/architecture_tool.py validate-project .
 
       - name: Validate governance history anchors
         run: python resources/scripts/architecture_tool.py validate-history-anchors .
-
-      - name: Validate architecture knowledge
-        run: python resources/scripts/validate_knowledge.py
 
       - name: Run tests with branch coverage
         run: >-
@@ -75,26 +88,14 @@ jobs:
           --include="resources/scripts/*"
           --fail-under=68.0
 
-      - name: Run strict type checking
-        run: python -m mypy resources/scripts scripts
-
       - name: Run layered architecture release gate
         run: >-
           python resources/scripts/architecture_tool.py gate
           --project .
           --stage release
 
-      - name: Lint
-        run: python -m ruff check .
-
-      - name: Check formatting
-        run: python -m ruff format --check .
-
       - name: Audit runtime dependencies
         run: python -m pip_audit --requirement requirements-runtime.lock
-
-      - name: Audit runtime dependency licenses
-        run: python scripts/audit_licenses.py
 
       - name: Build deterministic Codex plugin archive
         run: python scripts/package_plugin.py --format codex --output-dir dist

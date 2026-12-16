@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import fnmatch
 import hashlib
 import json
@@ -155,6 +156,9 @@ REVIEW_EXECUTION_IMPACTS = (
 )
 
 
+SAFE_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
 class ArchitectureError(RuntimeError):
     """User-facing input or contract error."""
 
@@ -163,6 +167,19 @@ _SCHEMA_CACHE: dict[tuple[Path, str], dict[str, Any]] = {}
 
 
 _SCHEMA_VALIDATOR_CACHE: dict[tuple[Path, str], Draft202012Validator] = {}
+
+
+_YAML_CACHE_MAX = 512
+
+
+_YAML_PARSE_CACHE: dict[tuple[str, Any], dict[str, Any]] = {}
+
+
+_VALIDATED_FILE_CACHE: set[tuple[str, Path, str]] = set()
+
+
+def load_yaml_text(text: str) -> Any:
+    return yaml.load(text, Loader=SAFE_YAML_LOADER)
 
 
 def highest_verification_level(*levels: str) -> str:
@@ -188,11 +205,18 @@ def normalize_yaml_scalars(value: Any) -> Any:
     return value
 
 
-def load_yaml(path: Path) -> dict[str, Any]:
+def _load_yaml_with_digest(path: Path) -> tuple[dict[str, Any], str]:
     try:
-        value = yaml.safe_load(path.read_text(encoding="utf-8"))
+        raw_bytes = path.read_bytes()
     except FileNotFoundError as exc:
         raise ArchitectureError(f"Missing file: {path}") from exc
+    digest = sha256_bytes(raw_bytes)
+    cache_key = (digest, SAFE_YAML_LOADER)
+    cached = _YAML_PARSE_CACHE.get(cache_key)
+    if cached is not None:
+        return copy.deepcopy(cached), digest
+    try:
+        value = load_yaml_text(raw_bytes.decode("utf-8"))
     except yaml.YAMLError as exc:
         raise ArchitectureError(f"Invalid YAML in {path}: {exc}") from exc
     if not isinstance(value, dict):
@@ -202,7 +226,15 @@ def load_yaml(path: Path) -> dict[str, Any]:
         isinstance(key, str) for key in normalized
     ):
         raise ArchitectureError(f"Expected string mapping keys in {path}")
-    return cast(dict[str, Any], normalized)
+    result = cast(dict[str, Any], normalized)
+    if len(_YAML_PARSE_CACHE) >= _YAML_CACHE_MAX:
+        _YAML_PARSE_CACHE.clear()
+    _YAML_PARSE_CACHE[cache_key] = result
+    return copy.deepcopy(result), digest
+
+
+def load_yaml(path: Path) -> dict[str, Any]:
+    return _load_yaml_with_digest(path)[0]
 
 
 def write_yaml(path: Path, value: dict[str, Any]) -> None:
@@ -306,17 +338,20 @@ def format_validation_path(parts: Any) -> str:
     return rendered
 
 
+def _schema_digest(schema_name: str) -> tuple[Path, str]:
+    schema_path = SCHEMA_ROOT / schema_name
+    try:
+        return schema_path, sha256_bytes(schema_path.read_bytes())
+    except FileNotFoundError as exc:
+        raise ArchitectureError(f"Missing bundled schema: {schema_path}") from exc
+
+
 def validate_data(
     data: dict[str, Any],
     schema_name: str,
     source: Path,
 ) -> None:
-    schema_path = SCHEMA_ROOT / schema_name
-    try:
-        schema_digest = sha256_bytes(schema_path.read_bytes())
-    except FileNotFoundError as exc:
-        raise ArchitectureError(f"Missing bundled schema: {schema_path}") from exc
-    cache_key = (schema_path, schema_digest)
+    cache_key = _schema_digest(schema_name)
     validator = _SCHEMA_VALIDATOR_CACHE.get(cache_key)
     if validator is None:
         validator = Draft202012Validator(
@@ -336,8 +371,20 @@ def validate_data(
 
 
 def validate_file(path: Path, schema_name: str) -> dict[str, Any]:
-    data = load_yaml(path)
-    validate_data(data, schema_name, path)
+    load_fn = _facade_fn("load_yaml", load_yaml)
+    validate_fn = _facade_fn("validate_data", validate_data)
+    if load_fn is not load_yaml or validate_fn is not validate_data:
+        data = load_fn(path)
+        validate_fn(data, schema_name, path)
+        return data
+    data, content_digest = _load_yaml_with_digest(path)
+    schema_path, schema_digest = _schema_digest(schema_name)
+    cache_key = (content_digest, schema_path, schema_digest)
+    if cache_key not in _VALIDATED_FILE_CACHE:
+        validate_data(data, schema_name, path)
+        if len(_VALIDATED_FILE_CACHE) >= _YAML_CACHE_MAX:
+            _VALIDATED_FILE_CACHE.clear()
+        _VALIDATED_FILE_CACHE.add(cache_key)
     return data
 
 
@@ -506,6 +553,53 @@ def git_blob_bytes(root: Path, commit: str, path: str) -> bytes:
     return process.stdout
 
 
+def git_blobs_bytes(
+    root: Path,
+    commit: str,
+    paths: list[str],
+) -> dict[str, bytes]:
+    if not paths:
+        return {}
+    unique_paths = list(dict.fromkeys(paths))
+    queries = "".join(f"{commit}:{path}\n" for path in unique_paths).encode("utf-8")
+    process = subprocess.run(
+        ["git", "-C", str(root), "cat-file", "--batch"],
+        input=queries,
+        capture_output=True,
+        check=False,
+    )
+    if process.returncode != 0:
+        detail = process.stderr.decode("utf-8", errors="replace").strip()
+        raise ArchitectureError(
+            f"Git provenance batch read failed at {commit}: {detail}"
+        )
+    stdout = process.stdout
+    offset = 0
+    blobs: dict[str, bytes] = {}
+    for path in unique_paths:
+        newline = stdout.find(b"\n", offset)
+        if newline == -1:
+            raise ArchitectureError(
+                f"Git provenance cannot resolve {path} at {commit}: truncated output"
+            )
+        header = stdout[offset:newline].decode("utf-8", errors="replace")
+        offset = newline + 1
+        parts = header.split()
+        if len(parts) < 3 or parts[1] != "blob":
+            raise ArchitectureError(
+                f"Git provenance cannot resolve {path} at {commit}: {header}"
+            )
+        size = int(parts[2])
+        end = offset + size
+        if end > len(stdout):
+            raise ArchitectureError(
+                f"Git provenance cannot resolve {path} at {commit}: truncated blob"
+            )
+        blobs[path] = stdout[offset:end]
+        offset = end + 1
+    return blobs
+
+
 def git_tree_manifest(
     root: Path,
     commit: str,
@@ -518,18 +612,19 @@ def git_tree_manifest(
             f"Git provenance tree is empty at {commit}: {directory}"
         )
     prefix = directory.rstrip("/") + "/"
-    records = []
     for path in paths:
         if not path.startswith(prefix):
             raise ArchitectureError(
                 f"Git provenance tree path escaped {directory}: {path}"
             )
-        records.append(
-            {
-                "path": path[len(prefix) :],
-                "sha256": sha256_bytes(git_blob_bytes(root, commit, path)),
-            }
-        )
+    blobs = git_blobs_bytes(root, commit, paths)
+    records = [
+        {
+            "path": path[len(prefix) :],
+            "sha256": sha256_bytes(blobs[path]),
+        }
+        for path in paths
+    ]
     return canonical_sha256(records), len(records)
 
 
@@ -540,7 +635,8 @@ def git_tree_bytes(root: Path, commit: str, directory: str) -> int:
         raise ArchitectureError(
             f"Git provenance tree is empty at {commit}: {directory}"
         )
-    return sum(len(git_blob_bytes(root, commit, path)) for path in paths)
+    blobs = git_blobs_bytes(root, commit, paths)
+    return sum(len(blobs[path]) for path in paths)
 
 
 def local_rule_pack_roots(repository_root: Path) -> list[Path]:

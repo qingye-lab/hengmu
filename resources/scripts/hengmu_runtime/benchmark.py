@@ -24,6 +24,7 @@ from hengmu_runtime.foundation import (
     git_output,
     git_tree_bytes,
     git_tree_manifest,
+    load_yaml_text,
     require_within_root,
     sha256_bytes,
 )
@@ -148,7 +149,7 @@ def validate_benchmark_context_budget(
         context_schema = json.loads(
             git_blob_bytes(root, commit, schema_input["path"]).decode("utf-8")
         )
-        context_manifest = yaml.safe_load(
+        context_manifest = load_yaml_text(
             git_blob_bytes(root, commit, manifest_input["path"]).decode("utf-8")
         )
     except (UnicodeDecodeError, json.JSONDecodeError, yaml.YAMLError) as exc:

@@ -100,6 +100,90 @@ class CiGateTests(unittest.TestCase):
             "&& startsWith(github.ref, 'refs/tags/v') }}",
         )
 
+    def test_ci_deduplicates_os_independent_steps_and_pins_lock_caches(self) -> None:
+        ci = yaml.load(
+            (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"),
+            Loader=yaml.BaseLoader,
+        )
+        release = yaml.load(
+            (ROOT / ".github" / "workflows" / "release.yml").read_text(
+                encoding="utf-8"
+            ),
+            Loader=yaml.BaseLoader,
+        )
+        freshness = yaml.load(
+            (ROOT / ".github" / "workflows" / "knowledge-freshness.yml").read_text(
+                encoding="utf-8"
+            ),
+            Loader=yaml.BaseLoader,
+        )
+
+        primary_condition = (
+            "matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'"
+        )
+        quality_steps = ci["jobs"]["quality"]["steps"]
+        by_name = {step["name"]: step for step in quality_steps}
+        step_order = [step["name"] for step in quality_steps]
+
+        for name in (
+            "Lint",
+            "Check formatting",
+            "Run strict type checking",
+            "Validate repository contracts",
+            "Validate architecture knowledge",
+            "Audit runtime dependency licenses",
+            "Validate dogfood architecture profile",
+            "Validate governance history anchors",
+            "Run layered architecture change gate",
+            "Generate SPDX SBOM",
+        ):
+            self.assertEqual(by_name[name].get("if"), primary_condition, name)
+
+        # Fail fast on static checks before running the full coverage suite.
+        test_index = step_order.index("Run tests with branch coverage")
+        for fast_step in (
+            "Lint",
+            "Check formatting",
+            "Run strict type checking",
+            "Validate repository contracts",
+        ):
+            self.assertLess(step_order.index(fast_step), test_index, fast_step)
+
+        for name in (
+            "Build deterministic Codex plugin archive",
+            "Build deterministic Agent Plugins archive",
+            "Smoke test Codex archive",
+            "Smoke test Agent Plugins archive",
+            "Verify archive checksum",
+        ):
+            condition = by_name[name].get("if", "")
+            self.assertIn("matrix.os == 'ubuntu-latest'", condition, name)
+            self.assertIn("matrix.os != 'ubuntu-latest'", condition, name)
+
+        for job_name in ("plan", "quality-gate"):
+            checkout = ci["jobs"][job_name]["steps"][0]
+            self.assertEqual(checkout["with"]["sparse-checkout"], "scripts", job_name)
+
+        self.assertEqual(
+            by_name["Set up Python"]["with"]["cache-dependency-path"],
+            "requirements-dev.lock",
+        )
+        release_setup = {
+            step["name"]: step for step in release["jobs"]["release"]["steps"]
+        }["Set up Python"]
+        self.assertEqual(
+            release_setup["with"]["cache-dependency-path"],
+            "requirements-dev.lock",
+        )
+        freshness_setup = {
+            step["name"]: step for step in freshness["jobs"]["freshness"]["steps"]
+        }["Set up Python"]
+        self.assertEqual(
+            freshness_setup["with"]["cache-dependency-path"],
+            "requirements-runtime.lock",
+        )
+        self.assertEqual(freshness["concurrency"]["group"], "knowledge-freshness")
+
     def test_plan_main_writes_event_matrix_to_github_output(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "github-output"

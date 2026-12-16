@@ -160,19 +160,65 @@ def completed_required_reviews(
         profile,
         root / ".architecture" / "profile.yaml",
     )
+    verified_records: list[tuple[Path, dict[str, Any]]] = []
+    for path in sorted((config_root / "reviews").glob("*.yaml")):
+        payload = _load_yaml(path)
+        review_meta = payload.get("review")
+        if (
+            isinstance(review_meta, dict)
+            and review_meta.get("verification_state") == "verified"
+        ):
+            verified_records.append((path, review_meta))
+
+    validate_review_fn = _facade_fn("validate_review", validate_review)
     completed: dict[str, str] = {}
     for requirement in requirements:
-        candidates: list[tuple[datetime, str, Path]] = []
-        for path in sorted((config_root / "reviews").glob("*.yaml")):
-            payload = _load_yaml(path)
-            if "review" not in payload:
+        required_packs = set(requirement["rule_packs"])
+        prefiltered: list[tuple[datetime, str, Path]] = []
+        for path, review_meta in verified_records:
+            if review_meta.get("workflow") != requirement["id"]:
                 continue
-            if payload["review"].get("verification_state") != "verified":
+            if review_meta.get("kind") != requirement["kind"]:
                 continue
-            if payload["review"].get("workflow") != requirement["id"]:
+            raw_packs = review_meta.get("rule_packs")
+            if not isinstance(raw_packs, list) or any(
+                not isinstance(item, dict) or not isinstance(item.get("id"), str)
+                for item in raw_packs
+            ):
+                continue
+            if {item["id"] for item in raw_packs} != required_packs:
+                continue
+            commit = review_meta.get("commit")
+            if freshness_strategy == "exact-commit" and commit != head:
+                continue
+            if freshness_strategy in {"ancestor", "diff-aware"} and not isinstance(
+                commit, str
+            ):
+                continue
+            raw_performed_at = review_meta.get("performed_at")
+            review_id = review_meta.get("id")
+            if not isinstance(raw_performed_at, str) or not isinstance(review_id, str):
                 continue
             try:
-                review = _facade_fn("validate_review", validate_review)(
+                performed_at = datetime.fromisoformat(
+                    raw_performed_at.replace("Z", "+00:00")
+                )
+            except ValueError:
+                continue
+            age = (evaluation_date - performed_at.date()).days
+            if age < 0 or age > max_review_age_days:
+                continue
+            prefiltered.append((performed_at, review_id, path))
+
+        # Check newest candidates first; the first fully valid review is the max.
+        prefiltered.sort(
+            key=lambda item: (item[0], item[1], item[2].name),
+            reverse=True,
+        )
+        selected_path: Path | None = None
+        for _, _, path in prefiltered:
+            try:
+                review = validate_review_fn(
                     path,
                     rule_pack_ids=profile["project"]["rule_packs"],
                     strict_trust=True,
@@ -185,29 +231,16 @@ def completed_required_reviews(
                 # Continue searching so one stale record cannot poison a newer,
                 # independently trusted Review for the same workflow.
                 continue
-            if review["review"]["kind"] != requirement["kind"]:
-                continue
-            declared_packs = {item["id"] for item in review["review"]["rule_packs"]}
-            if declared_packs != set(requirement["rule_packs"]):
-                continue
             commit = review["review"].get("commit")
-            if freshness_strategy == "exact-commit" and commit != head:
-                continue
             if freshness_strategy in {"ancestor", "diff-aware"} and (
                 not commit or not git_is_ancestor(root, commit, head)
             ):
                 continue
-            performed_at = datetime.fromisoformat(
-                review["review"]["performed_at"].replace("Z", "+00:00")
-            )
-            age = (evaluation_date - performed_at.date()).days
-            if age < 0 or age > max_review_age_days:
-                continue
             if freshness_strategy == "diff-aware" and commit and commit != head:
                 changed_paths = git_changed_paths(root, commit, head)
                 if any(
-                    not _path_in_scope(path, review["review"]["scope_manifest"])
-                    for path in changed_paths
+                    not _path_in_scope(path_item, review["review"]["scope_manifest"])
+                    for path_item in changed_paths
                 ):
                     continue
                 evidence_paths = {
@@ -218,14 +251,14 @@ def completed_required_reviews(
                 }
                 if changed_paths & evidence_paths:
                     continue
-            candidates.append((performed_at, review["review"]["id"], path))
-        if not candidates:
+            selected_path = path
+            break
+        if selected_path is None:
             raise ArchitectureError(
                 f"Required review {requirement['id']} has no trusted "
                 "artifact satisfying its kind, rule packs, and freshness"
             )
-        candidates.sort(key=lambda item: (item[0], item[1], item[2].name))
-        completed[requirement["id"]] = str(candidates[-1][2])
+        completed[requirement["id"]] = str(selected_path)
     return completed
 
 
