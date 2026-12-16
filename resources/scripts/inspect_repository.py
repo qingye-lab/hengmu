@@ -230,7 +230,11 @@ def _path_role(relative: str) -> str:
         or name.startswith("generated_")
     ):
         return "generated"
-    if "benchmarks" in part_set and ("fixtures" in part_set or "fixture" in part_set):
+    if "benchmarks" in part_set and part_set & {
+        "fixture",
+        "fixtures",
+        "fixtures-realistic",
+    }:
         return "benchmark-fixture"
     if name.startswith(("requirements-dev", "requirements-test")):
         return "test"

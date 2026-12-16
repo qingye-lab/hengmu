@@ -146,6 +146,9 @@ class TargetArchitectureTests(unittest.TestCase):
             "struct Repository {}\n",
             encoding="utf-8",
         )
+        realistic = self.root / "benchmarks" / "fixtures-realistic" / "mobile-editor"
+        realistic.mkdir(parents=True)
+        (realistic / "Editor.swift").write_text("struct Editor {}\n", encoding="utf-8")
         fixture_facts = inspect_repository(
             self.root,
             scanned_at=datetime(2026, 7, 29, tzinfo=UTC),
@@ -157,7 +160,10 @@ class TargetArchitectureTests(unittest.TestCase):
                 {
                     "id": "swift",
                     "role": "benchmark-fixture",
-                    "evidence": ["benchmarks/fixtures/mobile-editor/Repository.swift"],
+                    "evidence": [
+                        "benchmarks/fixtures-realistic/mobile-editor/Editor.swift",
+                        "benchmarks/fixtures/mobile-editor/Repository.swift",
+                    ],
                 }
             ],
         )
