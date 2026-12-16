@@ -15,6 +15,7 @@ from architecture_tool import (
     file_sha256,
     finding_fingerprint,
     load_yaml,
+    stable_finding_key,
 )
 
 
@@ -35,6 +36,7 @@ def fingerprint(path: Path, subject_id: str | None) -> dict[str, Any]:
                 "id": finding["id"],
                 "fingerprint": finding_fingerprint(review_subject, finding),
                 "evidence_fingerprint": canonical_sha256(finding["evidence"]),
+                "stable_key": stable_finding_key(finding),
             }
             for finding in payload["findings"]
         ]
@@ -54,6 +56,7 @@ def fingerprint(path: Path, subject_id: str | None) -> dict[str, Any]:
         result["artifact_id"] = payload["id"]
         result["finding_fingerprint"] = finding_fingerprint(subject_id, payload)
         result["evidence_fingerprint"] = canonical_sha256(payload["evidence"])
+        result["stable_key"] = stable_finding_key(payload)
     else:
         result["kind"] = "generic-artifact"
     return result

@@ -307,6 +307,117 @@ def finding_fingerprint(subject_id: str, finding: dict[str, Any]) -> str:
     )
 
 
+def effective_finding_severity(finding: dict[str, Any]) -> str:
+    """Return ``calibrated_severity`` when set, otherwise ``severity``.
+
+    Preserves ``finding['severity']`` unchanged so existing v1.x
+    ``finding_fingerprint`` digests and historical waivers remain stable.
+    """
+    calibrated = finding.get("calibrated_severity")
+    if calibrated is not None:
+        if not isinstance(calibrated, str) or calibrated not in SEVERITY_ORDER:
+            raise ArchitectureError(
+                f"Invalid calibrated_severity value: {calibrated!r}"
+            )
+        return calibrated
+    severity = finding.get("severity")
+    if not isinstance(severity, str) or severity not in SEVERITY_ORDER:
+        raise ArchitectureError(f"Invalid severity value: {severity!r}")
+    return severity
+
+
+def _normalize_tracking_text(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    return " ".join(value.strip().split()).lower()
+
+
+def _normalize_tracking_path(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    cleaned = value.strip()
+    if not cleaned or "://" in cleaned:
+        return None
+    cleaned = cleaned.replace("\\", "/")
+    if ":" in cleaned.rsplit("/", 1)[-1]:
+        cleaned = cleaned.rsplit(":", 1)[0]
+    parts = [part for part in cleaned.split("/") if part and part != "."]
+    if not parts:
+        return None
+    return "/".join(parts)
+
+
+def stable_finding_key(finding: dict[str, Any]) -> str:
+    """Return a deterministic cross-commit tracking key for a Finding.
+
+    Uses only normalized ``rule_id``, ``category`` (falling back to ``kind``),
+    ``title``, normalized ``affected_paths`` (from explicit ``affected_paths``
+    and evidence paths/locations), and normalized ``components`` (from
+    ``component``, ``components``, and ``impact.affected_components``).
+
+    Explicitly excludes ``severity``, ``calibrated_severity``, ``commit``,
+    ``source_commit``, ``blob_sha``, line ranges, and verification metadata so
+    findings remain correlatable across commits, line shifts, and severity
+    recalibrations without altering v1.x ``finding_fingerprint`` values.
+    """
+    raw_rule = finding.get("rule_id", "")
+    rule_id = (
+        " ".join(raw_rule.strip().split()).upper() if isinstance(raw_rule, str) else ""
+    )
+    category = _normalize_tracking_text(
+        finding.get("category") or finding.get("kind") or ""
+    )
+    title = _normalize_tracking_text(finding.get("title", ""))
+
+    affected_paths: set[str] = set()
+    raw_affected = finding.get("affected_paths")
+    if isinstance(raw_affected, list):
+        for entry in raw_affected:
+            normalized_path = _normalize_tracking_path(entry)
+            if normalized_path is not None:
+                affected_paths.add(normalized_path)
+    raw_evidence = finding.get("evidence")
+    if isinstance(raw_evidence, list):
+        for item in raw_evidence:
+            if not isinstance(item, dict):
+                continue
+            path_candidate = item.get("path")
+            if not isinstance(path_candidate, str) or not path_candidate.strip():
+                path_candidate = item.get("location")
+            normalized_path = _normalize_tracking_path(path_candidate)
+            if normalized_path is not None:
+                affected_paths.add(normalized_path)
+
+    components: set[str] = set()
+    single_component = _normalize_tracking_text(finding.get("component"))
+    if single_component:
+        components.add(single_component)
+    raw_components = finding.get("components")
+    if isinstance(raw_components, list):
+        for entry in raw_components:
+            normalized_component = _normalize_tracking_text(entry)
+            if normalized_component:
+                components.add(normalized_component)
+    impact = finding.get("impact")
+    if isinstance(impact, dict):
+        impact_components = impact.get("affected_components")
+        if isinstance(impact_components, list):
+            for entry in impact_components:
+                normalized_component = _normalize_tracking_text(entry)
+                if normalized_component:
+                    components.add(normalized_component)
+
+    return canonical_sha256(
+        {
+            "rule_id": rule_id,
+            "category": category,
+            "title": title,
+            "affected_paths": sorted(affected_paths),
+            "components": sorted(components),
+        }
+    )
+
+
 def load_schema(name: str) -> dict[str, Any]:
     path = SCHEMA_ROOT / name
     try:

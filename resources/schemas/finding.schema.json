@@ -47,6 +47,9 @@
     "severity": {
       "enum": ["critical", "high", "medium", "low", "info"]
     },
+    "calibrated_severity": {
+      "enum": ["critical", "high", "medium", "low", "info"]
+    },
     "confidence": {
       "type": "number",
       "minimum": 0,

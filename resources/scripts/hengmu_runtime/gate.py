@@ -27,6 +27,7 @@ from hengmu_runtime.foundation import (
     _validate_file,
     active_until,
     current_git_commit,
+    effective_finding_severity,
     ensure_unique_entries,
     git_changed_paths,
     git_is_ancestor,
@@ -775,7 +776,8 @@ def gate_from_config(
     for finding in review["findings"] if "finding" in selected_stages else []:
         if finding["kind"] != "risk":
             continue
-        if finding["severity"] not in block["severities"]:
+        effective_severity = effective_finding_severity(finding)
+        if effective_severity not in block["severities"]:
             continue
         if finding["status"] not in block["statuses"]:
             continue
@@ -789,7 +791,7 @@ def gate_from_config(
                 blocking.append(
                     {
                         "id": finding_id,
-                        "severity": finding["severity"],
+                        "severity": effective_severity,
                         "title": finding["title"],
                         "reason": "unverified finding matches blocking thresholds",
                     }
@@ -805,7 +807,7 @@ def gate_from_config(
             block.get("minimum_verification_level", "V0"),
             block.get("verification_levels", {})
             .get("by_severity", {})
-            .get(finding["severity"], "V0"),
+            .get(effective_severity, "V0"),
         ]
         if finding["status"] == "accepted-risk":
             required_levels.append(
@@ -826,7 +828,7 @@ def gate_from_config(
             blocking.append(
                 {
                     "id": finding_id,
-                    "severity": finding["severity"],
+                    "severity": effective_severity,
                     "title": finding["title"],
                     "reason": (
                         f"verification level {verification_level} is below "
@@ -840,7 +842,7 @@ def gate_from_config(
             blocking.append(
                 {
                     "id": finding_id,
-                    "severity": finding["severity"],
+                    "severity": effective_severity,
                     "title": finding["title"],
                     "reason": f"verifier {verifier_identity!r} is not authorized",
                 }
@@ -861,7 +863,7 @@ def gate_from_config(
             blocking.append(
                 {
                     "id": finding_id,
-                    "severity": finding["severity"],
+                    "severity": effective_severity,
                     "title": finding["title"],
                     "reason": "accepted-risk has no matching authorized acceptance",
                 }
@@ -884,7 +886,7 @@ def gate_from_config(
             blocking.append(
                 {
                     "id": finding_id,
-                    "severity": finding["severity"],
+                    "severity": effective_severity,
                     "title": finding["title"],
                     "reason": "confirmed finding matches blocking thresholds",
                 }

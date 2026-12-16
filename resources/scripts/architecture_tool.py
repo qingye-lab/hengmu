@@ -92,6 +92,7 @@ from hengmu_runtime.foundation import (
     active_until,
     canonical_sha256,
     current_git_commit,
+    effective_finding_severity,
     ensure_unique_entries,
     expected_rules,
     file_sha256,
@@ -124,6 +125,7 @@ from hengmu_runtime.foundation import (
     resolve_from_root,
     sha256_bytes,
     slugify,
+    stable_finding_key,
     validate_data,
     validate_file,
     validate_profile_review_requirements,
@@ -186,10 +188,13 @@ from hengmu_runtime.selector_provenance import (
     verify_selector_source_inputs,
 )
 from hengmu_runtime.workflows import (
+    build_architecture_brief,
     doctor_project,
     init_design_brief,
+    render_architecture_brief_markdown,
     render_review_report,
     summarize_knowledge_selection,
+    write_architecture_brief,
 )
 from inspect_repository import InspectionError, inspect_repository
 from knowledge_model import KnowledgeError, validate_knowledge_tree
@@ -254,6 +259,7 @@ __all__ = [
     "benchmark_context_text_parts",
     "benchmark_context_treatment_map",
     "benchmark_evidence_valid",
+    "build_architecture_brief",
     "build_parser",
     "build_profile",
     "canonical_sha256",
@@ -263,6 +269,7 @@ __all__ = [
     "decision_knowledge_snapshot",
     "derive_domains",
     "doctor_project",
+    "effective_finding_severity",
     "ensure_unique_entries",
     "evaluate_provider_semantics",
     "evidence_path",
@@ -317,6 +324,7 @@ __all__ = [
     "provider_executable_reference",
     "provider_path_reference",
     "related_governance_artifacts",
+    "render_architecture_brief_markdown",
     "render_review_report",
     "repository_identities_match",
     "require_within_root",
@@ -335,6 +343,7 @@ __all__ = [
     "selector_source_git_root",
     "sha256_bytes",
     "slugify",
+    "stable_finding_key",
     "summarize_knowledge_selection",
     "validate_baseline",
     "validate_benchmark_ablation_contract",
@@ -369,6 +378,7 @@ __all__ = [
     "verify_review_signature",
     "verify_selector_source_inputs",
     "verify_ssh_artifact_signature",
+    "write_architecture_brief",
     "write_yaml",
 ]
 
