@@ -511,16 +511,21 @@ class P0TrustKernelTests(unittest.TestCase):
                 "pkg/b.txt": foundation.git_blob_bytes(self.root, commit, "pkg/b.txt"),
             },
         )
+        for bad_path in (
+            "missing.txt",
+            "pkg",
+            "x blob 5",
+            "x blob notint",
+            f"pkg/a.txt\n{commit}:pkg/b.txt",
+        ):
+            with self.assertRaises(architecture_tool.ArchitectureError):
+                foundation.git_blobs_bytes(self.root, commit, [bad_path, "pkg/a.txt"])
         with self.assertRaisesRegex(
             architecture_tool.ArchitectureError,
-            "cannot resolve missing.txt",
+            "invalid characters",
         ):
-            foundation.git_blobs_bytes(self.root, commit, ["missing.txt"])
-        with self.assertRaisesRegex(
-            architecture_tool.ArchitectureError,
-            "cannot resolve pkg",
-        ):
-            foundation.git_blobs_bytes(self.root, commit, ["pkg"])
+            foundation.git_blobs_bytes(self.root, f"{commit}\n", ["pkg/a.txt"])
+        fake_oid = "a" * 40
         for fake_result, expected in (
             (
                 subprocess.CompletedProcess([], 1, b"", b"fatal: bad"),
@@ -531,7 +536,12 @@ class P0TrustKernelTests(unittest.TestCase):
                 "truncated output",
             ),
             (
-                subprocess.CompletedProcess([], 0, b"abc blob 10\nshort", b""),
+                subprocess.CompletedProcess(
+                    [],
+                    0,
+                    f"{fake_oid} blob 10\nshort".encode(),
+                    b"",
+                ),
                 "truncated blob",
             ),
         ):
@@ -624,6 +634,8 @@ class P0TrustKernelTests(unittest.TestCase):
             ("2026-12-17-wrong-packs.yaml", {"rule_packs": [{"id": "other"}]}),
             ("2026-12-17-bad-commit.yaml", {"commit": 123}),
             ("2026-12-17-bad-date.yaml", {"performed_at": "not-a-date"}),
+            ("2026-12-17-naive-date.yaml", {"performed_at": "2026-12-17T00:00:00"}),
+            ("2026-12-17-date-only.yaml", {"performed_at": "2026-12-17"}),
         ):
             bad_payload = {
                 "schema_version": "1.2",

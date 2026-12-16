@@ -560,7 +560,16 @@ def git_blobs_bytes(
 ) -> dict[str, bytes]:
     if not paths:
         return {}
+    if any(char in commit for char in ("\n", "\r", "\x00")):
+        raise ArchitectureError(
+            f"Git provenance commit contains invalid characters: {commit!r}"
+        )
     unique_paths = list(dict.fromkeys(paths))
+    for path in unique_paths:
+        if any(char in path for char in ("\n", "\r", "\x00")):
+            raise ArchitectureError(
+                f"Git provenance path contains invalid characters: {path!r}"
+            )
     queries = "".join(f"{commit}:{path}\n" for path in unique_paths).encode("utf-8")
     process = subprocess.run(
         ["git", "-C", str(root), "cat-file", "--batch"],
@@ -585,13 +594,18 @@ def git_blobs_bytes(
         header = stdout[offset:newline].decode("utf-8", errors="replace")
         offset = newline + 1
         parts = header.split()
-        if len(parts) < 3 or parts[1] != "blob":
+        if (
+            len(parts) != 3
+            or parts[1] != "blob"
+            or re.fullmatch(r"[0-9a-f]{40,64}", parts[0]) is None
+            or not parts[2].isdigit()
+        ):
             raise ArchitectureError(
                 f"Git provenance cannot resolve {path} at {commit}: {header}"
             )
         size = int(parts[2])
         end = offset + size
-        if end > len(stdout):
+        if end >= len(stdout) or stdout[end : end + 1] != b"\n":
             raise ArchitectureError(
                 f"Git provenance cannot resolve {path} at {commit}: truncated blob"
             )

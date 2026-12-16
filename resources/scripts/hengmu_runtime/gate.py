@@ -205,6 +205,8 @@ def completed_required_reviews(
                 )
             except ValueError:
                 continue
+            if performed_at.tzinfo is None:
+                continue
             age = (evaluation_date - performed_at.date()).days
             if age < 0 or age > max_review_age_days:
                 continue
