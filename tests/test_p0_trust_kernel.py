@@ -148,6 +148,10 @@ class P0TrustKernelTests(unittest.TestCase):
 
         for bad_junit in (
             b"<testsuites/>",
+            '<!DOCTYPE testsuite><testsuite tests="1"/>'.encode("utf-16"),
+            b'<?xml version="1.0" encoding="unknown-encoding"?><testsuite/>',
+            b'<testsuite tests="1"><wrapper><testsuite failures="1"/>'
+            b"</wrapper></testsuite>",
             b'<testsuite name="t" tests="-1"/>',
             b'<testsuite name="t" failures="abc"/>',
         ):
@@ -197,6 +201,32 @@ class P0TrustKernelTests(unittest.TestCase):
                 architecture_tool.validate_provider_content("sarif", report)[0],
                 "invalid",
             )
+
+    def test_junit_rollups_cannot_turn_all_skipped_suites_into_a_pass(self) -> None:
+        for children in (
+            '<testsuite name="A" tests="1" skipped="1"/>',
+            '<testsuite tests="1"><testsuite tests="1" skipped="1"/></testsuite>',
+            '<testsuite tests="1" skipped="1"><testcase/></testsuite>',
+            '<testsuite tests="1"><testcase><skipped/></testcase></testsuite>',
+            '<testsuite tests="0"/><testsuite/>',
+        ):
+            with self.subTest(children=children):
+                xml = f'<testsuites tests="1">{children}</testsuites>'.encode()
+                self.assertEqual(
+                    architecture_tool.validate_provider_content("junit", xml),
+                    ("valid", None),
+                )
+                self.assertFalse(
+                    architecture_tool.evaluate_provider_semantics("junit", xml)[0]
+                )
+        mixed = (
+            b'<testsuites xmlns="urn:junit" tests="2">'
+            b'<testsuite tests="1"><testcase><skipped/></testcase></testsuite>'
+            b'<testsuite tests="1"/></testsuites>'
+        )
+        self.assertTrue(
+            architecture_tool.evaluate_provider_semantics("junit", mixed)[0]
+        )
 
     def test_exit_zero_failing_junit_cannot_pass_provider_run(self) -> None:
         self.init_project("provider-semantics")

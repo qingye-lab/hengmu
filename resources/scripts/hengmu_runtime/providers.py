@@ -320,7 +320,8 @@ def validate_provider_content(
                     ):
                         return "invalid", "SARIF results require a message object"
         elif output_format == "junit":
-            upper_content = content.upper()
+            # A UTF-16 document interleaves the declaration with NUL bytes.
+            upper_content = content.replace(b"\x00", b"").upper()
             if b"<!DOCTYPE" in upper_content or b"<!ENTITY" in upper_content:
                 return (
                     "invalid",
@@ -330,6 +331,15 @@ def validate_provider_content(
             root_tag = parsed_xml.tag.rsplit("}", 1)[-1]
             if root_tag not in {"testsuite", "testsuites"}:
                 return "invalid", "JUnit XML root must be testsuite or testsuites"
+            for parent in parsed_xml.iter():
+                if parent.tag.rsplit("}", 1)[-1] in {"testsuites", "testsuite"}:
+                    continue
+                if any(
+                    child.tag.rsplit("}", 1)[-1]
+                    in {"testsuites", "testsuite", "testcase"}
+                    for child in parent
+                ):
+                    return "invalid", "JUnit suites and cases must have a suite parent"
             suites = _junit_suites(parsed_xml)
             if not any(node.tag.rsplit("}", 1)[-1] == "testsuite" for node in suites):
                 return "invalid", "JUnit XML must contain at least one testsuite"
@@ -351,7 +361,7 @@ def validate_provider_content(
                                 f"JUnit testsuite attribute {attr!r} "
                                 "cannot be negative",
                             )
-    except (json.JSONDecodeError, ElementTree.ParseError, UnicodeDecodeError) as exc:
+    except (ValueError, ElementTree.ParseError, LookupError) as exc:
         return "invalid", f"{output_format} parsing failed: {exc}"
     return "valid", None
 
@@ -363,8 +373,15 @@ def evaluate_provider_semantics(
     """Check whether structurally valid provider output semantically passes."""
     if output_format == "junit":
         parsed_xml = ElementTree.fromstring(content)
+        if any(
+            node.tag.rsplit("}", 1)[-1] in {"failure", "error"}
+            for node in parsed_xml.iter()
+        ):
+            return False, "JUnit report contains failure or error elements"
         has_tests = False
-        for suite in _junit_suites(parsed_xml):
+        pending = [(parsed_xml, True)]
+        while pending:
+            suite, eligible = pending.pop()
             failures = int(suite.attrib.get("failures", "0"))
             errors = int(suite.attrib.get("errors", "0"))
             if failures > 0 or errors > 0:
@@ -372,31 +389,33 @@ def evaluate_provider_semantics(
                     False,
                     f"JUnit report records failures={failures}, errors={errors}",
                 )
-            if "tests" in suite.attrib:
-                count = int(suite.attrib["tests"])
-                skipped = int(suite.attrib.get("skipped", "0"))
+            count = int(suite.attrib["tests"]) if "tests" in suite.attrib else None
+            skipped = int(suite.attrib.get("skipped", "0"))
+            if count is not None:
                 if skipped > count:
                     return False, "JUnit skipped count exceeds test count"
-                if suite is parsed_xml and count == skipped:
-                    return False, "JUnit report executed zero tests"
-                has_tests |= count > skipped
-        testcases = [
-            element
-            for element in parsed_xml.iter()
-            if element.tag.rsplit("}", 1)[-1] == "testcase"
-        ]
-        failed_children = [
-            element
-            for element in parsed_xml.iter()
-            if element.tag.rsplit("}", 1)[-1] in {"failure", "error"}
-        ]
-        if failed_children:
-            return False, "JUnit report contains failure or error elements"
-        if testcases:
-            has_tests = any(
-                not any(child.tag.rsplit("}", 1)[-1] == "skipped" for child in case)
-                for case in testcases
-            )
+                eligible = eligible and count > skipped
+            # Aggregates can rule out execution, but never prove it. Prefer case
+            # details, falling back to counters only for a summary-only leaf.
+            leaf = True
+            for child in suite:
+                tag = child.tag.rsplit("}", 1)[-1]
+                if tag in {"testsuite", "testsuites"}:
+                    leaf = False
+                    pending.append((child, eligible))
+                elif tag == "testcase":
+                    leaf = False
+                    if eligible and not any(
+                        item.tag.rsplit("}", 1)[-1] == "skipped" for item in child
+                    ):
+                        has_tests = True
+            if (
+                leaf
+                and eligible
+                and count is not None
+                and suite.tag.rsplit("}", 1)[-1] == "testsuite"
+            ):
+                has_tests = True
         if not has_tests:
             return False, "JUnit report executed zero tests"
     elif output_format == "sarif":
