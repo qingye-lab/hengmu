@@ -1,0 +1,397 @@
+schema_version: '1.2'
+decision:
+  id: ADR-HENGMU-V1-3-0-2026-12-002
+  source_review: hengmu-20261216-v1-3-0-r3-project-verified
+  source_review_sha256: 732a3b2d6c8ece7e0cb746ef482dc162f74ddaa98dbf2457036face2b44b656f
+  decided_at: '2026-12-16T16:34:13.861113+00:00'
+  decision_makers:
+  - architecture-owner
+  status: accepted
+  supersedes: ADR-HENGMU-V1-3-0-2026-12-001
+  knowledge_selection_path: .architecture/reviews/inputs/2026-12-16-v1-3-0-r3-decision-knowledge-selection.yaml
+  knowledge_selection_sha256: 29fbf4a5268a45d2079c9da40d1ce2bcf455f140104440efefb26f1b348dd2ee
+problem:
+  quality_attributes:
+  - maintainability
+  - deterministic-enforcement
+  - compatibility
+  constraints:
+  - Keep the nine Skill names, existing CLI paths, exit codes 0/1/2 and readable historical
+    schemas in both distributions.
+  - Retain offline enforcement, separate audit and verification roles, all thresholds
+    (68% runtime branch coverage, 90% changed-line coverage), baselines and waiver
+    rules.
+  - Keep the complete eight-lane quality matrix for main pushes and v* tags, SHA-pinned
+    GitHub Actions, and independent release workflow checks.
+  - Require a fresh source-bound independent verification pass and clean deterministic
+    test evidence after touching runtime or workflow security paths.
+  finding_ids: []
+  assumptions:
+  - Consumers install a complete 1.3.0 version with architecture_tool.py and hengmu_runtime/
+    together.
+  - OS-independent static, validation, gate, license and SBOM checks yield identical
+    verdicts across Ubuntu Python 3.13 and the other matrix lanes.
+  known_facts:
+  - The independent verifier blocked e2d7801 on two genuine defects (mixed naive/aware
+    performed_at TypeError in gate.completed_required_reviews and git cat-file --batch
+    framing/OID/control-char handling in foundation.git_blobs_bytes) and confirmed
+    both fixed at e711ee241f69d5367f3a33e574a48c5afc896afd with zero remaining defects.
+  - The clean test-results evidence run at e711ee2 recorded 266 passing tests and
+    153 passing subtests (419 JUnit cases, 0 failures/errors/skipped) in 31 seconds
+    with a clean tree before and after.
+  - Local wall-clock measurements dropped from 86.5s to 7.7s for validate-project,
+    83.4s to <3s for gate, and 68.6s to 34.1s for pytest (52s with branch coverage).
+  - CI deduplicates OS-independent checks onto Ubuntu Python 3.13 ahead of coverage
+    tests while preserving the 3-lane PR matrix, 8-lane push/tag matrix, cross-OS
+    archive smoke tests, exact lockfile pip caches, and standalone release.yml verification.
+  - Selector provenance remains anchored to 441de48b28b3a85ff0209701cca5099015d1cbe1
+    with zero drifted inputs.
+  unknowns:
+  - Hosted cross-platform GitHub Actions runtimes on Ubuntu, macOS and Windows runners
+    will be observed only after push.
+  - Release attestations and remote draft digests require the hosted tag run.
+knowledge_snapshot:
+- id: domain.plugin-platform
+  version: 1.0.0
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+- id: domain.test-automation-platform
+  version: 1.0.0
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+- id: foundation.evolutionary-architecture
+  version: 1.0.0
+  sha256: b9b125fa34bdeb346145f926210f7052d60d8f3b5f4e225cf1aa0fdb6a7888e5
+- id: foundation.proportional-design
+  version: 1.0.0
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+- id: foundation.quality-attributes
+  version: 1.0.0
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+- id: foundation.technology-selection
+  version: 1.0.0
+  sha256: ce43c17d29cc79ad65c0f1a551a938f3fec642d1e75070b98d4aa3336ddf882d
+- id: foundation.tradeoff-analysis
+  version: 1.0.0
+  sha256: 058c9756ba4d9306f42e0fb49365aff3564f3545e103c05812040ce2c9f8b9d5
+- id: decision.workflow-vs-agent
+  version: 2.0.0
+  sha256: f8fc79dfd6cbe7824c9bafe120e116dd1e7c681dd84f27806dbed4bf5bf9b36d
+- id: decision.local-first-vs-server-first
+  version: 2.0.0
+  sha256: e240200929e13e48276dc33d036e5f2547c00911b712a9a45fe2f2a0012540c8
+- id: style.durable-workflow
+  version: 2.0.0
+  sha256: ecf4dc9fb8529f4ab7950c6bca6043a16bbbc0af8937a08b33abdfb870e6be9d
+- id: decision.single-agent-vs-multi-agent
+  version: 2.0.0
+  sha256: c45be66e4d490f31c66e912f96d9b36f284cf6e91336ea462110beeabe4cefec
+options:
+- id: keep-current
+  title: Accept the verified 1.3.0 runtime hot-path optimizations and deduplicated
+    CI workflow
+  complexity_tier: keep-current
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Cuts local and CI validation, gate and coverage latency by 4x-28x without weakening
+    any trust check, schema or coverage threshold.
+  - Eliminates redundant OS-independent lint, typecheck, validation, gate and SBOM
+    executions across 7 matrix lanes while preserving 8-lane push/tag tests and cross-OS
+    smoke coverage.
+  - Preserves standalone release workflow verification and SHA-pinned Actions.
+  liabilities:
+  - In-process YAML and schema caches must remain strictly content-addressed and deepcopy-isolated
+    so mutations or same-mtime rewrites cannot poison results.
+  - Batched Git provenance parsing must strictly validate OID, blob type, framing
+    newlines and control characters.
+  assumptions:
+  - Regression tests in test_p0_trust_kernel.py and test_ci_gate.py remain enforced
+    in CI.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: improves
+    rationale: Faster local and PR feedback cycles and fail-fast static step ordering
+      surface issues in seconds.
+  - attribute: deterministic-enforcement
+    effect: neutral
+    rationale: Every gate, threshold, schema, and release precondition remains fail-closed
+      and verified.
+  - attribute: compatibility
+    effect: neutral
+    rationale: Public Skills, CLI commands, exit codes and all eight push/tag compatibility
+      lanes remain unchanged.
+  business_fit: Directly addresses slow PR and main CI latency while keeping release
+    assurance intact.
+  team_fit: Uses standard Python stdlib, PyYAML CSafeLoader and core Git plumbing
+    with no new dependencies.
+  evolution_fit: Reversible per-function optimizations with locked regression tests.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: low
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: 2
+    quality_fit: 2
+    team_fit: 2
+    implementation: 2
+    operations: 2
+    migration: 2
+    reversibility: 2
+    cost: 2
+    maturity: 2
+    lock_in: 2
+    evolution: 2
+  rejected_reasons: []
+- id: unoptimized-duplicated-ci
+  title: Keep unoptimized pure-Python YAML/per-file git calls and 8x duplicated static
+    CI steps
+  complexity_tier: low
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Requires no additional cache or batch-parser maintenance.
+  liabilities:
+  - Leaves Windows change gates at ~7 minutes (10,698 git subprocesses), PR coverage
+    runs at ~5.5 minutes, and wastes ~75% of runner minutes duplicating OS-independent
+    checks.
+  assumptions:
+  - Long CI feedback loops and growing historical review latency are acceptable indefinitely.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: degrades
+    rationale: Slow local validation and CI feedback discourage thorough verification.
+  - attribute: deterministic-enforcement
+    effect: neutral
+    rationale: Gates remain unchanged.
+  - attribute: compatibility
+    effect: neutral
+    rationale: No contract change.
+  business_fit: Fails the maintainer's goal to streamline CI and reduce execution
+    latency.
+  team_fit: Creates recurring timeout risk as repository history grows.
+  evolution_fit: Poor scaling with historical review accumulation.
+  implementation_complexity: low
+  operational_complexity: medium
+  migration_risk: low
+  reversibility: easy
+  cost: medium
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: -1
+    quality_fit: 0
+    team_fit: 0
+    implementation: 2
+    operations: -1
+    migration: 2
+    reversibility: 2
+    cost: -1
+    maturity: 2
+    lock_in: 2
+    evolution: -1
+  rejected_reasons:
+  - Unbounded scaling with historical reviews risks hitting hosted job timeouts without
+    adding assurance value.
+- id: skip-release-reverification
+  title: Strip tests and coverage checks out of reusable release.yml and reduce tag
+    matrix
+  complexity_tier: low
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Shaves roughly one extra minute off tagged release draft preparation.
+  liabilities:
+  - Weakens standalone auditability of release.yml and breaks existing supply-chain
+    verification contracts.
+  assumptions:
+  - release.yml is never audited or invoked outside the exact ci.yml caller graph.
+  quality_attribute_effects:
+  - attribute: deterministic-enforcement
+    effect: degrades
+    rationale: Removes defense-in-depth self-verification from the reusable release
+      workflow.
+  - attribute: compatibility
+    effect: degrades
+    rationale: Breaks test_supply_chain.py release-workflow invariants.
+  - attribute: maintainability
+    effect: neutral
+    rationale: Slightly shorter release.yml at the cost of weaker invariants.
+  business_fit: Unnecessary once runtime optimizations bring release.yml well under
+    two minutes.
+  team_fit: Conflicts with the repository redline against weakening verification or
+    gate policy.
+  evolution_fit: Weakens release defense-in-depth.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: medium
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: 0
+    quality_fit: -2
+    team_fit: -1
+    implementation: 1
+    operations: 1
+    migration: -1
+    reversibility: 2
+    cost: 1
+    maturity: 2
+    lock_in: 2
+    evolution: -1
+  rejected_reasons:
+  - Eliminated by repository redlines prohibiting weakening release verification contracts.
+selected_option: keep-current
+rationale: Adopt the verified 1.3.0 runtime hot-path optimizations and deduplicated
+  CI workflow. Independent adversarial verification caught and resolved two boundary
+  bugs (naive timestamp sorting in completed_required_reviews and strict framing/OID
+  validation in git_blobs_bytes), leaving zero confirmed defects at e711ee2 while
+  preserving every gate, schema, coverage floor, eight-lane push/tag matrix, and standalone
+  release workflow check.
+revisit_triggers:
+- Reopen immediately on any cache staleness, mutation leak, Git batch parser error,
+  or coverage path omission.
+- Reopen if any hosted cross-OS lane fails or approaches its timeout limit after merge.
+- Stop release preparation on any failed tag lane, missing attestation, or archive/draft
+  digest mismatch.
+acceptance_evidence:
+- The maintainer directed executing the standard depth optimization (runtime hot-paths
+  plus CI deduplication while retaining the 8-lane matrix and release.yml verification)
+  and completing the full governance chain.
+- Independent adversarial verification passed at e711ee241f69d5367f3a33e574a48c5afc896afd
+  (2026-12-16-v1-3-0-r3-project-verified.yaml) backed by clean deterministic evidence
+  test-results-20261216t162859311229z-e711ee241f69.yaml (266 tests, 153 subtests,
+  0 failures).
+- Branch coverage measured 74% (>= 68% runtime floor) and changed-line coverage measured
+  92% (>= 90% floor) with all static, license, pip-audit, packaging, checksum, smoke,
+  and SBOM checks passing.
+hard_eliminations:
+- option_id: skip-release-reverification
+  rule: Repository working agreements prohibit weakening verification requirements
+    or quality-gate policy.
+  evidence:
+  - AGENTS.md redlines prohibit weakening schemas, verification states, baselines,
+    waivers, or gate policy.
+  - tests/test_supply_chain.py requires standalone branch-coverage verification inside
+    .github/workflows/release.yml.
+migration:
+  affected_paths:
+  - .architecture/evidence-providers.yaml
+  - .architecture/evidence/test-results-20261216t153450986230z-bbe6e7beee94.result
+  - .architecture/evidence/test-results-20261216t153450986230z-bbe6e7beee94.stderr
+  - .architecture/evidence/test-results-20261216t153450986230z-bbe6e7beee94.stdout
+  - .architecture/evidence/test-results-20261216t153450986230z-bbe6e7beee94.yaml
+  - .architecture/evidence/test-results-20261216t162859311229z-e711ee241f69.result
+  - .architecture/evidence/test-results-20261216t162859311229z-e711ee241f69.stderr
+  - .architecture/evidence/test-results-20261216t162859311229z-e711ee241f69.stdout
+  - .architecture/evidence/test-results-20261216t162859311229z-e711ee241f69.yaml
+  - .architecture/gate-policy.yaml
+  - .architecture/reviews/2026-12-16-v1-3-0-r2-architecture-decision.md
+  - .architecture/reviews/2026-12-16-v1-3-0-r2-architecture-decision.yaml
+  - .architecture/reviews/2026-12-16-v1-3-0-r2-project-candidates.yaml
+  - .architecture/reviews/2026-12-16-v1-3-0-r2-project-report.md
+  - .architecture/reviews/2026-12-16-v1-3-0-r2-project-verified.yaml
+  - .architecture/reviews/2026-12-16-v1-3-0-r3-architecture-decision.md
+  - .architecture/reviews/2026-12-16-v1-3-0-r3-architecture-decision.yaml
+  - .architecture/reviews/2026-12-16-v1-3-0-r3-project-candidates.yaml
+  - .architecture/reviews/2026-12-16-v1-3-0-r3-project-report.md
+  - .architecture/reviews/2026-12-16-v1-3-0-r3-project-verified.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-decision-knowledge-context.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-decision-knowledge-selection.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-knowledge-context.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-knowledge-selection.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-profile.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-repository-facts.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r3-decision-knowledge-context.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r3-decision-knowledge-selection.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r3-knowledge-context.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r3-knowledge-selection.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r3-profile.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r3-repository-facts.yaml
+  - .codex-plugin/plugin.json
+  - .github/workflows/ci.yml
+  - .github/workflows/knowledge-freshness.yml
+  - .github/workflows/release.yml
+  - .gitignore
+  - AGENTS.md
+  - CHANGELOG.md
+  - README.md
+  - README.zh-CN.md
+  - benchmarks/fixtures-realistic/ledger-checkout-service/README.md
+  - benchmarks/fixtures-realistic/ledger-checkout-service/billing_worker.py
+  - benchmarks/fixtures-realistic/ledger-checkout-service/catalog_cache.py
+  - benchmarks/fixtures-realistic/ledger-checkout-service/db.py
+  - benchmarks/fixtures-realistic/ledger-checkout-service/orders.py
+  - benchmarks/fixtures-realistic/order-desk-monolith/README.md
+  - benchmarks/fixtures-realistic/order-desk-monolith/catalog.py
+  - benchmarks/fixtures-realistic/order-desk-monolith/orders.py
+  - benchmarks/fixtures-realistic/order-desk-monolith/storage.py
+  - benchmarks/fixtures-realistic/support-copilot-runtime/README.md
+  - benchmarks/fixtures-realistic/support-copilot-runtime/memory.py
+  - benchmarks/fixtures-realistic/support-copilot-runtime/orchestrator.py
+  - benchmarks/fixtures-realistic/support-copilot-runtime/retriever.py
+  - benchmarks/fixtures-realistic/support-copilot-runtime/tools.py
+  - benchmarks/realistic/suite.yaml
+  - docs/compatibility-evidence/2026-12-16-hengmu-1.3.0.md
+  - plugin.json
+  - pyproject.toml
+  - resources/scripts/architecture_tool.py
+  - resources/scripts/build_project_profile.py
+  - resources/scripts/hengmu_runtime/__init__.py
+  - resources/scripts/hengmu_runtime/benchmark.py
+  - resources/scripts/hengmu_runtime/cli.py
+  - resources/scripts/hengmu_runtime/control_plane.py
+  - resources/scripts/hengmu_runtime/decisions.py
+  - resources/scripts/hengmu_runtime/foundation.py
+  - resources/scripts/hengmu_runtime/gate.py
+  - resources/scripts/hengmu_runtime/providers.py
+  - resources/scripts/hengmu_runtime/reviews.py
+  - resources/scripts/hengmu_runtime/selector_provenance.py
+  - resources/scripts/hengmu_runtime/workflows.py
+  - resources/scripts/inspect_repository.py
+  - resources/scripts/knowledge_model.py
+  - resources/scripts/select_knowledge.py
+  - resources/scripts/validate_coverage.py
+  - resources/selector-source.json
+  - resources/templates/critical-flows.md
+  - resources/templates/knowledge-selection.yaml
+  - resources/templates/review.yaml
+  - scripts/migrate_legacy_knowledge.py
+  - scripts/run_behavior_benchmark.py
+  - scripts/run_test_evidence.py
+  - scripts/score_realistic_benchmark.py
+  - scripts/validate_repository.py
+  - skills/ai-agent-architecture-audit/SKILL.md
+  - skills/architecture-finding-verifier/SKILL.md
+  - skills/architecture-solution-advisor/SKILL.md
+  - skills/mobile-architecture-audit/SKILL.md
+  - skills/project-architecture-audit/SKILL.md
+  - tests/test_architecture_tool.py
+  - tests/test_ci_gate.py
+  - tests/test_constrained_target_architecture.py
+  - tests/test_evidence_provider_catalog.py
+  - tests/test_p0_trust_kernel.py
+  - tests/test_p1_workflows.py
+  - tests/test_package_plugin.py
+  - tests/test_realistic_benchmark.py
+  - tests/test_repository_contract.py
+  - tests/test_target_architecture.py
+  slices:
+  - Ship Hengmu 1.3.0 with the facade, sibling hengmu_runtime/ modules, and deduplicated
+    CI workflows without schema or historical review rewrites.
+  - Integrate via merge commit to preserve Selector and reviewed implementation ancestry.
+  rollback: Revert the optimization commits or reinstall the prior complete package;
+    never mutate recorded reviews, evidence runs, or release tags.
+  validation:
+  - Require repository contracts, ruff, mypy, validate-project, validate-history-anchors,
+    validate-knowledge, 266 pytest cases, 68% runtime branch coverage, 90% changed-line
+    coverage, audit-licenses, pip-audit, dual-format packaging/smoke/checksum/SBOM,
+    and change/release gates.
+  - Require all eight hosted tag lanes, attestations and exact six-file draft verification
+    before publication.
