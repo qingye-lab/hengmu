@@ -30,7 +30,10 @@ Choose exactly one source mode:
 Stop when remediation has no confirmed unresolved Finding, Greenfield has no
 approved brief or measurable scenario, or the decision owner is missing. Do not
 invent scale, budget, team capability, compliance, migration requirements, or
-observations.
+observations. When a Greenfield user has no Brief yet, you may interactively
+challenge their constraints and quality scenarios and scaffold a `draft` Brief
+with `architecture_tool.py init-design-brief` so an authorized decision maker
+can review and approve it before producing a proposed Decision.
 
 Use the open mode when the brief asks what architecture should satisfy its
 scenarios without typed constraints. Use the constrained mode when it declares

@@ -21,12 +21,13 @@ Load the project's profile, constraints, and critical flows. Use `project-archit
 
 ## Workflow
 
-1. Require a valid project Profile before the specialized audit. When
+1. Require a valid project Profile for persistent audits. When
    `.architecture/profile.yaml` is missing and persistence is allowed, run
    `architecture_tool.py prepare-project-audit --repo <repo>`, then validate
-   the project. When the user explicitly requests read-only work, do not create
-   governance; report the missing Profile and stop with a
-   `project-architecture-audit` bootstrap handoff.
+   the project. When the user explicitly requests read-only Advisory work, do
+   not create governance or write artifacts; infer a provisional AI-agent
+   Profile in memory, state the read-only constraint, label all findings as
+   candidate observations, and complete the specialist assessment.
 2. Set one stable `<run-id>` for the audit and preserve every generated input
    under `.architecture/reviews/inputs/`; never reuse or overwrite a prior
    Review's evidence chain. Inspect current facts, build a current Profile from
@@ -93,13 +94,18 @@ Start machine-readable output from `../../resources/templates/review.yaml` and s
 
 Use Review schema 1.2. Bind the exact per-run repository-facts, Profile, and AI
 knowledge-selection paths and hashes, preserve fact/inference boundaries,
-enumerate critical-flow coverage, and validate with:
+enumerate critical-flow coverage, seal deterministic hashes and Git blob SHAs,
+and validate with:
 
 ```bash
+python3 ../../resources/scripts/architecture_tool.py seal-review \
+  --project <repo> --review <review.yaml> --in-place
 python3 ../../resources/scripts/architecture_tool.py validate-review \
   <review.yaml> --project <repo>
 python3 ../../resources/scripts/architecture_tool.py validate-coverage \
   --project <repo> --review <review.yaml> --allow-candidates
+python3 ../../resources/scripts/architecture_tool.py verify-evidence \
+  --repo <repo> --review <review.yaml>
 ```
 
 Hand off architecture, candidate strengths and risks, critical-flow impact,

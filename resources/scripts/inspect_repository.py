@@ -24,13 +24,26 @@ SCRIPT_ROOT = Path(__file__).resolve().parent
 RESOURCE_ROOT = SCRIPT_ROOT.parent
 SCHEMA_ROOT = RESOURCE_ROOT / "schemas"
 IGNORED_PARTS = {
+    ".agent",
+    ".agents",
+    ".architecture",
+    ".architecture-portfolio",
+    ".build",
+    ".claude",
+    ".codex",
+    ".cursor",
+    ".gemini",
     ".git",
     ".hg",
+    ".idea",
     ".mypy_cache",
     ".pytest_cache",
     ".ruff_cache",
+    ".swiftpm",
     ".tox",
     ".venv",
+    ".vscode",
+    ".windsurf",
     "__pycache__",
     "build",
     "codegen",
@@ -466,6 +479,7 @@ def inspect_repository(
         "gemfile",
         "go.mod",
         "package.json",
+        "package.swift",
         "pom.xml",
         "pyproject.toml",
         "requirements.txt",
@@ -486,6 +500,15 @@ def inspect_repository(
             languages.setdefault((language, role), set()).add(relative)
         if path.name.lower() in manifest_names or suffix in {".csproj", ".sln"}:
             manifests.append(path)
+            if path.name.lower() == "package.swift":
+                swift_manifest = path.read_text(encoding="utf-8", errors="ignore")
+                if re.search(r"\.macOS\s*\(", swift_manifest):
+                    infrastructure.setdefault(("macos", role), set()).add(relative)
+                if re.search(
+                    r"\.(?:iOS|watchOS|tvOS|visionOS)\s*\(",
+                    swift_manifest,
+                ):
+                    infrastructure.setdefault(("ios", role), set()).add(relative)
             for dependency in _manifest_dependencies(path):
                 fact = DEPENDENCY_FACTS.get(dependency)
                 if fact is None:

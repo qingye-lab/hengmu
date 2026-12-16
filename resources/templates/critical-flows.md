@@ -2,9 +2,11 @@
 
 Describe flows whose failure would materially harm users, data, money, privacy, or operations.
 
+Declare each concrete critical flow as a level-2 heading (`## <Flow name>`). The `## Flow template` section below is ignored by `critical_flow_coverage` parsing.
+
 ## Flow template
 
-### Flow name
+Replace this section with one `## <Flow name>` section per critical flow:
 
 - Trigger:
 - Actor:

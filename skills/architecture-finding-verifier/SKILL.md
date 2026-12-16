@@ -33,9 +33,13 @@ inspecting any conclusion.
 4. State the claimed invariant and attempt the strongest counter-hypothesis.
 5. Confirm that the evidence proves an architecture relationship or failure mode rather than a stylistic preference.
 6. Check the owning boundary, affected components, severity, confidence, and rule ID.
-   Recompute the evidence fingerprint and preserve the candidate's facts,
-   inferences, unknowns, applicability, Rule Pack version, and selected
-   Knowledge bindings unless new evidence explicitly changes them.
+   Recalibrate severity/confidence and relocate or refine evidence bindings
+   (using verbatim source symbols) when direct inspection requires it, while
+   preserving the candidate's owning subject, finding kind, rule ID, and
+   invariant. Recompute the evidence and finding fingerprints (or run
+   `seal-review`) and preserve the candidate's facts, inferences, unknowns,
+   applicability, Rule Pack version, and selected Knowledge bindings unless new
+   evidence explicitly changes them.
 7. Merge genuine duplicates while retaining all original IDs and contributing reviewers.
 8. Assign the honest verification level:
    - `V0`: same-run self-check;
@@ -89,9 +93,11 @@ Preserve the source review structure defined by
 `../../resources/templates/review.yaml` or
 `../../resources/templates/portfolio-review.yaml`.
 
-Validate the result:
+Seal deterministic hashes, Git blob SHAs, fingerprints, and summary counts, then validate the result:
 
 ```bash
+python3 ../../resources/scripts/architecture_tool.py seal-review \
+  --project <repo> --review <verified-review.yaml> --in-place
 python3 ../../resources/scripts/architecture_tool.py validate-review \
   <verified-review.yaml> --project <repo>
 python3 ../../resources/scripts/architecture_tool.py validate-coverage \

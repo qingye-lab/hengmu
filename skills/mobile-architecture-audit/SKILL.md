@@ -21,12 +21,13 @@ Load the project profile, constraints, and critical flows. Pair with `project-ar
 
 ## Workflow
 
-1. Require a valid project Profile before the specialized audit. When
+1. Require a valid project Profile for persistent audits. When
    `.architecture/profile.yaml` is missing and persistence is allowed, run
    `architecture_tool.py prepare-project-audit --repo <repo>`, then validate
-   the project. When the user explicitly requests read-only work, do not create
-   governance; report the missing Profile and stop with a
-   `project-architecture-audit` bootstrap handoff.
+   the project. When the user explicitly requests read-only Advisory work, do
+   not create governance or write artifacts; infer a provisional mobile Profile
+   in memory, state the read-only constraint, label all findings as candidate
+   observations, and complete the specialist assessment.
 2. Set one stable `<run-id>` for the audit and preserve every generated input
    under `.architecture/reviews/inputs/`; never reuse or overwrite a prior
    Review's evidence chain. Inspect current facts, build a current Profile from

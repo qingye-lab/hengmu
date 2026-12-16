@@ -1,6 +1,7 @@
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
 testpaths = ["tests"]
+norecursedirs = [".claude", ".git", ".mypy_cache", ".pytest_cache", ".ruff_cache", ".venv", "build", "dist"]
 
 [tool.coverage.run]
 branch = true
@@ -26,7 +27,7 @@ files = ["resources/scripts", "scripts"]
 [tool.ruff]
 target-version = "py311"
 line-length = 88
-extend-exclude = ["dist"]
+extend-exclude = [".claude", "dist"]
 
 [tool.ruff.lint]
 select = ["B", "C4", "E", "F", "I", "PTH", "RUF", "SIM", "UP"]

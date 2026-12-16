@@ -68,6 +68,7 @@ change_requirements:
   critical_paths:
     - .architecture/critical-flows.md
     - resources/scripts/architecture_tool.py
+    - resources/scripts/hengmu_runtime/**
     - resources/scripts/knowledge_model.py
     - resources/scripts/select_knowledge.py
     - resources/scripts/inspect_repository.py
@@ -79,6 +80,7 @@ change_requirements:
     - resources/schemas/**
     - resources/templates/**
     - resources/scripts/architecture_tool.py
+    - resources/scripts/hengmu_runtime/**
     - resources/scripts/select_knowledge.py
     - skills/**
     - resources/rules/**
@@ -91,6 +93,7 @@ change_requirements:
   security_paths:
     - .github/workflows/**
     - resources/scripts/architecture_tool.py
+    - resources/scripts/hengmu_runtime/**
     - resources/scripts/knowledge_model.py
     - resources/scripts/select_knowledge.py
     - resources/scripts/inspect_repository.py

@@ -21,6 +21,7 @@ def main() -> int:
         action="store_true",
         help="Validate a candidate handoff; verified reviews are required by default.",
     )
+    parser.add_argument("--allow-stale-knowledge", action="store_true")
     args = parser.parse_args()
     root = args.project.expanduser().resolve()
     review_path = args.review.expanduser()
@@ -41,6 +42,7 @@ def main() -> int:
                 rule_pack_ids=profile["project"]["rule_packs"],
                 strict_trust=True,
                 repository_root=root,
+                allow_stale_knowledge=args.allow_stale_knowledge,
             ),
         )
         if (
