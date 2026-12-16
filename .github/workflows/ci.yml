@@ -25,6 +25,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
 
       - name: Select event-specific quality matrix
         id: plan
@@ -34,7 +36,7 @@ jobs:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     needs: plan
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -51,24 +53,44 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+          cache-dependency-path: requirements-dev.lock
 
       - name: Install locked development dependencies
         run: >-
           python -m pip install --require-hashes
           --requirement requirements-dev.lock
 
+      - name: Lint
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        run: python -m ruff check .
+
+      - name: Check formatting
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        run: python -m ruff format --check .
+
+      - name: Run strict type checking
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        run: python -m mypy resources/scripts scripts
+
       - name: Validate repository contracts
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
         run: python scripts/validate_repository.py
 
+      - name: Validate architecture knowledge
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        run: python resources/scripts/validate_knowledge.py
+
+      - name: Audit runtime dependency licenses
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        run: python scripts/audit_licenses.py
+
       - name: Validate dogfood architecture profile
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
         run: python resources/scripts/architecture_tool.py validate-project .
 
       - name: Validate governance history anchors
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
         run: python resources/scripts/architecture_tool.py validate-history-anchors .
-
-      - name: Validate architecture knowledge
-        run: python resources/scripts/validate_knowledge.py
 
       - name: Run tests with branch coverage
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
@@ -86,21 +108,18 @@ jobs:
           --include="resources/scripts/*"
           --fail-under=68.0
 
-      - name: Run tests
-        if: matrix.os != 'ubuntu-latest' || matrix.python-version != '3.13'
-        run: python -m pytest
-
       - name: Enforce pull request changed-line coverage
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python scripts/check_changed_coverage.py
 
-      - name: Run strict type checking
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
-        run: python -m mypy resources/scripts scripts
+      - name: Run tests
+        if: matrix.os != 'ubuntu-latest' || matrix.python-version != '3.13'
+        run: python -m pytest
 
       - name: Run layered architecture change gate
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
         shell: bash
         env:
           BASE_COMMIT: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -113,45 +132,52 @@ jobs:
           fi
           python resources/scripts/architecture_tool.py gate "${gate_args[@]}"
 
-      - name: Lint
-        run: python -m ruff check .
-
-      - name: Check formatting
-        run: python -m ruff format --check .
-
       - name: Audit runtime dependencies
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
         run: python -m pip_audit --requirement requirements-runtime.lock
 
-      - name: Audit runtime dependency licenses
-        run: python scripts/audit_licenses.py
-
       - name: Build deterministic Codex plugin archive
+        if: >-
+          (matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13') ||
+          (matrix.os != 'ubuntu-latest' && matrix.python-version == '3.14')
         run: python scripts/package_plugin.py --format codex --output-dir dist
 
       - name: Build deterministic Agent Plugins archive
+        if: >-
+          (matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13') ||
+          (matrix.os != 'ubuntu-latest' && matrix.python-version == '3.14')
         run: >-
           python scripts/package_plugin.py
           --format agent-plugins
           --output-dir dist
 
       - name: Smoke test Codex archive
+        if: >-
+          (matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13') ||
+          (matrix.os != 'ubuntu-latest' && matrix.python-version == '3.14')
         run: >-
           python scripts/smoke_test_package.py
           --format codex
           --archive "dist/hengmu-*.zip"
 
       - name: Smoke test Agent Plugins archive
+        if: >-
+          (matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13') ||
+          (matrix.os != 'ubuntu-latest' && matrix.python-version == '3.14')
         run: >-
           python scripts/smoke_test_package.py
           --format agent-plugins
           --archive "dist/hengmu-*-agent-plugins.zip"
 
       - name: Verify archive checksum
+        if: >-
+          (matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13') ||
+          (matrix.os != 'ubuntu-latest' && matrix.python-version == '3.14')
         shell: bash
         run: python scripts/verify_checksum.py dist/*.zip.sha256
 
       - name: Generate SPDX SBOM
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
         shell: bash
         run: >-
           python scripts/generate_sbom.py
@@ -187,6 +213,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
 
       - name: Require event-specific quality results
         run: >-

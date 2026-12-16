@@ -68,6 +68,10 @@ providers:
     result_path: "{evidence_output}"
     dependency_inputs:
       - .architecture/evidence-providers.yaml
+      - .architecture/gate-policy.yaml
+      - benchmarks/realistic/suite.yaml
+      - benchmarks/fixtures-realistic/**/*.py
+      - benchmarks/fixtures-realistic/**/*.md
       - pyproject.toml
       - requirements-dev.lock
       - resources/**/*.json

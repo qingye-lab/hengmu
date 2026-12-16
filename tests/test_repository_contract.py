@@ -224,7 +224,7 @@ class RepositoryContractTests(unittest.TestCase):
             selector["plugin_version"],
             template["selector"]["source"]["plugin_version"],
         }
-        self.assertEqual(versions, {"1.2.1"})
+        self.assertEqual(versions, {"1.3.0"})
 
         schema = json.loads(
             (
@@ -356,6 +356,41 @@ class RepositoryContractTests(unittest.TestCase):
             readme = (ROOT / path).read_text(encoding="utf-8")
             for text in required_text:
                 self.assertIn(text, readme, f"{path} must document {text!r}")
+
+    def test_repository_validator_guards_agents_budget_links_retired_and_worktrees(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "NOTICE").write_text("PAAD\n", encoding="utf-8")
+            (root / "AGENTS.md").write_text(
+                "# Guide\nSee `NOTICE` and `docs/does-not-exist.md`.\n"
+                + ("x" * (validate_repository.AGENTS_MAX_BYTES + 10)),
+                encoding="utf-8",
+            )
+            errors: list[str] = []
+            validate_repository.validate_agents_guidance(root, errors)
+            self.assertTrue(any("exceeds size budget" in e for e in errors), errors)
+            self.assertTrue(
+                any("docs/does-not-exist.md" in e for e in errors),
+                errors,
+            )
+
+            hygiene_errors: list[str] = []
+            nested = root / ".claude" / "worktrees" / "stale-wt"
+            nested.mkdir(parents=True)
+            retired = root / "scripts" / "migrate_legacy_knowledge.py"
+            retired.parent.mkdir(parents=True)
+            retired.write_text("# retired\n", encoding="utf-8")
+            validate_repository.validate_repository_hygiene(root, hygiene_errors)
+            self.assertTrue(
+                any("nested worktrees" in e for e in hygiene_errors),
+                hygiene_errors,
+            )
+            self.assertTrue(
+                any("retired script" in e for e in hygiene_errors),
+                hygiene_errors,
+            )
 
 
 if __name__ == "__main__":

@@ -7,7 +7,40 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-16
+
+### Added
+
+- Add `doctor`, `init-design-brief`, `seal-review`, `render-report` and
+  `summarize-selection` to diagnose a project, prepare artifacts and inspect
+  review results without changing the verification authority.
+- Add opt-in Git input checks for the Selector, including the Knowledge tree,
+  and a repository-only benchmark for cross-file findings and evidence quality.
+
+### Fixed
+
+- Reject inconsistent candidate identities, incomplete workflow Rule Packs,
+  circular verification chains and failing or malformed structured evidence.
+  Sealing a new review refuses an existing destination.
+- Align Swift platform detection between profiling and selection. Improve
+  Chinese task matching and apply freshness checks to selected entries while
+  retaining the full catalog check for maintenance and release.
+
 ### Changed
+
+- Split the implementation into `resources/scripts/hengmu_runtime/` behind
+  the existing CLI. Keep the entire directory with the launcher on upgrade.
+  The repository's critical, security and public-contract path rules now cover
+  both; downstream policies tracking the launcher should add the same glob.
+  No schema or historical review rewrite is required.
+- Speed up project validation, archived provenance reads and architecture gates
+  using `CSafeLoader`, content-addressed YAML/schema caching, batched
+  `git cat-file --batch` blob reads, single-pass decision validation, newest-first
+  required-review selection and fast-fail current-runtime enforcement.
+- Deduplicate OS-independent static, validation, gate and SBOM steps across CI
+  matrix lanes while retaining the eight-lane push/tag matrix, cross-OS archive
+  smoke tests, pinned lockfile pip caches, fail-fast static ordering and
+  test-excluded branch coverage collection.
 
 - Re-review the 71 knowledge entries whose review window expired on
   2026-11-29 against their cited sources and record the new review date.

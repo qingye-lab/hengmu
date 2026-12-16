@@ -1,13 +1,20 @@
 from __future__ import annotations
 
 import json
+import sys
+import tempfile
 import unittest
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from run_test_evidence import redact_hostname  # noqa: E402
+
 CATALOG_PATH = ROOT / "resources" / "evidence-providers" / "catalog.yaml"
 CATALOG_SCHEMA_PATH = ROOT / "resources" / "schemas" / "evidence-provider.schema.json"
 TEMPLATE_PATH = ROOT / "resources" / "templates" / "evidence-providers.yaml"
@@ -20,6 +27,22 @@ class EvidenceProviderCatalogTests(unittest.TestCase):
     def setUp(self) -> None:
         self.catalog = yaml.safe_load(CATALOG_PATH.read_text(encoding="utf-8"))
         self.template = yaml.safe_load(TEMPLATE_PATH.read_text(encoding="utf-8"))
+
+    def test_test_evidence_redacts_host_without_hiding_failures(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / "result.xml"
+            report.write_text(
+                '<testsuites><testsuite hostname="private-host" failures="1">'
+                '<testcase name="test"><failure>expected &amp; observed</failure>'
+                "</testcase></testsuite>"
+                '<testsuite hostname="another-host"/></testsuites>',
+                encoding="utf-8",
+            )
+            redact_hostname(report)
+            self.assertNotIn(b"hostname", report.read_bytes())
+            result = ElementTree.parse(report)
+            self.assertEqual(result.getroot()[0].get("failures"), "1")
+            self.assertEqual(result.findtext(".//failure"), "expected & observed")
 
     def test_catalog_and_template_validate_as_schema_1_1(self) -> None:
         self.assertEqual(self.catalog["schema_version"], "1.1")

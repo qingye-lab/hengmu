@@ -9,6 +9,10 @@ permissions:
   contents: read
   issues: write
 
+concurrency:
+  group: knowledge-freshness
+  cancel-in-progress: false
+
 jobs:
   freshness:
     runs-on: ubuntu-latest
@@ -22,6 +26,7 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
+          cache-dependency-path: requirements-runtime.lock
 
       - name: Install locked runtime
         run: >-

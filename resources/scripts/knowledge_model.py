@@ -19,7 +19,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 SAFE_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 _KNOWLEDGE_TREE_CACHE: dict[
-    tuple[Path, Path, str, str],
+    tuple[Path, Path, str, str, bool],
     tuple[dict[str, Any], dict[str, KnowledgeEntry]],
 ] = {}
 _SCHEMA_CACHE: dict[tuple[Path, str], dict[str, Any]] = {}
@@ -249,6 +249,7 @@ def validate_markdown_entry(
     schema_root: Path,
     expected_kind: str,
     today: date,
+    allow_stale: bool = False,
 ) -> KnowledgeEntry:
     metadata, body = parse_markdown_entry(path)
     _validate_schema(
@@ -284,9 +285,13 @@ def validate_markdown_entry(
             f"{path} last_reviewed {reviewed_on.isoformat()} is in the future"
         )
     age = (today - reviewed_on).days
-    if age > metadata["review_after_days"]:
+    if age > metadata["review_after_days"] and not allow_stale:
         raise KnowledgeError(
-            f"{path} is stale by {age - metadata['review_after_days']} day(s)"
+            f"{path} is stale by {age - metadata['review_after_days']} day(s) "
+            f"(last_reviewed={reviewed_on.isoformat()}, "
+            f"review_after_days={metadata['review_after_days']}; refresh the "
+            "knowledge pack or pass --allow-stale-knowledge for an aged "
+            "installed snapshot)"
         )
     for source in metadata["sources"]:
         if not source["url"].startswith("https://"):
@@ -361,6 +366,7 @@ def validate_knowledge_tree(
     *,
     schema_root: Path,
     today: date | None = None,
+    allow_stale: bool = False,
 ) -> tuple[dict[str, Any], dict[str, KnowledgeEntry]]:
     knowledge_root = knowledge_root.resolve()
     schema_root = schema_root.resolve()
@@ -371,6 +377,7 @@ def validate_knowledge_tree(
         schema_root,
         evaluation_date.isoformat(),
         input_sha256 or "<unreadable-input>",
+        allow_stale,
     )
     cached = _KNOWLEDGE_TREE_CACHE.get(cache_key)
     if cached is not None:
@@ -387,6 +394,7 @@ def validate_knowledge_tree(
     entries: dict[str, KnowledgeEntry] = {}
     aliases: dict[str, str] = {}
     counts: dict[str, int] = {}
+    stale_entries: list[dict[str, Any]] = []
     for pack in manifest["packs"]:
         pack_id = pack["id"]
         pack_path = pack["path"]
@@ -408,12 +416,41 @@ def validate_knowledge_tree(
             raise KnowledgeError(f"Required knowledge pack {pack_id} has no entries")
         counts[pack_id] = len(paths)
         for path in paths:
-            entry = validate_markdown_entry(
-                path,
-                schema_root=schema_root,
-                expected_kind=pack["kind"],
-                today=evaluation_date,
-            )
+            if allow_stale:
+                entry = validate_markdown_entry(
+                    path,
+                    schema_root=schema_root,
+                    expected_kind=pack["kind"],
+                    today=evaluation_date,
+                    allow_stale=True,
+                )
+            else:
+                entry = validate_markdown_entry(
+                    path,
+                    schema_root=schema_root,
+                    expected_kind=pack["kind"],
+                    today=evaluation_date,
+                )
+            if allow_stale:
+                reviewed_value = entry.metadata.get("last_reviewed")
+                review_after = entry.metadata.get("review_after_days")
+                if reviewed_value is not None and review_after is not None:
+                    reviewed_on = (
+                        date.fromisoformat(reviewed_value)
+                        if isinstance(reviewed_value, str)
+                        else reviewed_value
+                    )
+                    stale_by = (evaluation_date - reviewed_on).days - int(review_after)
+                    if stale_by > 0:
+                        stale_entries.append(
+                            {
+                                "id": entry.id,
+                                "path": path.relative_to(knowledge_root).as_posix(),
+                                "last_reviewed": reviewed_on.isoformat(),
+                                "review_after_days": int(review_after),
+                                "stale_by_days": stale_by,
+                            }
+                        )
             if entry.id in entries:
                 raise KnowledgeError(
                     f"Duplicate knowledge ID {entry.id} in "
@@ -459,10 +496,26 @@ def validate_knowledge_tree(
                 )
     manifest["_validated_counts"] = counts
     manifest["_validated_at"] = evaluation_date.isoformat()
+    manifest["_stale_entries"] = stale_entries
     result = (manifest, entries)
     if input_sha256 is not None:
         _KNOWLEDGE_TREE_CACHE[cache_key] = copy.deepcopy(result)
     return result
+
+
+def require_fresh_entries(manifest: dict[str, Any], entry_ids: set[str]) -> None:
+    """Enforce freshness for the entries bound by a Review or Decision."""
+    if not entry_ids:
+        return
+    stale = [
+        f"{item['id']} (stale by {item['stale_by_days']} day(s))"
+        for item in manifest.get("_stale_entries", [])
+        if item["id"] in entry_ids
+    ]
+    if stale:
+        raise KnowledgeError(
+            "Selected knowledge exceeds review_after_days: " + ", ".join(stale)
+        )
 
 
 def knowledge_snapshot(entries: list[KnowledgeEntry]) -> list[dict[str, str]]:

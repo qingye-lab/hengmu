@@ -1116,10 +1116,55 @@ def validate_site(root: Path, errors: list[str]) -> None:
                 )
 
 
+RETIRED_PATHS = ("scripts/migrate_legacy_knowledge.py",)
+AGENTS_MAX_BYTES = 2048
+AGENTS_MAX_LINES = 60
+AGENTS_PATH_RE = re.compile(
+    r"`(?P<target>(?:\.[A-Za-z0-9_-]+|[A-Za-z0-9_-]+)(?:/[A-Za-z0-9_.-]+)+|"
+    r"NOTICE|LICENSE|README\.md|CHANGELOG\.md)`"
+)
+
+
+def validate_agents_guidance(root: Path, errors: list[str]) -> None:
+    """Guard root AGENTS.md against bloat and broken repository path references."""
+    agents_path = root / "AGENTS.md"
+    if not agents_path.is_file():
+        return
+    raw = agents_path.read_bytes()
+    if len(raw) > AGENTS_MAX_BYTES:
+        errors.append(
+            f"AGENTS.md exceeds size budget ({len(raw)} > {AGENTS_MAX_BYTES} bytes)"
+        )
+    text = raw.decode("utf-8")
+    line_count = len(text.splitlines())
+    if line_count > AGENTS_MAX_LINES:
+        errors.append(
+            f"AGENTS.md exceeds line budget ({line_count} > {AGENTS_MAX_LINES} lines)"
+        )
+    for match in AGENTS_PATH_RE.finditer(text):
+        target = match.group("target")
+        if any(token in target for token in ("*", "<", ">")):
+            continue
+        if target.startswith("dist/"):
+            continue
+        candidate = (root / target).resolve()
+        try:
+            candidate.relative_to(root)
+        except ValueError:
+            errors.append(f"AGENTS.md path escapes repository root: {target}")
+            continue
+        if not candidate.exists():
+            errors.append(f"AGENTS.md references missing repository path: {target}")
+
+
 def validate_repository_hygiene(root: Path, errors: list[str]) -> None:
     for relative in REQUIRED_FILES:
         if not (root / relative).is_file():
             errors.append(f"missing required repository file: {relative}")
+
+    for retired in RETIRED_PATHS:
+        if (root / retired).exists():
+            errors.append(f"retired script must not be reintroduced: {retired}")
 
     runtime_roots = (
         root / ".codex-plugin",
@@ -1133,7 +1178,22 @@ def validate_repository_hygiene(root: Path, errors: list[str]) -> None:
             if path.is_symlink():
                 errors.append(f"runtime tree must not contain symlinks: {path}")
 
-    excluded = {".git", ".pytest_cache", ".venv", "dist", "third_party"}
+    nested_worktrees = root / ".claude" / "worktrees"
+    if nested_worktrees.is_dir() and any(nested_worktrees.iterdir()):
+        errors.append(
+            "repository must not contain nested worktrees under .claude/worktrees/"
+        )
+
+    excluded = {
+        ".claude",
+        ".git",
+        ".mypy_cache",
+        ".pytest_cache",
+        ".ruff_cache",
+        ".venv",
+        "dist",
+        "third_party",
+    }
     for path in sorted(root.rglob("*")):
         if not path.is_file() or path.suffix not in TEXT_SUFFIXES:
             continue
@@ -1203,6 +1263,7 @@ def validate_repository(root: Path) -> list[str]:
     root = root.expanduser().resolve()
     errors: list[str] = []
     validate_repository_hygiene(root, errors)
+    validate_agents_guidance(root, errors)
     manifest = validate_manifest(root, errors)
     validate_portable_manifest(root, manifest, errors)
     validate_selector_source(root, manifest, errors)

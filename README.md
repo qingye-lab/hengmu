@@ -16,7 +16,7 @@
     <img alt="CI" src="https://github.com/qingye-lab/hengmu/actions/workflows/ci.yml/badge.svg?branch=main">
   </a>
   <a href="https://github.com/qingye-lab/hengmu/releases">
-    <img alt="Version 1.2.1" src="https://img.shields.io/badge/version-1.2.1-173FBE">
+    <img alt="Version 1.3.0" src="https://img.shields.io/badge/version-1.3.0-173FBE">
   </a>
   <img alt="Python 3.11–3.14" src="https://img.shields.io/badge/python-3.11%E2%80%933.14-161719">
   <a href="LICENSE">
@@ -241,7 +241,7 @@ python3 -m pip install --require-hashes -r requirements-runtime.lock
 python3 resources/scripts/architecture_tool.py --version
 ```
 
-The last command should print `architecture_tool.py 1.2.1`. On Windows
+The last command should print `architecture_tool.py 1.3.0`. On Windows
 PowerShell, activate with `.venv\Scripts\Activate.ps1`. Installation does not
 grant permissions or enable Hooks; review each host's agent permissions before
 allowing repository writes or shell execution.
@@ -416,7 +416,15 @@ python3 "$HENGMU_ROOT/resources/scripts/architecture_tool.py" \
 ```
 
 The gate returns `0` for pass, `1` for policy failure, and `2` for invalid
-input or configuration.
+input or configuration. Use `doctor --project /path/to/your-project` for a
+read-only check of provider readiness, review age and selector drift. It does
+not replace the gate.
+
+`init-design-brief` writes a draft in `.architecture/` if that directory
+exists, otherwise in the project root. Replace the sample context before
+seeking approval. `seal-review --output` fills hashes and counts in a new
+file; it does not verify findings on your behalf. `summarize-selection` and
+`render-report` provide shorter views of the original artifacts.
 
 ## How it works
 

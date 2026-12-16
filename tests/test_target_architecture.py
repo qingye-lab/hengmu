@@ -146,6 +146,9 @@ class TargetArchitectureTests(unittest.TestCase):
             "struct Repository {}\n",
             encoding="utf-8",
         )
+        realistic = self.root / "benchmarks" / "fixtures-realistic" / "mobile-editor"
+        realistic.mkdir(parents=True)
+        (realistic / "Editor.swift").write_text("struct Editor {}\n", encoding="utf-8")
         fixture_facts = inspect_repository(
             self.root,
             scanned_at=datetime(2026, 7, 29, tzinfo=UTC),
@@ -157,7 +160,10 @@ class TargetArchitectureTests(unittest.TestCase):
                 {
                     "id": "swift",
                     "role": "benchmark-fixture",
-                    "evidence": ["benchmarks/fixtures/mobile-editor/Repository.swift"],
+                    "evidence": [
+                        "benchmarks/fixtures-realistic/mobile-editor/Editor.swift",
+                        "benchmarks/fixtures/mobile-editor/Repository.swift",
+                    ],
                 }
             ],
         )
@@ -338,6 +344,113 @@ class TargetArchitectureTests(unittest.TestCase):
             "domain.mobile",
             {item["id"] for item in selection["selection"]},
         )
+
+    def test_agent_ide_and_governance_dot_dirs_pruned_while_github_ci_remains(
+        self,
+    ) -> None:
+        for relative, content in (
+            (
+                ".agents/skills/demo/package.json",
+                '{"dependencies": {"@nestjs/core": "^10.0.0", "react": "^19.0.0"}}',
+            ),
+            (".agent/skills/mobile/App.swift", "struct App {}\n"),
+            (".claude/plugins/example/server.py", "def run(): pass\n"),
+            (".codex/plugins/hengmu/resources/scripts/tool.py", "X = 1\n"),
+            (".cursor/rules/helper.ts", "export const x = 1;\n"),
+            (".architecture/notes.py", "X = 1\n"),
+            (".build/debug/Main.swift", "struct Main {}\n"),
+            (".github/workflows/ci.yml", "name: CI\n"),
+            ("cmd/server/main.go", "package main\nfunc main() {}\n"),
+        ):
+            path = self.root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+
+        facts = inspect_repository(
+            self.root,
+            scanned_at=datetime(2026, 7, 29, tzinfo=UTC),
+        )
+        self.assertEqual(
+            [(item["id"], item["role"]) for item in facts["languages"]],
+            [("go", "production")],
+        )
+        self.assertEqual(facts["frameworks"], [])
+        self.assertEqual(facts["artifacts"]["ci"], [".github/workflows/ci.yml"])
+
+    def test_macos_only_swift_package_infers_desktop_without_mobile(self) -> None:
+        app_dir = self.root / "apps" / "macos"
+        app_dir.mkdir(parents=True)
+        (app_dir / "Package.swift").write_text(
+            "// swift-tools-version: 5.10\n"
+            'let package = Package(name: "MenuApp", platforms: [.macOS(.v14)])\n',
+            encoding="utf-8",
+        )
+        (app_dir / "App.swift").write_text("struct MenuApp {}\n", encoding="utf-8")
+
+        facts = inspect_repository(
+            self.root,
+            scanned_at=datetime(2026, 7, 29, tzinfo=UTC),
+        )
+        self.assertIn("apps/macos/Package.swift", facts["artifacts"]["manifests"])
+        self.assertEqual(
+            [item["id"] for item in facts["infrastructure"]],
+            ["macos"],
+        )
+        facts_path = self.root / "macos-facts.yaml"
+        facts_path.write_text(
+            yaml.safe_dump(facts, sort_keys=False),
+            encoding="utf-8",
+        )
+        profile = build_profile(facts_path)
+        self.assertEqual(profile["project"]["type"], ["desktop-application"])
+        self.assertNotIn("mobile", profile["project"]["required_knowledge_domains"])
+        self.assertEqual(
+            profile["project"]["required_reviews"],
+            ["project-architecture"],
+        )
+
+        selection = select_knowledge(
+            facts_path,
+            profile_path=None,
+            task="Review the application",
+            skill="project-architecture-audit",
+            maximum_entries=24,
+        )
+        self.assertNotIn("domain.mobile", {x["id"] for x in selection["selection"]})
+
+        # A sibling Swift app is not covered by the macOS package declaration.
+        sibling = self.root / "apps" / "ios" / "App.swift"
+        sibling.parent.mkdir()
+        sibling.write_text("struct PhoneApp {}\n", encoding="utf-8")
+        facts_path.write_text(yaml.safe_dump(inspect_repository(self.root)))
+        self.assertIn(
+            "mobile-architecture",
+            build_profile(facts_path)["project"]["required_reviews"],
+        )
+        sibling.unlink()
+
+        # Adding iOS target support restores mobile domain alongside desktop.
+        (app_dir / "Package.swift").write_text(
+            "// swift-tools-version: 5.10\n"
+            'let package = Package(name: "MultiApp", '
+            "platforms: [.macOS(.v14), .iOS(.v17)])\n",
+            encoding="utf-8",
+        )
+        mixed_facts = inspect_repository(
+            self.root,
+            scanned_at=datetime(2026, 7, 29, tzinfo=UTC),
+        )
+        mixed_path = self.root / "mixed-apple-facts.yaml"
+        mixed_path.write_text(
+            yaml.safe_dump(mixed_facts, sort_keys=False),
+            encoding="utf-8",
+        )
+        mixed_profile = build_profile(mixed_path)
+        self.assertEqual(
+            mixed_profile["project"]["type"],
+            ["desktop-application", "mobile-application"],
+        )
+        self.assertIn("mobile", mixed_profile["project"]["required_knowledge_domains"])
 
     def test_generated_role_has_deterministic_precedence_over_example_path(
         self,
@@ -1158,6 +1271,25 @@ setup(name="example", install_requires=RUNTIME_REQUIREMENTS)
                         expected_kind=metadata["kind"],
                         today=last_current + timedelta(days=1),
                     )
+
+    def test_allow_stale_knowledge_is_explicit_opt_in_and_cache_isolated(self) -> None:
+        stale_date = KNOWLEDGE_TODAY + timedelta(days=3650)
+        knowledge_model._KNOWLEDGE_TREE_CACHE.clear()
+        manifest, entries = validate_knowledge_tree(
+            ROOT / "resources" / "knowledge",
+            schema_root=ROOT / "resources" / "schemas",
+            today=stale_date,
+            allow_stale=True,
+        )
+        self.assertGreater(len(entries), 0)
+        self.assertGreater(len(manifest["_stale_entries"]), 0)
+        with self.assertRaisesRegex(KnowledgeError, "is stale by"):
+            validate_knowledge_tree(
+                ROOT / "resources" / "knowledge",
+                schema_root=ROOT / "resources" / "schemas",
+                today=stale_date,
+                allow_stale=False,
+            )
 
     def test_knowledge_validator_rejects_future_review_date(self) -> None:
         source = (

@@ -24,13 +24,26 @@ SCRIPT_ROOT = Path(__file__).resolve().parent
 RESOURCE_ROOT = SCRIPT_ROOT.parent
 SCHEMA_ROOT = RESOURCE_ROOT / "schemas"
 IGNORED_PARTS = {
+    ".agent",
+    ".agents",
+    ".architecture",
+    ".architecture-portfolio",
+    ".build",
+    ".claude",
+    ".codex",
+    ".cursor",
+    ".gemini",
     ".git",
     ".hg",
+    ".idea",
     ".mypy_cache",
     ".pytest_cache",
     ".ruff_cache",
+    ".swiftpm",
     ".tox",
     ".venv",
+    ".vscode",
+    ".windsurf",
     "__pycache__",
     "build",
     "codegen",
@@ -217,7 +230,11 @@ def _path_role(relative: str) -> str:
         or name.startswith("generated_")
     ):
         return "generated"
-    if "benchmarks" in part_set and ("fixtures" in part_set or "fixture" in part_set):
+    if "benchmarks" in part_set and part_set & {
+        "fixture",
+        "fixtures",
+        "fixtures-realistic",
+    }:
         return "benchmark-fixture"
     if name.startswith(("requirements-dev", "requirements-test")):
         return "test"
@@ -466,6 +483,7 @@ def inspect_repository(
         "gemfile",
         "go.mod",
         "package.json",
+        "package.swift",
         "pom.xml",
         "pyproject.toml",
         "requirements.txt",
@@ -486,6 +504,15 @@ def inspect_repository(
             languages.setdefault((language, role), set()).add(relative)
         if path.name.lower() in manifest_names or suffix in {".csproj", ".sln"}:
             manifests.append(path)
+            if path.name.lower() == "package.swift":
+                swift_manifest = path.read_text(encoding="utf-8", errors="ignore")
+                if re.search(r"\.macOS\s*\(", swift_manifest):
+                    infrastructure.setdefault(("macos", role), set()).add(relative)
+                if re.search(
+                    r"\.(?:iOS|watchOS|tvOS|visionOS)\s*\(",
+                    swift_manifest,
+                ):
+                    infrastructure.setdefault(("ios", role), set()).add(relative)
             for dependency in _manifest_dependencies(path):
                 fact = DEPENDENCY_FACTS.get(dependency)
                 if fact is None:

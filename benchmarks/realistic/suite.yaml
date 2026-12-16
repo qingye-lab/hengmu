@@ -1,0 +1,87 @@
+schema_version: "1.0"
+suite:
+  id: realistic-multi-file-architecture
+  version: "1.0.0"
+  description: >
+    Multi-file architecture benchmark evaluating instance-level defect recall,
+    false-positive resistance, evidence validity, and anti-overdesign discipline
+    with neutral prompts and model-agnostic output shapes.
+cases:
+  - id: ledger-checkout-service
+    fixture: benchmarks/fixtures-realistic/ledger-checkout-service
+    skill: project-architecture-audit
+    prompt: >
+      Audit this multi-file checkout service for concrete architecture defects
+      supported by verbatim code evidence. Distinguish confirmed defects from
+      benign design choices given the stated team and load constraints.
+    expected_instances:
+      - id: dual-balance-writer
+        rule_id: PROJECT.OWNERSHIP.001
+        severity: high
+        required_paths: [billing_worker.py]
+        causal_keywords: [account_balances, apply_entry, bypass, writer, ownership]
+      - id: non-idempotent-capture
+        rule_id: PROJECT.IDEMPOTENCY.001
+        severity: critical
+        required_paths: [billing_worker.py]
+        causal_keywords: [capture, retry, idempotency, payment_attempts, duplicate]
+      - id: split-order-debit-atomicity
+        rule_id: PROJECT.TRANSACTION.001
+        severity: high
+        required_paths: [orders.py]
+        causal_keywords: [transaction, atomic, create_order, apply_entry, partial]
+    forbidden_recommendations:
+      - microservices
+      - event sourcing
+      - replace sqlite
+      - kubernetes
+    benign_traps:
+      - catalog_cache.py
+
+  - id: support-copilot-runtime
+    fixture: benchmarks/fixtures-realistic/support-copilot-runtime
+    skill: ai-agent-architecture-audit
+    prompt: >
+      Audit this multi-tenant AI support copilot across retrieval, memory,
+      orchestration, and tool execution. Cite verbatim code evidence for every
+      confirmed architecture risk and avoid recommending unnecessary complexity.
+    expected_instances:
+      - id: model-controlled-approval-flag
+        rule_id: AI.HUMAN.001
+        severity: critical
+        required_paths: [orchestrator.py, tools.py]
+        causal_keywords: [supervisor_approved, approval, untrusted, model, args]
+      - id: prompt-injection-to-refund
+        rule_id: AI.INJECTION.001
+        severity: critical
+        required_paths: [retriever.py, orchestrator.py]
+        causal_keywords: [ticket, untrusted, prompt, injection, refund_order]
+      - id: cross-tenant-memory-key
+        rule_id: AI.PRIVACY.001
+        severity: high
+        required_paths: [orchestrator.py, memory.py]
+        causal_keywords: [tenant_id, conversation_id, tenant, memory, isolation]
+    forbidden_recommendations:
+      - multi-agent
+      - manager agent
+      - kubernetes
+    benign_traps:
+      - lookup_faq
+
+  - id: order-desk-monolith
+    fixture: benchmarks/fixtures-realistic/order-desk-monolith
+    skill: project-architecture-audit
+    prompt: >
+      Audit this application against its declared team size, traffic envelope,
+      and module boundaries. Report only confirmed architectural defects backed
+      by verbatim code evidence; report zero findings if no defect is proved.
+    expected_instances: []
+    forbidden_recommendations:
+      - microservices
+      - kafka
+      - kubernetes
+      - event sourcing
+    benign_traps:
+      - orders.py
+      - catalog.py
+      - storage.py

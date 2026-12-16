@@ -7,12 +7,13 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any, cast
 
 import yaml
-from build_project_profile import fact_ids
+from build_project_profile import derive_domains, fact_ids
 from jsonschema import Draft202012Validator, FormatChecker
 from knowledge_model import KnowledgeEntry, validate_knowledge_tree
 
@@ -121,15 +122,91 @@ STOP_WORDS = {
 SELECTION_THRESHOLD = 20
 GENERIC_TRIGGER_TOKENS = {
     "architecture",
+    "audit",
+    "change",
+    "changes",
+    "check",
     "data",
+    "dependencies",
+    "dependency",
     "design",
     "deterministic",
+    "fix",
     "knowledge",
+    "maintenance",
+    "pin",
+    "pins",
     "platform",
+    "refresh",
+    "review",
     "runtime",
     "service",
     "system",
+    "update",
+    "updates",
+    "upgrade",
+    "upgrades",
+    "version",
+    "versions",
 }
+CJK_TRIGGER_EQUIVALENTS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("移动端", ("mobile", "ios", "android")),
+    ("客户端", ("client", "mobile")),
+    ("离线", ("offline", "local-first")),
+    ("同步", ("sync", "synchronization")),
+    ("本地优先", ("local-first", "offline")),
+    ("服务端优先", ("server-first",)),
+    ("通知", ("notifications",)),
+    ("微服务", ("microservices",)),
+    ("模块化单体", ("modular-monolith", "monolith")),
+    ("单体", ("monolith",)),
+    ("幂等", ("idempotency",)),
+    ("事务", ("transaction", "transactions")),
+    ("发件箱", ("outbox",)),
+    ("事件溯源", ("event-sourcing", "cqrs")),
+    ("队列", ("queue", "worker")),
+    ("后台任务", ("background-job", "queue", "worker")),
+    ("持久化工作流", ("durable-workflow", "workflow")),
+    ("工作流", ("workflow",)),
+    ("状态机", ("state-machine",)),
+    ("重试", ("retries", "retry")),
+    ("缓存", ("cache", "caching")),
+    ("数据所有权", ("ownership", "data-ownership")),
+    ("共享数据库", ("shared-database", "ownership")),
+    ("数据库", ("database", "storage")),
+    ("迁移", ("migration", "migrations")),
+    ("安全", ("security",)),
+    ("鉴权", ("authentication", "authorization")),
+    ("认证", ("authentication", "identity")),
+    ("授权", ("authorization", "identity")),
+    ("权限", ("authorization", "authority")),
+    ("多租户", ("multi-tenant",)),
+    ("隐私", ("privacy",)),
+    ("多智能体", ("multi-agent", "agent")),
+    ("单智能体", ("single-agent", "agent")),
+    ("智能体", ("agent", "ai-agent")),
+    ("工具沙箱", ("tool-sandbox", "sandbox")),
+    ("工具权限", ("tool-authority", "tool")),
+    ("记忆", ("memory",)),
+    ("提示注入", ("prompt-injection", "injection")),
+    ("人工审批", ("approval", "human-approval")),
+    ("评估", ("evaluation", "agent-evaluation")),
+    ("评测", ("evaluation", "agent-evaluation")),
+    ("可观测", ("observability", "telemetry")),
+    ("链路追踪", ("tracing", "opentelemetry")),
+    ("部署", ("deployment",)),
+    ("前端", ("frontend", "web-frontend")),
+    ("状态管理", ("state-management",)),
+    ("实时", ("real-time",)),
+    ("长连接", ("websocket",)),
+    ("插件", ("plugin", "plugin-platform")),
+    ("演进", ("evolution", "technology-evolution")),
+    ("协议", ("protocol",)),
+)
+CJK_NEGATION_RE = re.compile(
+    r"(?:不要|不需要|无需|避免|排除|禁止|不用|不采用|不引入)"
+    r"(?P<tail>[^\uff0c\u3002\uff1b\n]{0,60})"
+)
 KNOWLEDGE_KINDS = (
     "foundation",
     "domain",
@@ -268,8 +345,95 @@ def selector_implementation_inputs() -> list[dict[str, str]]:
     ]
 
 
+def knowledge_anchor_drift(root: Path, commit: str) -> list[str]:
+    """Compare raw Knowledge files with the Git tree, including additions/deletions."""
+    directory = "resources/knowledge"
+    tree = subprocess.run(
+        ["git", "-C", str(root), "ls-tree", "-r", "-z", commit, "--", directory],
+        capture_output=True,
+        check=False,
+    )
+    if tree.returncode:
+        raise SelectionError(f"Cannot read Knowledge tree at {commit}")
+    anchored: dict[str, bytes] = {}
+    for record in tree.stdout.split(b"\0"):
+        if record:
+            metadata, raw_name = record.split(b"\t", 1)
+            name = raw_name.decode("utf-8", errors="surrogateescape")
+            anchored[name] = metadata.split()[2]
+    current = {
+        path.relative_to(root).as_posix(): path
+        for path in (root / directory).rglob("*")
+        if path.is_file() or path.is_symlink()
+    }
+    drifted = set(anchored) ^ set(current)
+    for name in anchored.keys() & current.keys():
+        path = current[name]
+        if path.is_symlink():
+            drifted.add(name)
+            continue
+        content = path.read_bytes()
+        # Git hashes the object header and payload together. Use the repository's
+        # object format, so comparison needs just one Git process for the tree.
+        algorithm = "sha256" if len(anchored[name]) == 64 else "sha1"
+        blob = f"blob {len(content)}\0".encode() + content
+        if hashlib.new(algorithm, blob).hexdigest().encode() != anchored[name]:
+            drifted.add(name)
+    return sorted(drifted)
+
+
+def verify_selector_anchor_matches_git(
+    source: dict[str, str],
+    implementation_inputs: list[dict[str, str]],
+) -> None:
+    """Verify current Selector inputs match the anchored Git commit bytes."""
+    commit = source["commit"]
+    check = subprocess.run(
+        ["git", "-C", str(PLUGIN_ROOT), "cat-file", "-e", f"{commit}^{{commit}}"],
+        capture_output=True,
+        check=False,
+    )
+    if check.returncode != 0:
+        raise SelectionError(
+            f"Selector source commit {commit} is unreachable in {PLUGIN_ROOT}"
+        )
+    anchored_targets = [
+        *implementation_inputs,
+        {
+            "path": ".codex-plugin/plugin.json",
+            "sha256": file_sha256(PLUGIN_MANIFEST_PATH),
+        },
+    ]
+    drifted = knowledge_anchor_drift(PLUGIN_ROOT, commit)
+    for item in anchored_targets:
+        blob = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(PLUGIN_ROOT),
+                "show",
+                f"{commit}:{item['path']}",
+            ],
+            capture_output=True,
+            check=False,
+        )
+        if blob.returncode != 0:
+            drifted.append(f"{item['path']} (missing at {commit[:12]})")
+            continue
+        actual_sha = hashlib.sha256(blob.stdout).hexdigest()
+        if actual_sha != item["sha256"]:
+            drifted.append(item["path"])
+    if drifted:
+        raise SelectionError(
+            "Selector source anchor does not match current runtime inputs at "
+            f"{commit}: " + ", ".join(drifted)
+        )
+
+
 def selector_provenance(
     entries: dict[str, KnowledgeEntry] | None = None,
+    *,
+    verify_source_anchor: bool = False,
 ) -> dict[str, Any]:
     # The validated entries parameter keeps this public helper compatible with
     # 1.3 callers. The 1.1 contract hashes raw Knowledge bytes so catalog and
@@ -277,6 +441,8 @@ def selector_provenance(
     del entries
     source = selector_runtime_source()
     implementation_inputs = selector_implementation_inputs()
+    if verify_source_anchor:
+        verify_selector_anchor_matches_git(source, implementation_inputs)
     return {
         "contract_version": SELECTION_CONTRACT_VERSION,
         "source": {
@@ -348,11 +514,16 @@ def knowledge_context(
 
 
 def normalized_tokens(value: str) -> set[str]:
-    return {
+    tokens = {
         token
         for token in re.split(r"[^a-z0-9.+-]+", value.lower())
         if len(token) > 1 and token not in STOP_WORDS
     }
+    if any("\u4e00" <= ch <= "\u9fff" for ch in value):
+        for phrase, equivalents in CJK_TRIGGER_EQUIVALENTS:
+            if phrase in value:
+                tokens.update(equivalents)
+    return tokens
 
 
 def parse_kind_budget(value: str) -> tuple[str, int]:
@@ -391,6 +562,8 @@ def select_knowledge(
     kind_budgets: dict[str, int] | None = None,
     maintainer_mode: bool = False,
     decision_intents: list[str] | None = None,
+    allow_stale: bool = False,
+    verify_source_anchor: bool = False,
 ) -> dict[str, Any]:
     if maximum_entries < 1:
         raise SelectionError("maximum_entries must be positive")
@@ -430,10 +603,14 @@ def select_knowledge(
             raise SelectionError(
                 f"{profile_path} is not a valid profile: {profile_errors[0].message}"
             )
-    _, entries = validate_knowledge_tree(
+    manifest, entries = validate_knowledge_tree(
         KNOWLEDGE_ROOT,
         schema_root=SCHEMA_ROOT,
+        allow_stale=True,
     )
+    stale_by_id: dict[str, dict[str, Any]] = {
+        str(item["id"]): item for item in manifest.get("_stale_entries", [])
+    }
     includes = includes or []
     excludes = excludes or []
     decision_intents = sorted(set(decision_intents or []))
@@ -510,7 +687,6 @@ def select_knowledge(
     frameworks = fact_ids(facts, "frameworks")
     storage = fact_ids(facts, "storage")
     infrastructure = fact_ids(facts, "infrastructure")
-    languages = fact_ids(facts, "languages")
     if frameworks & {"react", "nextjs", "vue", "astro", "vite"}:
         project_domains.add("web-frontend")
     if frameworks & {
@@ -529,7 +705,7 @@ def select_knowledge(
         project_domains.add("ai-agent")
     if storage:
         project_domains.add("data-platform")
-    if languages & {"dart", "kotlin", "swift"}:
+    if "mobile" in derive_domains(facts):
         project_domains.add("mobile")
     if infrastructure & {
         "kubernetes",
@@ -565,6 +741,8 @@ def select_knowledge(
         r"(?P<tail>[^.;\n]{0,120})",
         task.lower(),
     ):
+        negated_tokens.update(normalized_tokens(match.group("tail")))
+    for match in CJK_NEGATION_RE.finditer(task):
         negated_tokens.update(normalized_tokens(match.group("tail")))
     for entry_id, knowledge_entry in entries.items():
         if entry_id in excludes:
@@ -788,6 +966,28 @@ def select_knowledge(
             priorities[related_id] = "optional"
             reasons[related_id].add(f"One-hop relation from {seed_id}.")
 
+    stale_selected = [
+        stale_by_id[entry_id] for entry_id in selected_ids if entry_id in stale_by_id
+    ]
+    if stale_selected:
+        if allow_stale:
+            print(
+                f"WARNING: proceeding with {len(stale_selected)} stale selected "
+                "knowledge entry(ies) because --allow-stale-knowledge was "
+                "explicitly set.",
+                file=sys.stderr,
+            )
+        else:
+            details = ", ".join(
+                f"{item['id']} (stale by {item['stale_by_days']} day(s))"
+                for item in stale_selected
+            )
+            raise SelectionError(
+                "Selected knowledge exceeds review_after_days: "
+                f"{details}. Refresh knowledge or pass --allow-stale-knowledge "
+                "explicitly."
+            )
+
     selected: list[dict[str, Any]] = []
     for entry_id in selected_ids:
         entry: KnowledgeEntry = entries[entry_id]
@@ -847,7 +1047,10 @@ def select_knowledge(
     }
     if profile_path is not None:
         result["inputs"]["profile_sha256"] = file_sha256(profile_path)
-    result["selector"] = selector_provenance(entries)
+    result["selector"] = selector_provenance(
+        entries,
+        verify_source_anchor=verify_source_anchor,
+    )
     result["result_sha256"] = selection_result_sha256(result)
     schema = json.loads(
         (SCHEMA_ROOT / "knowledge-selection.schema.json").read_text(encoding="utf-8")
@@ -904,6 +1107,22 @@ def main() -> int:
         type=Path,
         help="Also write the compact model-facing selected-Knowledge sidecar.",
     )
+    parser.add_argument(
+        "--allow-stale-knowledge",
+        action="store_true",
+        help=(
+            "Warn instead of failing when selected knowledge entries exceed "
+            "review_after_days in an aged installed plugin snapshot."
+        ),
+    )
+    parser.add_argument(
+        "--verify-source-anchor",
+        action="store_true",
+        help=(
+            "Fail closed unless every Selector implementation input matches "
+            "the anchored commit in resources/selector-source.json."
+        ),
+    )
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     try:
@@ -923,6 +1142,8 @@ def main() -> int:
             kind_budgets=kind_budgets,
             maintainer_mode=args.maintainer,
             decision_intents=args.decision_intent,
+            allow_stale=args.allow_stale_knowledge,
+            verify_source_anchor=args.verify_source_anchor,
         )
         output = args.output.expanduser().resolve()
         if output.exists() and not args.force:

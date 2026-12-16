@@ -16,7 +16,7 @@
     <img alt="CI" src="https://github.com/qingye-lab/hengmu/actions/workflows/ci.yml/badge.svg?branch=main">
   </a>
   <a href="https://github.com/qingye-lab/hengmu/releases">
-    <img alt="版本 1.2.1" src="https://img.shields.io/badge/version-1.2.1-173FBE">
+    <img alt="版本 1.3.0" src="https://img.shields.io/badge/version-1.3.0-173FBE">
   </a>
   <img alt="Python 3.11–3.14" src="https://img.shields.io/badge/python-3.11%E2%80%933.14-161719">
   <a href="LICENSE">
@@ -217,7 +217,7 @@ python3 -m pip install --require-hashes -r requirements-runtime.lock
 python3 resources/scripts/architecture_tool.py --version
 ```
 
-最后一条命令应输出 `architecture_tool.py 1.2.1`。Windows PowerShell 使用
+最后一条命令应输出 `architecture_tool.py 1.3.0`。Windows PowerShell 使用
 `.venv\Scripts\Activate.ps1` 激活。安装不会授予权限或启用 Hook；在允许仓库写入
 或 Shell 执行前，请检查对应宿主的 Agent 权限。
 
@@ -383,6 +383,11 @@ python3 "$HENGMU_ROOT/resources/scripts/architecture_tool.py" \
 ```
 
 门禁退出码：`0` 表示通过，`1` 表示策略不通过，`2` 表示输入或配置无效。
+`doctor --project /path/to/your-project` 可以只读检查证据提供器是否就绪、审查是否过期、选择器来源是否漂移，但不能替代门禁。
+
+`init-design-brief` 在已有的 `.architecture/` 目录中创建草稿；未初始化时写到项目根目录。提交审批前请替换示例内容。
+`seal-review --output` 为新文件补齐哈希和计数，不会代替独立核验。
+`summarize-selection` 和 `render-report` 分别提供知识选择和审查结果的精简视图。
 
 ## 工作原理
 

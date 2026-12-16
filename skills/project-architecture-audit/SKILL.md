@@ -247,21 +247,30 @@ For every non-Advisory audit, write:
 
 Start machine-readable output from `../../resources/templates/review.yaml`; replace every example value and remove unused example entries.
 
-Validate each YAML review:
+Seal hashes, Git blob SHAs, fingerprints, and summary counts deterministically, then validate each YAML review:
 
 ```bash
+python3 ../../resources/scripts/architecture_tool.py seal-review \
+  --project <repo> --review <review.yaml> --in-place
+
 python3 ../../resources/scripts/architecture_tool.py validate-review \
   <review.yaml> --project <repo>
 
 python3 ../../resources/scripts/architecture_tool.py validate-coverage \
   --project <repo> --review <review.yaml> --allow-candidates
+
+python3 ../../resources/scripts/architecture_tool.py verify-evidence \
+  --repo <repo> --review <review.yaml>
 ```
 
-Resolve the script path from this Skill's directory when invoking it from another repository.
+Resolve the script path from this Skill's directory when invoking it from another repository. If a host sandbox blocks reading `../../resources/` next to a host-managed Skill copy, resolve the plugin's `resources/` directory from the workspace installation (for example, `.codex/plugins/hengmu/resources/`).
 Use Review schema 1.2 for new audits. Bind the exact repository-facts and
 knowledge-selection files and hashes; enumerate every critical flow and Rule
 Pack rule. A candidate may say `not_assessed` with a reason, but must never
-silently omit coverage.
+silently omit coverage. When running against an aged installed plugin snapshot
+whose bundled knowledge exceeds `review_after_days`, prefer refreshing the
+plugin; if offline, pass `--allow-stale-knowledge` explicitly rather than
+downgrading to schema 1.1.
 
 ## Handoff requirements
 

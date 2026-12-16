@@ -87,8 +87,30 @@ def derive_domains(facts: dict[str, Any]) -> list[str]:
         "openai-agents-sdk",
     }:
         domains.add("ai-agent")
-    if languages & {"swift", "dart", "kotlin"}:
+    if languages & {"dart", "kotlin"}:
         domains.add("mobile")
+    elif "swift" in languages:
+        # A macOS package only explains Swift sources in its own package tree.
+        desktop_roots = {
+            Path(path).parent
+            for fact in facts["infrastructure"]
+            if fact["id"] == "macos" and _fact_contributes(facts, fact)
+            for path in fact["evidence"]
+        }
+        swift_sources = {
+            Path(path)
+            for fact in facts["languages"]
+            if fact["id"] == "swift" and _fact_contributes(facts, fact)
+            for path in fact["evidence"]
+        }
+        if (
+            "ios" in infrastructure
+            or not desktop_roots
+            or any(
+                not desktop_roots.intersection(path.parents) for path in swift_sources
+            )
+        ):
+            domains.add("mobile")
     if infrastructure & {
         "apache-kafka",
         "kubernetes",
@@ -99,7 +121,11 @@ def derive_domains(facts: dict[str, Any]) -> list[str]:
     return sorted(domains)
 
 
-def derive_types(domains: list[str]) -> list[str]:
+def derive_types(
+    domains: list[str],
+    *,
+    infrastructure: set[str] | None = None,
+) -> list[str]:
     types: set[str] = set()
     if "frontend" in domains:
         types.add("web-application")
@@ -109,6 +135,8 @@ def derive_types(domains: list[str]) -> list[str]:
         types.add("ai-agent-platform")
     if "mobile" in domains:
         types.add("mobile-application")
+    if infrastructure and "macos" in infrastructure:
+        types.add("desktop-application")
     if not types:
         types.add("software-project")
     return sorted(types)
@@ -186,7 +214,7 @@ def default_project(facts: dict[str, Any], facts_path: Path) -> dict[str, Any]:
         project_id = "architecture-project"
     project_id = project_id[:63].rstrip("-")
     domains = derive_domains(facts)
-    types = derive_types(domains)
+    types = derive_types(domains, infrastructure=fact_ids(facts, "infrastructure"))
     required_reviews, requirements, packs = derive_review_contract(domains)
     evidence_paths = sorted(
         {

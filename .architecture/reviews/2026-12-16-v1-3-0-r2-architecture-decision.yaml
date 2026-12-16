@@ -1,0 +1,326 @@
+schema_version: '1.2'
+decision:
+  id: ADR-HENGMU-V1-3-0-2026-12-001
+  source_review: hengmu-20261216-v1-3-0-r2-project-verified
+  source_review_sha256: 75dddac79b22fe2c1ca4df0eb2fa5aa8291057404422a3d6522be14dcfdf364d
+  decided_at: '2026-12-16T15:59:47+00:00'
+  decision_makers:
+  - architecture-owner
+  status: accepted
+  knowledge_selection_path: .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-decision-knowledge-selection.yaml
+  knowledge_selection_sha256: 889fcb7f6678928a0ac856f48960d887e8c3a60bd1dd31f4b7fbe524ad540e59
+problem:
+  quality_attributes:
+  - maintainability
+  - deterministic-enforcement
+  - compatibility
+  constraints:
+  - Keep the nine Skill names, existing CLI paths, exit codes 0/1/2 and readable historical schemas in both distributions.
+  - Retain offline enforcement, separate audit and verification roles, and all thresholds, baselines and waiver rules.
+  - A runtime-only edit must match the same critical, security and public-contract path classes as the public entry.
+  finding_ids: []
+  assumptions:
+  - Consumers install a complete version, not a standalone copy of the entry script.
+  - A summary-only leaf suite depends on accurate counts from the project-owned producer.
+  known_facts:
+  - The independent V2 review at bbe6e7beee941626c81db484841ba7651fa58bbf covers 31 rules (29 assessed, two not applicable)
+    and six critical flows with zero findings.
+  - The selector points to 441de48b28b3a85ff0209701cca5099015d1cbe1. The only later change before review was the selector
+    pointer.
+  - The clean test provider recorded 260 passing tests and 153 passing subtests. Separate branch-enabled runtime coverage
+    measured 73.10% against the 68% floor.
+  - The verifier reproduced the skipped-only JUnit false pass on the previous snapshot and challenged the corrected run
+    and replay paths.
+  - Both local builds yielded the same six files. The isolated Codex CLI 0.178.0 installation matched all 351 Codex archive
+    files.
+  unknowns:
+  - The eight hosted quality lanes, attestations and remote draft digests were not observed at decision time.
+  - The installation smoke does not establish model routing quality or activation in other clients.
+knowledge_snapshot:
+- id: domain.plugin-platform
+  version: 1.0.0
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+- id: domain.test-automation-platform
+  version: 1.0.0
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+- id: foundation.evolutionary-architecture
+  version: 1.0.0
+  sha256: b9b125fa34bdeb346145f926210f7052d60d8f3b5f4e225cf1aa0fdb6a7888e5
+- id: foundation.proportional-design
+  version: 1.0.0
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+- id: foundation.quality-attributes
+  version: 1.0.0
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+- id: foundation.technology-selection
+  version: 1.0.0
+  sha256: ce43c17d29cc79ad65c0f1a551a938f3fec642d1e75070b98d4aa3336ddf882d
+- id: foundation.tradeoff-analysis
+  version: 1.0.0
+  sha256: 058c9756ba4d9306f42e0fb49365aff3564f3545e103c05812040ce2c9f8b9d5
+- id: decision.local-first-vs-server-first
+  version: 2.0.0
+  sha256: e240200929e13e48276dc33d036e5f2547c00911b712a9a45fe2f2a0012540c8
+- id: decision.optimistic-vs-pessimistic-update
+  version: 2.0.0
+  sha256: 935e92047bb3a9ce3b4ba8484b5cecc28c5c981a1c61453aff31bb892854ff64
+- id: decision.state-management
+  version: 2.0.0
+  sha256: 486710b4fc5f052821b04c3706c133dac7cd25f6965b8fcf23d9faf2764baa66
+options:
+- id: keep-current
+  title: Ship the reviewed local runtime and compatibility entry together
+  complexity_tier: keep-current
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Keeps project evidence local and applies the same result checks on collection and replay.
+  - Protects edits below the entry point without adding a deployment unit.
+  liabilities:
+  - Both package inventories and path classifications must follow future module moves.
+  assumptions:
+  - The facade and internal modules remain one release unit.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: improves
+    rationale: Review, gate and provider code can change in separate files with an explicit compatibility boundary.
+  - attribute: deterministic-enforcement
+    effect: improves
+    rationale: An aggregate total cannot convert a fully skipped child suite into passing test evidence.
+  - attribute: compatibility
+    effect: neutral
+    rationale: The public entry, names, exit codes and schemas remain available across both archives.
+  business_fit: Delivers the audit helpers without requiring a service account or network.
+  team_fit: Maintainers can test both distributions from one checkout.
+  evolution_fit: A later extraction can use the same negative fixtures and package smoke tests.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: low
+  reversibility: easy
+  cost: low
+  technical_maturity: stable
+  lock_in: low
+  tradeoff_scores:
+    business_fit: 2
+    quality_fit: 2
+    team_fit: 2
+    implementation: 1
+    operations: 2
+    migration: 1
+    reversibility: 2
+    cost: 2
+    maturity: 1
+    lock_in: 2
+    evolution: 2
+  rejected_reasons: []
+- id: extract-report-parsers
+  title: Move structured report checks into another private parser module before tagging
+  complexity_tier: low
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Separates report parsing from subprocess and evidence storage concerns.
+  liabilities:
+  - Adds another import boundary and invalidates the reviewed source snapshot.
+  assumptions:
+  - Additional report formats would change independently of the provider contract.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: improves
+    rationale: Format-specific rules could be tested behind a smaller module interface.
+  - attribute: deterministic-enforcement
+    effect: neutral
+    rationale: Moving the same predicates supplies no stronger proof of execution.
+  - attribute: compatibility
+    effect: neutral
+    rationale: The new module could remain private if both packages included it.
+  business_fit: An internal reorganization alone gives existing users no additional workflow.
+  team_fit: The same maintainers would own both modules and their shared error semantics.
+  evolution_fit: Reconsider if a new format needs a second consumer independent of providers.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: medium
+  reversibility: easy
+  cost: low
+  technical_maturity: stable
+  lock_in: low
+  tradeoff_scores:
+    business_fit: 0
+    quality_fit: 1
+    team_fit: 1
+    implementation: 0
+    operations: 2
+    migration: -1
+    reversibility: 1
+    cost: 1
+    maturity: 1
+    lock_in: 2
+    evolution: 1
+  rejected_reasons:
+  - The same semantic check already serves collection and replay. No independent consumer justifies a new boundary for this
+    release.
+- id: hosted-verifier
+  title: Require a central service to validate test reports and issue gate results
+  complexity_tier: high
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Could distribute one parser update to multiple connected clients.
+  liabilities:
+  - Adds evidence transfer, service availability, authentication and data retention obligations.
+  assumptions:
+  - Every local audit could reach a trusted service.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: degrades
+    rationale: Maintainers would own service deployments and a client protocol as well as both packages.
+  - attribute: deterministic-enforcement
+    effect: degrades
+    rationale: A remote outage or unpinned server change could alter a result for identical local inputs.
+  - attribute: compatibility
+    effect: degrades
+    rationale: Offline CLI invocations could no longer finish without an external dependency.
+  business_fit: Conflicts with offline use and the prohibition on a required hosted runtime.
+  team_fit: The project profile declares no on-call rotation for a required service.
+  evolution_fit: A separate security and ownership decision would be needed before any evidence transfer.
+  implementation_complexity: high
+  operational_complexity: high
+  migration_risk: high
+  reversibility: difficult
+  cost: high
+  technical_maturity: unknown
+  lock_in: high
+  tradeoff_scores:
+    business_fit: -2
+    quality_fit: -2
+    team_fit: -2
+    implementation: -2
+    operations: -2
+    migration: -2
+    reversibility: -1
+    cost: -2
+    maturity: 0
+    lock_in: -1
+    evolution: -1
+  rejected_reasons:
+  - Eliminated by the offline requirement, independently of the comparison scores.
+selected_option: keep-current
+rationale: Retain the reviewed 1.3.0 behavior and ship the facade and its modules as a unit. The broader path matches preserve
+  enforcement after the split. The corrected provider rejects aggregate-only proof on both execution and replay. No unresolved
+  finding calls for remediation or a new runtime boundary.
+revisit_triggers:
+- On each runtime move, maintainers reopen this decision if a nested path misses any of the three required classes or either
+  archive omits a module.
+- On any report that passes without execution or changes result under strict replay, stop release preparation and retain
+  the input as a regression case.
+- Before publication, stop on any failed hosted lane, missing attestation or mismatch between the six expected assets and
+  draft digests.
+acceptance_evidence:
+- The architecture-owner explicitly accepted retaining the compatible entry and new workflows and extending all three path
+  classes to resources/scripts/hengmu_runtime/**, conditional on independent verification and passing tests.
+- Those conditions are met by the bound V2 review and test-results-20261216t153450986230z-bbe6e7beee94. This is version
+  acceptance, not human finding verification, a signature, a waiver, risk acceptance or public release approval.
+- 'Local install and package observations: docs/compatibility-evidence/2026-12-16-hengmu-1.3.0.md.'
+hard_eliminations:
+- option_id: hosted-verifier
+  rule: A hosted runtime cannot be required for repository checks.
+  evidence:
+  - .architecture/profile.yaml declares full offline operation and prohibits a required hosted runtime.
+  - .architecture/constraints.md excludes implicit network and credential requirements from governance runtime behavior.
+migration:
+  affected_paths:
+  - .architecture/evidence-providers.yaml
+  - .architecture/evidence/test-results-20261216t153450986230z-bbe6e7beee94.result
+  - .architecture/evidence/test-results-20261216t153450986230z-bbe6e7beee94.stderr
+  - .architecture/evidence/test-results-20261216t153450986230z-bbe6e7beee94.stdout
+  - .architecture/evidence/test-results-20261216t153450986230z-bbe6e7beee94.yaml
+  - .architecture/gate-policy.yaml
+  - .architecture/reviews/2026-12-16-v1-3-0-r2-architecture-decision.md
+  - .architecture/reviews/2026-12-16-v1-3-0-r2-architecture-decision.yaml
+  - .architecture/reviews/2026-12-16-v1-3-0-r2-project-candidates.yaml
+  - .architecture/reviews/2026-12-16-v1-3-0-r2-project-report.md
+  - .architecture/reviews/2026-12-16-v1-3-0-r2-project-verified.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-decision-knowledge-context.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-decision-knowledge-selection.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-knowledge-context.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-knowledge-selection.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-profile.yaml
+  - .architecture/reviews/inputs/2026-12-16-v1-3-0-r2-repository-facts.yaml
+  - .codex-plugin/plugin.json
+  - .gitignore
+  - AGENTS.md
+  - CHANGELOG.md
+  - README.md
+  - README.zh-CN.md
+  - benchmarks/fixtures-realistic/ledger-checkout-service/README.md
+  - benchmarks/fixtures-realistic/ledger-checkout-service/billing_worker.py
+  - benchmarks/fixtures-realistic/ledger-checkout-service/catalog_cache.py
+  - benchmarks/fixtures-realistic/ledger-checkout-service/db.py
+  - benchmarks/fixtures-realistic/ledger-checkout-service/orders.py
+  - benchmarks/fixtures-realistic/order-desk-monolith/README.md
+  - benchmarks/fixtures-realistic/order-desk-monolith/catalog.py
+  - benchmarks/fixtures-realistic/order-desk-monolith/orders.py
+  - benchmarks/fixtures-realistic/order-desk-monolith/storage.py
+  - benchmarks/fixtures-realistic/support-copilot-runtime/README.md
+  - benchmarks/fixtures-realistic/support-copilot-runtime/memory.py
+  - benchmarks/fixtures-realistic/support-copilot-runtime/orchestrator.py
+  - benchmarks/fixtures-realistic/support-copilot-runtime/retriever.py
+  - benchmarks/fixtures-realistic/support-copilot-runtime/tools.py
+  - benchmarks/realistic/suite.yaml
+  - docs/compatibility-evidence/2026-12-16-hengmu-1.3.0.md
+  - plugin.json
+  - pyproject.toml
+  - resources/scripts/architecture_tool.py
+  - resources/scripts/build_project_profile.py
+  - resources/scripts/hengmu_runtime/__init__.py
+  - resources/scripts/hengmu_runtime/benchmark.py
+  - resources/scripts/hengmu_runtime/cli.py
+  - resources/scripts/hengmu_runtime/control_plane.py
+  - resources/scripts/hengmu_runtime/decisions.py
+  - resources/scripts/hengmu_runtime/foundation.py
+  - resources/scripts/hengmu_runtime/gate.py
+  - resources/scripts/hengmu_runtime/providers.py
+  - resources/scripts/hengmu_runtime/reviews.py
+  - resources/scripts/hengmu_runtime/selector_provenance.py
+  - resources/scripts/hengmu_runtime/workflows.py
+  - resources/scripts/inspect_repository.py
+  - resources/scripts/knowledge_model.py
+  - resources/scripts/select_knowledge.py
+  - resources/scripts/validate_coverage.py
+  - resources/selector-source.json
+  - resources/templates/critical-flows.md
+  - resources/templates/knowledge-selection.yaml
+  - resources/templates/review.yaml
+  - scripts/migrate_legacy_knowledge.py
+  - scripts/run_behavior_benchmark.py
+  - scripts/run_test_evidence.py
+  - scripts/score_realistic_benchmark.py
+  - scripts/validate_repository.py
+  - skills/ai-agent-architecture-audit/SKILL.md
+  - skills/architecture-finding-verifier/SKILL.md
+  - skills/architecture-solution-advisor/SKILL.md
+  - skills/mobile-architecture-audit/SKILL.md
+  - skills/project-architecture-audit/SKILL.md
+  - tests/test_architecture_tool.py
+  - tests/test_constrained_target_architecture.py
+  - tests/test_evidence_provider_catalog.py
+  - tests/test_p0_trust_kernel.py
+  - tests/test_p1_workflows.py
+  - tests/test_package_plugin.py
+  - tests/test_realistic_benchmark.py
+  - tests/test_repository_contract.py
+  - tests/test_target_architecture.py
+  slices:
+  - Install a complete 1.3.0 distribution with the facade and sibling hengmu_runtime directory. Do not rewrite existing
+    reviews or schema versions.
+  - Retain source and review ancestry. Any later integration must use a merge commit, not squash or rebase.
+  rollback: Restore the complete previous package for consumers. Preserve recorded evidence and tags; issue a separately
+    reviewed patch for corrections rather than replacing release assets.
+  validation:
+  - Require the repository contracts, all 45 routing cases, module path regressions, clean provider evidence, history anchors,
+    doctor and change and release gates.
+  - Require all eight tag quality lanes, both extracted runtimes, checksums, SPDX inventories, attestations and the exact
+    six-file draft before considering publication.

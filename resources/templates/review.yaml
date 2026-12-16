@@ -50,10 +50,16 @@ findings:
     status: open
     evidence:
       - type: source
+        repository: example-project
+        path: path/to/source.py
         location: path/to/source.py:1
+        commit: "0000000000000000000000000000000000000000"
+        line_start: 1
+        line_end: 1
+        blob_sha: "0000000000000000000000000000000000000000"
         symbol: example_symbol
         observation: Replace with a concrete observation from the current source.
-        source_commit: unknown
+        source_commit: "0000000000000000000000000000000000000000"
     impact:
       affected_components:
         - example-component

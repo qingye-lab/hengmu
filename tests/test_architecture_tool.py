@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -576,6 +577,55 @@ class ArchitectureToolTests(unittest.TestCase):
             repository_root=self.root,
         )
 
+        # Unselected stale entries must not invalidate a fresh Review.
+        with patch.object(
+            architecture_tool,
+            "validate_knowledge_tree",
+            wraps=architecture_tool.validate_knowledge_tree,
+        ) as loader:
+            architecture_tool.validate_review(
+                migrated_path,
+                rule_pack_ids=["project-core"],
+                strict_trust=True,
+                repository_root=self.root,
+            )
+            self.assertTrue(loader.call_args.kwargs["allow_stale"])
+        stale = {"id": migrated["selected_knowledge"][0]["id"], "stale_by_days": 1}
+        with (
+            patch.object(
+                architecture_tool,
+                "validate_knowledge_tree",
+                return_value=({"_stale_entries": [stale]}, {}),
+            ),
+            self.assertRaisesRegex(
+                architecture_tool.ArchitectureError, "review_after_days"
+            ),
+        ):
+            architecture_tool.validate_review(
+                migrated_path,
+                rule_pack_ids=["project-core"],
+                strict_trust=True,
+                repository_root=self.root,
+            )
+        args = architecture_tool.build_parser().parse_args(
+            [
+                "validate-coverage",
+                "--project",
+                str(self.root),
+                "--review",
+                str(migrated_path),
+                "--allow-candidates",
+                "--allow-stale-knowledge",
+            ]
+        )
+        with patch.object(
+            architecture_tool,
+            "validate_review",
+            return_value=dict(migrated, coverage_complete=True),
+        ) as validator:
+            self.assertEqual(architecture_tool.run(args), 0)
+            self.assertTrue(validator.call_args.kwargs["allow_stale_knowledge"])
+
         resolved_source = architecture_tool.load_yaml(review_path)
         resolved_source["review"]["id"] = "test-project-resolved-source"
         resolved_source["findings"][0]["status"] = "resolved"
@@ -675,6 +725,23 @@ class ArchitectureToolTests(unittest.TestCase):
                 repository_root=self.root,
             )
 
+        # Archived selections do not exempt new output from coverage checks.
+        unsupported_assessment["findings"] = []
+        for row in unsupported_assessment["coverage"]:
+            row["finding_ids"] = []
+        self.write_yaml(unsupported_path, unsupported_assessment)
+        historical_copy = config_root / "reviews" / "historical-copy.yaml"
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError, "assessed coverage .* has no evidence"
+        ):
+            architecture_tool.seal_review(
+                self.root,
+                unsupported_path,
+                output_path=historical_copy,
+                historical=True,
+            )
+        self.assertFalse(historical_copy.exists())
+
         stale_selection = copy.deepcopy(migrated)
         stale_selection["selected_knowledge"][0]["sha256"] = "0" * 64
         stale_path = config_root / "reviews" / "stale-selection.yaml"
@@ -729,6 +796,11 @@ class ArchitectureToolTests(unittest.TestCase):
         verified_path = config_root / "reviews" / "verified-12.yaml"
         self.write_yaml(verified_path, verified)
         architecture_tool.validate_review(verified_path)
+        # Reject a verified artifact before following its own source binding.
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError, "not a candidate review"
+        ):
+            architecture_tool.validate_review(verified_path, _expect_candidate=True)
 
         _, knowledge = architecture_tool.validate_knowledge_tree(
             ROOT / "resources" / "knowledge",
@@ -3023,6 +3095,300 @@ class ArchitectureToolTests(unittest.TestCase):
                 repository_root=self.root,
             )
 
+    def test_verified_review_rejects_different_candidate_subject_even_without_findings(
+        self,
+    ) -> None:
+        self.init_project()
+        path = self.write_review()
+        verified = architecture_tool.load_yaml(path)
+        binding = verified["review"]["source_candidate"]
+        candidate_path = self.root / binding["path"]
+        candidate = architecture_tool.load_yaml(candidate_path)
+        candidate["review"]["subject"]["id"] = "unrelated-project"
+        for document in (verified, candidate):
+            document["findings"] = []
+            document["summary"].update(raw_findings=0, confirmed=0)
+            for row in document["coverage"]:
+                row["finding_ids"] = []
+        self.write_yaml(candidate_path, candidate)
+        binding["sha256"] = architecture_tool.file_sha256(candidate_path)
+        self.write_yaml(path, verified)
+        with self.assertRaisesRegex(architecture_tool.ArchitectureError, "subject"):
+            architecture_tool.validate_review(
+                path,
+                rule_pack_ids=["project-core"],
+                strict_trust=True,
+                repository_root=self.root,
+            )
+
+    def test_verifier_may_recalibrate_severity_and_refine_evidence(self) -> None:
+        self.init_project()
+        review_path = self.write_review()
+        review = architecture_tool.load_yaml(review_path)
+        finding = review["findings"][0]
+        finding["severity"] = "medium"
+        finding["evidence"][0]["symbol"] = "update"
+        finding["evidence_fingerprint"] = architecture_tool.canonical_sha256(
+            finding["evidence"]
+        )
+        finding["fingerprint"] = architecture_tool.finding_fingerprint(
+            "test-project",
+            finding,
+        )
+        self.write_yaml(review_path, review)
+        validated = architecture_tool.validate_review(
+            review_path,
+            rule_pack_ids=["project-core"],
+            strict_trust=True,
+            repository_root=self.root,
+        )
+        self.assertEqual(validated["findings"][0]["severity"], "medium")
+        self.assertEqual(validated["findings"][0]["evidence"][0]["symbol"], "update")
+
+        # Changing kind still violates candidate semantic identity.
+        finding["kind"] = "strength"
+        finding["severity"] = "info"
+        finding["fingerprint"] = architecture_tool.finding_fingerprint(
+            "test-project",
+            finding,
+        )
+        self.write_yaml(review_path, review)
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError,
+            "semantics differ from source candidate",
+        ):
+            architecture_tool.validate_review(
+                review_path,
+                rule_pack_ids=["project-core"],
+                strict_trust=True,
+                repository_root=self.root,
+            )
+
+    def test_verify_review_evidence_checks_candidate_reviews_and_skips_rejected(
+        self,
+    ) -> None:
+        self.init_project()
+        (self.root / "store.py").write_text(
+            "def save(writer, record):\n    writer.update(record)\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "-C", str(self.root), "add", "store.py"], check=True)
+        subprocess.run(
+            ["git", "-C", str(self.root), "commit", "-qm", "Add store.py"],
+            check=True,
+        )
+        commit = architecture_tool.current_git_commit(self.root)
+        review_path = self.write_review()
+        candidate_path = (
+            self.root
+            / ".architecture"
+            / "reviews"
+            / "2026-07-28-project-candidates.yaml"
+        )
+        candidate = architecture_tool.load_yaml(candidate_path)
+        candidate["review"]["commit"] = commit
+        candidate["findings"][0]["evidence"][0].update(
+            {
+                "repository": "test-project",
+                "path": "store.py",
+                "location": "store.py:2",
+                "commit": commit,
+                "source_commit": commit,
+                "line_start": 2,
+                "line_end": 2,
+                "symbol": "update",
+            }
+        )
+        resolved = architecture_tool.verify_review_evidence(candidate, self.root)
+        self.assertEqual(len(resolved), 1)
+        self.assertEqual(resolved[0]["status"], "resolved")
+
+        candidate["findings"][0]["evidence"][0]["symbol"] = "nonexistent_symbol"
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError,
+            "symbol 'nonexistent_symbol' is absent",
+        ):
+            architecture_tool.verify_review_evidence(candidate, self.root)
+
+        verified = architecture_tool.load_yaml(review_path)
+        verified["findings"][0]["verification"]["status"] = "rejected"
+        verified["findings"][0]["status"] = "rejected"
+        verified["findings"][0]["evidence"][0]["symbol"] = "nonexistent_symbol"
+        self.assertEqual(
+            architecture_tool.verify_review_evidence(verified, self.root),
+            [],
+        )
+
+    def test_seal_review_hydrates_hashes_git_blobs_fingerprints_and_counts(
+        self,
+    ) -> None:
+        self.init_project()
+        (self.root / "store.py").write_text(
+            "def save(writer, record):\n    writer.update(record)\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "-C", str(self.root), "add", "store.py"], check=True)
+        subprocess.run(
+            ["git", "-C", str(self.root), "commit", "-qm", "Add store.py"],
+            check=True,
+        )
+        commit = architecture_tool.current_git_commit(self.root)
+        review_path = self.write_review()
+        candidate_path = (
+            self.root
+            / ".architecture"
+            / "reviews"
+            / "2026-07-28-project-candidates.yaml"
+        )
+        # Build a 1.1 candidate with placeholder hashes and counts, then seal.
+        verified_template = architecture_tool.load_yaml(review_path)
+        candidate = copy.deepcopy(verified_template)
+        candidate["review"]["id"] = "test-project-20260728-project-candidates"
+        candidate["review"]["verification_state"] = "candidates"
+        candidate["review"]["commit"] = commit
+        candidate["review"].pop("verification_run", None)
+        candidate["review"].pop("source_candidate", None)
+        candidate["review"]["profile_sha256"] = "0" * 64
+        candidate["review"]["rule_packs"][0]["sha256"] = "0" * 64
+        candidate_finding = candidate["findings"][0]
+        candidate_finding["verification"] = {
+            "status": "candidate",
+            "rationale": "Candidate awaiting verification.",
+        }
+        candidate_finding["evidence"][0].update(
+            {
+                "path": "store.py",
+                "location": "store.py:2",
+                "commit": commit,
+                "source_commit": commit,
+                "line_start": 2,
+                "line_end": 2,
+                "symbol": "update",
+                "excerpt": "writer.update(record)",
+                "blob_sha": "0" * 40,
+            }
+        )
+        candidate_finding["evidence"][0].pop("repository", None)
+        candidate_finding["fingerprint"] = "0" * 64
+        candidate["summary"]["raw_findings"] = 99
+        self.write_yaml(candidate_path, candidate)
+
+        sealed_candidate = architecture_tool.seal_review(
+            self.root,
+            candidate_path,
+            in_place=True,
+        )
+        self.assertEqual(sealed_candidate["summary"]["raw_findings"], 1)
+        self.assertEqual(
+            sealed_candidate["findings"][0]["evidence"][0]["repository"],
+            "test-project",
+        )
+        self.assertNotEqual(
+            sealed_candidate["findings"][0]["evidence"][0]["blob_sha"],
+            "0" * 40,
+        )
+        self.assertEqual(
+            sealed_candidate["findings"][0]["evidence"][0]["excerpt_sha256"],
+            architecture_tool.sha256_bytes(b"writer.update(record)"),
+        )
+
+        extra = self.root / "sealed-copy.yaml"
+        architecture_tool.seal_review(self.root, candidate_path, output_path=extra)
+        self.assertEqual(architecture_tool.load_yaml(extra), sealed_candidate)
+        with self.assertRaisesRegex(architecture_tool.ArchitectureError, "overwrite"):
+            architecture_tool.seal_review(
+                self.root, candidate_path, output_path=review_path
+            )
+        self.assertEqual(architecture_tool.load_yaml(review_path), verified_template)
+        with self.assertRaisesRegex(architecture_tool.ArchitectureError, "historical"):
+            architecture_tool.seal_review(
+                self.root, candidate_path, in_place=True, historical=True
+            )
+        wrong_packs = copy.deepcopy(sealed_candidate)
+        wrong_packs["review"]["rule_packs"].append({"id": "backend-api"})
+        self.write_yaml(extra, wrong_packs)
+        with self.assertRaisesRegex(architecture_tool.ArchitectureError, "Rule Packs"):
+            architecture_tool.seal_review(self.root, extra, in_place=True)
+        self.assertEqual(architecture_tool.load_yaml(extra), wrong_packs)
+
+        # Now recalibrate severity in verified review and seal it against candidate.
+        verified = copy.deepcopy(verified_template)
+        verified["review"]["commit"] = commit
+        verified["review"]["source_candidate"]["sha256"] = "0" * 64
+        verified["findings"][0]["severity"] = "medium"
+        verified["findings"][0]["evidence"][0].update(
+            {
+                "repository": "test-project",
+                "path": "store.py",
+                "location": "store.py:2",
+                "commit": commit,
+                "source_commit": commit,
+                "line_start": 2,
+                "line_end": 2,
+                "symbol": "update",
+                "blob_sha": "0" * 40,
+            }
+        )
+        verified["findings"][0]["fingerprint"] = "0" * 64
+        verified["summary"]["confirmed"] = 0
+        self.write_yaml(review_path, verified)
+
+        sealed_verified = architecture_tool.seal_review(
+            self.root,
+            review_path,
+            in_place=True,
+        )
+        self.assertEqual(sealed_verified["findings"][0]["severity"], "medium")
+        self.assertEqual(sealed_verified["summary"]["confirmed"], 1)
+        self.assertEqual(
+            sealed_verified["review"]["source_candidate"]["sha256"],
+            architecture_tool.file_sha256(candidate_path),
+        )
+
+        # Failing symbol resolution leaves the target file untouched.
+        original_bytes = review_path.read_bytes()
+        bad_copy = self.root / ".architecture" / "reviews" / "bad-verified.yaml"
+        bad_data = architecture_tool.load_yaml(review_path)
+        bad_data["findings"][0]["evidence"][0]["symbol"] = "missing_symbol_xyz"
+        self.write_yaml(bad_copy, bad_data)
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError,
+            "symbol 'missing_symbol_xyz' is absent",
+        ):
+            architecture_tool.seal_review(
+                self.root,
+                bad_copy,
+                output_path=review_path,
+            )
+        self.assertEqual(review_path.read_bytes(), original_bytes)
+        subprocess.run(
+            ["git", "-C", str(self.root), "add", str(review_path)], check=True
+        )
+        subprocess.run(
+            ["git", "-C", str(self.root), "commit", "-qm", "Record review"], check=True
+        )
+        with self.assertRaisesRegex(architecture_tool.ArchitectureError, "committed"):
+            architecture_tool.seal_review(self.root, review_path, in_place=True)
+        self.assertEqual(review_path.read_bytes(), original_bytes)
+
+    def test_critical_flows_template_guides_level_two_headings(self) -> None:
+        template_text = (
+            ROOT / "resources" / "templates" / "critical-flows.md"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("### Flow name", template_text)
+        self.assertIn("## Flow template", template_text)
+        flows_file = self.root / "critical-flows.md"
+        flows_file.write_text(
+            template_text + "\n\n## Checkout settlement\n\n- Trigger: API\n",
+            encoding="utf-8",
+        )
+        headings = re.findall(
+            r"^## (?!Flow template\s*$)(.+?)\s*$",
+            flows_file.read_text(encoding="utf-8"),
+            flags=re.MULTILINE,
+        )
+        self.assertEqual(headings, ["Checkout settlement"])
+
     def test_review_bindings_reject_path_escape(self) -> None:
         self.init_project()
         outside = self.root.parent / "outside-candidate.yaml"
@@ -3381,7 +3747,7 @@ class ArchitectureToolTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(process.returncode, 0, process.stderr)
-        self.assertEqual(process.stdout.strip(), "architecture_tool.py 1.2.1")
+        self.assertEqual(process.stdout.strip(), "architecture_tool.py 1.3.0")
 
     def test_benchmark_score_cli_can_preserve_json_output(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
