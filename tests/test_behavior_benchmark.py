@@ -865,8 +865,20 @@ class BehaviorBenchmarkTests(unittest.TestCase):
                 ],
             )
             result = run_behavior_benchmark.run_benchmark(args)
-            result["benchmark"]["provenance"]["source"]["dirty"] = False
-            result["benchmark"]["provenance"]["source"]["commit"] = commit
+            recorded_tool_ids = {
+                tool["id"] for tool in result["benchmark"]["provenance"]["tools"]
+            }
+            self.assertIn("claude-benchmark-adapter", recorded_tool_ids)
+            self.assertIn("codex-benchmark-adapter", recorded_tool_ids)
+            if result["benchmark"]["provenance"]["source"]["dirty"]:
+                from hengmu_runtime.foundation import git_blob_bytes, sha256_bytes
+
+                result["benchmark"]["provenance"]["source"]["dirty"] = False
+                result["benchmark"]["provenance"]["source"]["commit"] = commit
+                for tool in result["benchmark"]["provenance"]["tools"]:
+                    tool["sha256"] = sha256_bytes(
+                        git_blob_bytes(ROOT, commit, tool["path"])
+                    )
             output.write_text(
                 yaml.safe_dump(result, sort_keys=False, allow_unicode=True),
                 encoding="utf-8",
@@ -904,7 +916,8 @@ class BehaviorBenchmarkTests(unittest.TestCase):
             result["benchmark"]["provenance"]["tools"] = [
                 tool
                 for tool in result["benchmark"]["provenance"]["tools"]
-                if tool["id"] != "claude-benchmark-adapter"
+                if tool["id"]
+                not in {"claude-benchmark-adapter", "codex-benchmark-adapter"}
             ]
             missing = temp_root / "missing.yaml"
             missing.write_text(
