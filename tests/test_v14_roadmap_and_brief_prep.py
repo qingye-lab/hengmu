@@ -2799,12 +2799,55 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
             self.assertEqual(proc_bad.returncode, 2)
             self.assertNotIn("Traceback", proc_bad.stderr)
 
-        # 5. Resolution-phase OSError (e.g., symlink loop on Windows) wraps cleanly
+        # 5. Resolution-phase OSError/RuntimeError (e.g., symlink loop on Python
+        # 3.11/3.12 or Windows) and unresolvable ~user paths wrap cleanly into
+        # ArchitectureError (CLI exit code 2, no traceback).
+        for exc_cls in (OSError, RuntimeError):
+            with (
+                self.subTest(resolve_exc=exc_cls.__name__),
+                mock.patch.object(
+                    Path,
+                    "resolve",
+                    side_effect=exc_cls("simulated symlink loop during resolve"),
+                ),
+            ):
+                with self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError, "Cannot resolve"
+                ):
+                    runtime_foundation.require_within_root(
+                        self.root, self.root / "loop", "brief output"
+                    )
+                with self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError, "Cannot resolve"
+                ):
+                    runtime_foundation.resolve_from_root(
+                        self.root, "loop", allow_outside=True
+                    )
+                with self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError, "Cannot resolve"
+                ):
+                    architecture_tool.find_latest_review(reviews_dir)
+                with self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError, "Cannot resolve"
+                ):
+                    architecture_tool.build_architecture_brief(self.root)
+                with self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError, "Cannot write brief output"
+                ):
+                    architecture_tool.write_architecture_brief(
+                        self.root,
+                        Path("docs/resolve-fail.md"),
+                        "# Brief\n",
+                        output_format="markdown",
+                    )
+
         with (
             mock.patch.object(
                 runtime_workflows,
                 "require_within_root",
-                side_effect=OSError("simulated symlink loop during resolve"),
+                side_effect=architecture_tool.ArchitectureError(
+                    "Cannot resolve brief output loop_a/out.md: Symlink loop"
+                ),
             ),
             self.assertRaisesRegex(
                 architecture_tool.ArchitectureError, "Cannot write brief output"
@@ -2812,10 +2855,28 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
         ):
             architecture_tool.write_architecture_brief(
                 self.root,
-                Path("docs/resolve-fail.md"),
+                Path("loop_a/out.md"),
                 "# Brief\n",
                 output_format="markdown",
             )
+
+        for cli_args in (
+            ["brief", "--project", str(self.root), "--output", "~nosuchuser_zz/o.md"],
+            ["brief", "--project", "~nosuchuser_zz"],
+        ):
+            with self.subTest(unresolvable_user_cli=cli_args):
+                proc_tilde = subprocess.run(
+                    [
+                        sys.executable,
+                        str(ROOT / "resources" / "scripts" / "architecture_tool.py"),
+                        *cli_args,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(proc_tilde.returncode, 2)
+                self.assertNotIn("Traceback", proc_tilde.stderr)
 
         # 6. Atomic write OSError during replace cleans up the temporary file
         (arch / "brief.md").rmdir()
@@ -2836,6 +2897,113 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
                 output_format="markdown",
             )
         self.assertEqual(list(docs_dir.glob(".brief-*")), [])
+
+    def test_brief_read_degrades_gracefully_on_real_symlink_loops(self) -> None:
+        # D2 regression: real symlink loops across every read-only brief control-plane
+        # target must degrade to invalid-artifact gaps (CLI exit code 0, no traceback)
+        # consistently across Python 3.11-3.14.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+
+            def make_loop(link_a: Path, link_b: Path) -> None:
+                if link_a.exists() or link_a.is_symlink():
+                    if link_a.is_dir() and not link_a.is_symlink():
+                        for child in sorted(link_a.rglob("*"), reverse=True):
+                            if child.is_dir() and not child.is_symlink():
+                                child.rmdir()
+                            else:
+                                child.unlink()
+                        link_a.rmdir()
+                    else:
+                        link_a.unlink()
+                _symlink_or_skip(self, link_a, link_b)
+                _symlink_or_skip(self, link_b, link_a)
+
+            cases = (
+                ("arch-dir", ".architecture", ".architecture"),
+                ("profile", ".architecture/profile.yaml", ".architecture/profile.yaml"),
+                (
+                    "constraints",
+                    ".architecture/constraints.md",
+                    ".architecture/constraints.md",
+                ),
+                ("reviews-dir", ".architecture/reviews", ".architecture/reviews"),
+                (
+                    "policy",
+                    ".architecture/gate-policy.yaml",
+                    ".architecture/gate-policy.yaml",
+                ),
+                (
+                    "review-file",
+                    ".architecture/reviews/2026-12-17-loop-verified.yaml",
+                    ".architecture/reviews",
+                ),
+            )
+            for label, target_rel, expected_subject in cases:
+                with self.subTest(loop_case=label):
+                    repo = base / f"repo-{label}"
+                    repo.mkdir()
+                    _init_git_repo(repo)
+                    init_args = architecture_tool.build_parser().parse_args(
+                        [
+                            "init-project",
+                            "--repo",
+                            str(repo),
+                            "--name",
+                            f"loop-{label}",
+                            "--id",
+                            f"loop-{label}",
+                            "--type",
+                            "backend-api",
+                            "--quality",
+                            "reliability",
+                            "--review",
+                            "project-architecture",
+                        ]
+                    )
+                    architecture_tool.init_project(init_args)
+                    target_path = repo / target_rel
+                    partner_path = target_path.parent / f".loop-partner-{label}"
+                    make_loop(target_path, partner_path)
+
+                    brief = architecture_tool.build_architecture_brief(
+                        repo, today=date(2026, 12, 17)
+                    )
+                    self.assertEqual(brief["schema_version"], "1.0")
+                    invalid_subjects = {
+                        g["subject"]
+                        for g in brief["unresolved_gaps"]
+                        if g["kind"] == "invalid-artifact"
+                    }
+                    self.assertIn(expected_subject, invalid_subjects)
+
+                    proc = subprocess.run(
+                        [
+                            sys.executable,
+                            str(
+                                ROOT / "resources" / "scripts" / "architecture_tool.py"
+                            ),
+                            "brief",
+                            "--project",
+                            str(repo),
+                            "--format",
+                            "json",
+                        ],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+                    self.assertNotIn("Traceback", proc.stderr)
+                    parsed = json.loads(proc.stdout)
+                    self.assertIn(
+                        expected_subject,
+                        {
+                            g["subject"]
+                            for g in parsed["unresolved_gaps"]
+                            if g["kind"] == "invalid-artifact"
+                        },
+                    )
 
     def test_brief_dogfood_repository_and_updated_roadmap_contract(self) -> None:
         brief = architecture_tool.build_architecture_brief(ROOT)

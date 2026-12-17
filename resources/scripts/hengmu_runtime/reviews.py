@@ -1086,7 +1086,12 @@ def verify_review_evidence(
 
 
 def find_latest_review(reviews_root: Path) -> Path:
-    resolved_root = reviews_root.resolve()
+    try:
+        resolved_root = reviews_root.resolve()
+    except (OSError, RuntimeError) as exc:
+        raise ArchitectureError(
+            f"Cannot resolve reviews directory {reviews_root}: {exc}"
+        ) from exc
     candidates: list[tuple[datetime, str, Path]] = []
     for path in sorted(resolved_root.glob("*-verified.yaml")):
         safe_path = require_within_root(resolved_root, path, "verified review")

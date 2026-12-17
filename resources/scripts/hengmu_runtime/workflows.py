@@ -41,9 +41,16 @@ from hengmu_runtime.reviews import find_latest_review, validate_review
 from hengmu_runtime.selector_provenance import verify_selector_source_inputs
 
 
+def _expand_user_path(path: Path, field: str) -> Path:
+    try:
+        return path.expanduser()
+    except (OSError, RuntimeError) as exc:
+        raise ArchitectureError(f"Cannot resolve {field} {path}: {exc}") from exc
+
+
 def doctor_project(project_root: Path) -> dict[str, Any]:
     """Perform a strictly read-only health check of a repository's governance setup."""
-    raw = project_root.expanduser()
+    raw = _expand_user_path(project_root, "project directory")
     if not raw.exists() or not raw.is_dir():
         raise ArchitectureError(
             f"Project directory does not exist or is not a directory: {project_root}"
@@ -623,12 +630,17 @@ def build_architecture_brief(
     today: date | None = None,
 ) -> dict[str, Any]:
     """Build a strictly read-only architectural constraint brief from .architecture/."""
-    raw = project_root.expanduser()
+    raw = _expand_user_path(project_root, "project directory")
     if not raw.exists() or not raw.is_dir():
         raise ArchitectureError(
             f"Project directory does not exist or is not a directory: {project_root}"
         )
-    root = raw.resolve()
+    try:
+        root = raw.resolve()
+    except (OSError, RuntimeError) as exc:
+        raise ArchitectureError(
+            f"Cannot resolve project directory {project_root}: {exc}"
+        ) from exc
     evaluation_date = today or datetime.now(UTC).date()
     arch_dir = root / ".architecture"
     safe_arch_dir: Path | None = None
@@ -638,7 +650,12 @@ def build_architecture_brief(
             safe_arch_dir = require_within_root(
                 root, arch_dir, ".architecture directory"
             )
+            if not safe_arch_dir.is_dir():
+                raise ArchitectureError(
+                    f".architecture path is not a directory: {safe_arch_dir}"
+                )
         except ArchitectureError as exc:
+            safe_arch_dir = None
             arch_escape_error = str(exc)
     arch_exists = safe_arch_dir is not None and safe_arch_dir.is_dir()
 
@@ -1813,17 +1830,25 @@ def write_architecture_brief(
     force: bool = False,
 ) -> Path:
     """Atomically write an exported brief without overwriting canonical artifacts."""
-    root = project_root.expanduser().resolve()
-    candidate = output_path.expanduser()
-    target = candidate if candidate.is_absolute() else root / candidate
     try:
+        root = _expand_user_path(project_root, "project directory").resolve()
+        candidate = _expand_user_path(output_path, "brief output")
+        target = candidate if candidate.is_absolute() else root / candidate
         resolved = require_within_root(root, target, "brief output")
         is_symlink_target = target.is_symlink() or (
             target.name not in {"", ".", ".."}
             and (target.parent.resolve() / target.name).is_symlink()
         )
-    except OSError as exc:
-        raise ArchitectureError(f"Cannot write brief output {target}: {exc}") from exc
+    except (OSError, RuntimeError) as exc:
+        raise ArchitectureError(
+            f"Cannot write brief output {output_path}: {exc}"
+        ) from exc
+    except ArchitectureError as exc:
+        if str(exc).startswith("Cannot resolve brief output"):
+            raise ArchitectureError(
+                f"Cannot write brief output {output_path}: {exc}"
+            ) from exc
+        raise
     if is_symlink_target:
         raise ArchitectureError(
             f"Refusing to write brief output through symlink: {target}"

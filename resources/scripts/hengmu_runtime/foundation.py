@@ -591,13 +591,16 @@ def git_raw_output(root: Path, *args: str) -> str:
 
 
 def require_within_root(root: Path, candidate: Path, field: str) -> Path:
-    root = root.resolve()
-    resolved = candidate.resolve()
     try:
-        resolved.relative_to(root)
+        resolved_root = root.resolve()
+        resolved = candidate.resolve()
+    except (OSError, RuntimeError) as exc:
+        raise ArchitectureError(f"Cannot resolve {field} {candidate}: {exc}") from exc
+    try:
+        resolved.relative_to(resolved_root)
     except ValueError as exc:
         raise ArchitectureError(
-            f"{field} escapes configured root {root}: {resolved}"
+            f"{field} escapes configured root {resolved_root}: {resolved}"
         ) from exc
     return resolved
 
@@ -611,7 +614,12 @@ def resolve_from_root(
     path = Path(configured_path)
     candidate = path if path.is_absolute() else root / path
     if allow_outside:
-        return candidate.resolve()
+        try:
+            return candidate.resolve()
+        except (OSError, RuntimeError) as exc:
+            raise ArchitectureError(
+                f"Cannot resolve configured path {candidate}: {exc}"
+            ) from exc
     return require_within_root(root, candidate, "configured path")
 
 

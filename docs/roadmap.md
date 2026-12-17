@@ -5,7 +5,7 @@ This is the repository's canonical forward plan. Architecture Decisions in
 [CHANGELOG.md](../CHANGELOG.md) records shipped behavior, and GitHub Issues may
 track execution only when they link back to this file.
 
-## Released baseline (`v1.3.0`)
+## Baseline (`v1.3.0`)
 
 Through `v1.0.x`–`v1.2.1`, Hengmu established its local-first trust kernel,
 strict Python 3.11–3.14 quality gates (68% runtime branch coverage, 90%
@@ -13,8 +13,9 @@ changed-line coverage, strict mypy, Ruff, exact hashed dependency locks, SPDX
 2.3 SBOMs, and GitHub attestations), and the 211-entry ten-pack Markdown
 Knowledge tree (`content_version` `2.1.0`).
 
-`v1.3.0` (2026-12-16) consolidated the runtime and dogfood baseline that all
-subsequent work builds on:
+`v1.3.0` (merged to `main` in PR #53 on 2026-12-16 and consolidated into
+`v1.4.0` prior to tag publication) consolidated the runtime and dogfood
+baseline that all subsequent work builds on:
 
 - **Modular 11-module runtime**: split implementation into
   `resources/scripts/hengmu_runtime/` (`__init__`, `benchmark`, `cli`,
