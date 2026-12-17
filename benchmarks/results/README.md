@@ -21,6 +21,10 @@ outcome-neutral.
 
 The current release-candidate interpretation is recorded in
 [`benchmarks/reports/1.0.3-model-behavior.md`](../reports/1.0.3-model-behavior.md).
-Pre-release `v1.4` 3-arm ablation evidence (`base` vs `compressed` vs `full` on
-`gpt-6.3-astra`) is recorded in
+Pre-release `v1.4` single-model baseline ablation (`gpt-6.3-astra` on `v1.3.0`
+vs `slim-arm`) is recorded in
 [`benchmarks/reports/1.4.0-gpt-6.3-astra-slim-arm-ablation.md`](../reports/1.4.0-gpt-6.3-astra-slim-arm-ablation.md).
+Dual-model `v1.4` synthesized-Skill ablation (`gpt-6.3-astra` and
+`claude-sonnet-5-5`, with token/tool-call telemetry) and realistic multi-file
+suite results (`realistic/`) are recorded in
+[`benchmarks/reports/1.4.0-dual-model-ablation-and-realistic.md`](../reports/1.4.0-dual-model-ablation-and-realistic.md).
