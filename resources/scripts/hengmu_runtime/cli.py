@@ -633,6 +633,11 @@ def build_parser() -> argparse.ArgumentParser:
         default="markdown",
         help="Output format (default: markdown).",
     )
+    brief_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Allow overwriting an existing non-default output file.",
+    )
     return parser
 
 
@@ -1349,6 +1354,7 @@ def run(args: argparse.Namespace) -> int:
                 args.output,
                 rendered,
                 output_format=args.output_format,
+                force=args.force,
             )
             print(f"Architecture brief written: {written}")
         return 0

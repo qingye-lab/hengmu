@@ -27,6 +27,7 @@ from hengmu_runtime.foundation import (
     effective_finding_severity,
     git_changed_paths,
     git_is_ancestor,
+    git_is_clean,
     parse_date,
     parse_timestamp,
     require_within_root,
@@ -551,6 +552,63 @@ def _parse_critical_flows_markdown(text: str, source: str) -> list[dict[str, str
     return flows
 
 
+def _validate_accepted_decision_trust(
+    payload: dict[str, Any],
+    *,
+    authorized_decision_makers: set[str] | None,
+) -> list[str]:
+    """Verify authority, acceptance evidence, and core structural invariants."""
+    errors: list[str] = []
+    decision_meta = payload["decision"]
+    makers = [str(item) for item in decision_meta.get("decision_makers", [])]
+    if authorized_decision_makers is not None:
+        unauthorized = sorted(set(makers) - authorized_decision_makers)
+        if not makers or unauthorized:
+            errors.append(
+                "unauthorized decision_makers: " + ", ".join(unauthorized or ["none"])
+            )
+    raw_evidence = payload.get("acceptance_evidence")
+    has_evidence = isinstance(raw_evidence, list) and any(
+        isinstance(item, str) and item.strip() for item in raw_evidence
+    )
+    if not has_evidence:
+        errors.append("missing acceptance_evidence")
+    options = payload.get("options", [])
+    option_ids = [str(option["id"]) for option in options]
+    selected_option = str(payload["selected_option"])
+    if len(option_ids) != len(set(option_ids)):
+        errors.append("duplicate decision option IDs")
+    if selected_option not in option_ids:
+        errors.append(f"selected_option {selected_option!r} does not exist")
+    if "keep-current" not in option_ids:
+        errors.append("missing keep-current option")
+    quality_attributes = set(payload["problem"]["quality_attributes"])
+    for option in options:
+        opt_id = str(option["id"])
+        tier = option.get("complexity_tier")
+        if (opt_id == "keep-current") != (tier == "keep-current"):
+            errors.append(f"option {opt_id!r} violates keep-current complexity tier")
+        effects = [
+            str(effect["attribute"])
+            for effect in option.get("quality_attribute_effects", [])
+        ]
+        if len(effects) != len(set(effects)) or set(effects) != quality_attributes:
+            errors.append(
+                f"option {opt_id!r} quality_attribute_effects mismatch "
+                "problem attributes"
+            )
+        rejected = option.get("rejected_reasons")
+        if opt_id == selected_option and rejected:
+            errors.append("selected option cannot have rejected_reasons")
+        elif opt_id != selected_option and not rejected:
+            errors.append(f"non-selected option {opt_id!r} missing rejected_reasons")
+    for elimination in payload.get("hard_eliminations", []):
+        elim_id = str(elimination["option_id"])
+        if elim_id not in option_ids or elim_id == selected_option:
+            errors.append(f"invalid hard_elimination for option {elim_id!r}")
+    return errors
+
+
 def build_architecture_brief(
     project_root: Path,
     *,
@@ -568,8 +626,10 @@ def build_architecture_brief(
     arch_exists = arch_dir.is_dir()
 
     unresolved_gaps: list[dict[str, Any]] = []
+    dirty_tree = False
     try:
         repository_head = current_git_commit(root)
+        dirty_tree = not git_is_clean(root)
     except ArchitectureError as exc:
         repository_head = "unknown"
         unresolved_gaps.append(
@@ -578,6 +638,17 @@ def build_architecture_brief(
                 "status": "unknown",
                 "subject": "repository_head",
                 "detail": str(exc),
+            }
+        )
+    if dirty_tree:
+        unresolved_gaps.append(
+            {
+                "kind": "dirty-worktree",
+                "status": "dirty",
+                "subject": "working_tree",
+                "detail": (
+                    "Working tree has uncommitted changes relative to repository HEAD."
+                ),
             }
         )
 
@@ -600,6 +671,7 @@ def build_architecture_brief(
     freshness: dict[str, Any] = {
         "status": "missing",
         "strategy": "unknown",
+        "dirty_tree": dirty_tree,
         "latest_review_id": None,
         "latest_review_path": None,
         "latest_review_performed_at": None,
@@ -754,12 +826,20 @@ def build_architecture_brief(
         )
 
     max_review_age_days: int | None = None
+    authorized_decision_makers: set[str] | None = None
     risk_acceptances_path = arch_dir / "risk-acceptances.yaml"
     policy_path = arch_dir / "gate-policy.yaml"
     if policy_path.is_file():
         try:
             policy = _validate_file(policy_path, "gate-policy.schema.json")
             project_meta["product_mode"] = str(policy.get("product_mode", "governed"))
+            roles_cfg = policy.get("roles")
+            if isinstance(roles_cfg, dict) and isinstance(
+                roles_cfg.get("decision_makers"), list
+            ):
+                authorized_decision_makers = {
+                    str(maker) for maker in roles_cfg["decision_makers"]
+                }
             block_cfg = policy["block"]
             freshness["strategy"] = str(
                 block_cfg.get(
@@ -955,294 +1035,399 @@ def build_architecture_brief(
         )
 
     if reviews_dir.is_dir():
-        latest_review: dict[str, Any] | None = None
-        latest_path: Path | None = None
+        reviews_rel = reviews_dir.relative_to(root).as_posix()
+        safe_reviews_dir: Path | None = None
         try:
-            latest_path = find_latest_review(reviews_dir)
-            latest_review = _load_yaml(latest_path)
+            safe_reviews_dir = require_within_root(
+                root, reviews_dir, "reviews directory"
+            )
         except ArchitectureError as exc:
-            is_missing = "No verified review found" in str(exc)
-            if not is_missing:
-                latest_review_commit = "unknown"
-                freshness["status"] = "unknown"
-                freshness["note"] = str(exc)
+            latest_review_commit = "unknown"
+            freshness["status"] = "unknown"
+            freshness["note"] = str(exc)
             unresolved_gaps.append(
                 {
-                    "kind": "missing-artifact" if is_missing else "invalid-artifact",
-                    "status": "missing" if is_missing else "unknown",
-                    "subject": reviews_dir.relative_to(root).as_posix(),
+                    "kind": "invalid-artifact",
+                    "status": "unknown",
+                    "subject": reviews_rel,
                     "detail": str(exc),
                 }
             )
-
-        if latest_review is not None and latest_path is not None:
-            review_meta = latest_review["review"]
-            review_id = str(review_meta["id"])
-            review_rel = latest_path.relative_to(root).as_posix()
-            raw_commit = review_meta.get("commit")
-            if isinstance(raw_commit, str) and raw_commit and raw_commit != "unknown":
-                latest_review_commit = raw_commit
-            else:
-                latest_review_commit = "unknown"
-            performed_at = parse_timestamp(
-                str(review_meta["performed_at"]),
-                f"{review_rel}:review.performed_at",
-            )
-            review_age_days = (evaluation_date - performed_at.date()).days
-            head_matches: bool | None = None
-            changed_count: int | None = None
-            notes: list[str] = []
-            if repository_head != "unknown" and latest_review_commit != "unknown":
-                head_matches = repository_head == latest_review_commit
-                if head_matches:
-                    changed_count = 0
-                else:
-                    try:
-                        if git_is_ancestor(root, latest_review_commit, repository_head):
-                            changed_count = len(
-                                git_changed_paths(
-                                    root, latest_review_commit, repository_head
-                                )
-                            )
-                            notes.append(
-                                f"{changed_count} path(s) changed since reviewed commit"
-                            )
-                        else:
-                            notes.append(
-                                "Reviewed commit is not an ancestor of repository HEAD"
-                            )
-                    except ArchitectureError as exc:
-                        notes.append(
-                            f"Unable to compare review commit with HEAD: {exc}"
-                        )
-            else:
-                notes.append("Commit freshness cannot be verified (unknown commit).")
-
-            age_stale = max_review_age_days is not None and (
-                review_age_days < 0 or review_age_days > max_review_age_days
-            )
-            if age_stale and max_review_age_days is not None:
-                notes.append(
-                    f"Review age is {review_age_days} day(s) "
-                    f"(policy limit: {max_review_age_days})."
-                )
-            commit_stale = head_matches is False
-            if head_matches is None:
-                freshness_status = "stale-age" if age_stale else "unknown"
-            elif commit_stale and age_stale:
-                freshness_status = "stale-commit-and-age"
-            elif commit_stale:
-                freshness_status = "stale-commit"
-            elif age_stale:
-                freshness_status = "stale-age"
-            else:
-                freshness_status = "current"
-
-            freshness.update(
-                {
-                    "status": freshness_status,
-                    "latest_review_id": review_id,
-                    "latest_review_path": review_rel,
-                    "latest_review_performed_at": str(review_meta["performed_at"]),
-                    "review_age_days": review_age_days,
-                    "head_matches_review": head_matches,
-                    "changed_paths_since_review": changed_count,
-                    "note": (
-                        "; ".join(notes)
-                        if notes
-                        else "Verified review matches repository HEAD within age limit."
-                    ),
-                }
-            )
-            if freshness_status != "current":
+        if safe_reviews_dir is not None:
+            reviews_dir = safe_reviews_dir
+            latest_review: dict[str, Any] | None = None
+            latest_path: Path | None = None
+            try:
+                latest_path = find_latest_review(reviews_dir)
+                latest_path = require_within_root(root, latest_path, "latest review")
+                latest_review = _load_yaml(latest_path)
+            except ArchitectureError as exc:
+                is_missing = "No verified review found" in str(exc)
+                if not is_missing:
+                    latest_review_commit = "unknown"
+                    freshness["status"] = "unknown"
+                    freshness["note"] = str(exc)
                 unresolved_gaps.append(
                     {
                         "kind": (
-                            "stale-review"
-                            if freshness_status.startswith("stale")
-                            else "unknown-evidence"
+                            "missing-artifact" if is_missing else "invalid-artifact"
                         ),
-                        "status": (
-                            "stale"
-                            if freshness_status.startswith("stale")
-                            else "unknown"
-                        ),
-                        "subject": review_id,
-                        "detail": freshness["note"],
+                        "status": "missing" if is_missing else "unknown",
+                        "subject": reviews_dir.relative_to(root).as_posix(),
+                        "detail": str(exc),
                     }
                 )
 
-            flow_coverage = {
-                str(item["id"]): str(item["status"])
-                for item in latest_review.get("critical_flow_coverage", [])
-                if isinstance(item, dict) and "id" in item and "status" in item
-            }
-            for flow in critical_flows:
-                status = flow_coverage.get(flow["id"], "unknown")
-                flow["coverage_status"] = status
-                if status in {"not_assessed", "unknown"}:
-                    unresolved_gaps.append(
-                        {
-                            "kind": "unassessed-flow",
-                            "status": "unknown",
-                            "subject": flow["id"],
-                            "detail": (
-                                f"Critical flow {flow['name']!r} has coverage "
-                                f"status {status!r} in latest review."
-                            ),
-                        }
-                    )
-
-            open_risks: list[dict[str, Any]] = []
-            for finding in latest_review.get("findings", []):
-                if not isinstance(finding, dict):
-                    continue
-                ver_status = finding.get("verification", {}).get("status")
-                finding_id = str(finding.get("id", "unknown"))
-                rule_id = str(finding.get("rule_id", "unknown"))
-                title = str(finding.get("title", ""))
-                eff_severity = effective_finding_severity(finding)
-                skey = stable_finding_key(finding)
+            if latest_review is not None and latest_path is not None:
+                review_meta = latest_review["review"]
+                review_id = str(review_meta["id"])
+                review_rel = latest_path.relative_to(root).as_posix()
+                raw_commit = review_meta.get("commit")
                 if (
-                    finding.get("kind") == "risk"
-                    and ver_status == "confirmed"
-                    and finding.get("status") in {"open", "planned", "in-progress"}
+                    isinstance(raw_commit, str)
+                    and raw_commit
+                    and raw_commit != "unknown"
                 ):
-                    open_risks.append(
+                    latest_review_commit = raw_commit
+                else:
+                    latest_review_commit = "unknown"
+                performed_at: datetime | None = None
+                try:
+                    performed_at = parse_timestamp(
+                        str(review_meta["performed_at"]),
+                        f"{review_rel}:review.performed_at",
+                    )
+                except ArchitectureError as exc:
+                    freshness.update(
                         {
-                            "kind": "open-risk",
-                            "status": "open",
-                            "subject": finding_id,
-                            "detail": (
-                                f"[{eff_severity.upper()}] ({rule_id}, "
-                                f"{finding['status']}) {title}"
+                            "status": "unknown",
+                            "latest_review_id": review_id,
+                            "latest_review_path": review_rel,
+                            "latest_review_performed_at": str(
+                                review_meta.get("performed_at", "")
                             ),
-                            "finding_id": finding_id,
-                            "rule_id": rule_id,
-                            "severity": eff_severity,
-                            "finding_status": str(finding["status"]),
-                            "stable_key": skey,
+                            "note": str(exc),
                         }
                     )
-                elif ver_status == "needs-evidence":
                     unresolved_gaps.append(
                         {
-                            "kind": "needs-evidence",
+                            "kind": "invalid-artifact",
                             "status": "unknown",
-                            "subject": finding_id,
-                            "detail": f"({rule_id}) {title} — needs evidence",
-                            "finding_id": finding_id,
-                            "rule_id": rule_id,
-                            "severity": eff_severity,
-                            "stable_key": skey,
+                            "subject": review_rel,
+                            "detail": str(exc),
                         }
                     )
-            open_risks.sort(
-                key=lambda item: (
-                    -SEVERITY_ORDER.get(str(item["severity"]), -1),
-                    str(item["finding_id"]),
-                )
-            )
-            unresolved_gaps.extend(open_risks)
+                if performed_at is not None:
+                    review_age_days = (evaluation_date - performed_at.date()).days
+                    head_matches: bool | None = None
+                    changed_count: int | None = None
+                    notes: list[str] = []
+                    if (
+                        repository_head != "unknown"
+                        and latest_review_commit != "unknown"
+                    ):
+                        head_matches = repository_head == latest_review_commit
+                        if head_matches:
+                            changed_count = 0
+                        else:
+                            try:
+                                if git_is_ancestor(
+                                    root, latest_review_commit, repository_head
+                                ):
+                                    changed_count = len(
+                                        git_changed_paths(
+                                            root, latest_review_commit, repository_head
+                                        )
+                                    )
+                                    notes.append(
+                                        f"{changed_count} path(s) changed since "
+                                        "reviewed commit"
+                                    )
+                                else:
+                                    notes.append(
+                                        "Reviewed commit is not an ancestor of "
+                                        "repository HEAD"
+                                    )
+                            except ArchitectureError as exc:
+                                notes.append(
+                                    f"Unable to compare review commit with HEAD: {exc}"
+                                )
+                    else:
+                        notes.append(
+                            "Commit freshness cannot be verified (unknown commit)."
+                        )
 
-            for unknown_entry in latest_review.get("unknowns", []):
-                text = str(unknown_entry).strip()
-                if text:
+                    if dirty_tree:
+                        notes.append("Working tree has uncommitted changes.")
+
+                    age_stale = max_review_age_days is not None and (
+                        review_age_days < 0 or review_age_days > max_review_age_days
+                    )
+                    if age_stale and max_review_age_days is not None:
+                        notes.append(
+                            f"Review age is {review_age_days} day(s) "
+                            f"(policy limit: {max_review_age_days})."
+                        )
+                    commit_stale = head_matches is False
+                    if head_matches is None:
+                        freshness_status = "stale-age" if age_stale else "unknown"
+                    elif commit_stale and age_stale:
+                        freshness_status = "stale-commit-and-age"
+                    elif commit_stale:
+                        freshness_status = "stale-commit"
+                    elif age_stale:
+                        freshness_status = "stale-age"
+                    elif dirty_tree:
+                        freshness_status = "dirty-worktree"
+                    else:
+                        freshness_status = "current"
+
+                    freshness.update(
+                        {
+                            "status": freshness_status,
+                            "dirty_tree": dirty_tree,
+                            "latest_review_id": review_id,
+                            "latest_review_path": review_rel,
+                            "latest_review_performed_at": str(
+                                review_meta["performed_at"]
+                            ),
+                            "review_age_days": review_age_days,
+                            "head_matches_review": head_matches,
+                            "changed_paths_since_review": changed_count,
+                            "note": (
+                                "; ".join(notes)
+                                if notes
+                                else (
+                                    "Verified review matches repository HEAD within "
+                                    "age limit."
+                                )
+                            ),
+                        }
+                    )
+                    if freshness_status not in {"current", "dirty-worktree"}:
+                        unresolved_gaps.append(
+                            {
+                                "kind": (
+                                    "stale-review"
+                                    if freshness_status.startswith("stale")
+                                    else "unknown-evidence"
+                                ),
+                                "status": (
+                                    "stale"
+                                    if freshness_status.startswith("stale")
+                                    else "unknown"
+                                ),
+                                "subject": review_id,
+                                "detail": freshness["note"],
+                            }
+                        )
+
+                flow_coverage = {
+                    str(item["id"]): str(item["status"])
+                    for item in latest_review.get("critical_flow_coverage", [])
+                    if isinstance(item, dict) and "id" in item and "status" in item
+                }
+                for flow in critical_flows:
+                    status = flow_coverage.get(flow["id"], "unknown")
+                    flow["coverage_status"] = status
+                    if status in {"not_assessed", "unknown"}:
+                        unresolved_gaps.append(
+                            {
+                                "kind": "unassessed-flow",
+                                "status": "unknown",
+                                "subject": flow["id"],
+                                "detail": (
+                                    f"Critical flow {flow['name']!r} has coverage "
+                                    f"status {status!r} in latest review."
+                                ),
+                            }
+                        )
+
+                open_risks: list[dict[str, Any]] = []
+                for finding in latest_review.get("findings", []):
+                    if not isinstance(finding, dict):
+                        continue
+                    ver_status = finding.get("verification", {}).get("status")
+                    finding_id = str(finding.get("id", "unknown"))
+                    rule_id = str(finding.get("rule_id", "unknown"))
+                    title = str(finding.get("title", ""))
+                    eff_severity = effective_finding_severity(finding)
+                    skey = stable_finding_key(finding)
+                    if (
+                        finding.get("kind") == "risk"
+                        and ver_status == "confirmed"
+                        and finding.get("status") in {"open", "planned", "in-progress"}
+                    ):
+                        open_risks.append(
+                            {
+                                "kind": "open-risk",
+                                "status": "open",
+                                "subject": finding_id,
+                                "detail": (
+                                    f"[{eff_severity.upper()}] ({rule_id}, "
+                                    f"{finding['status']}) {title}"
+                                ),
+                                "finding_id": finding_id,
+                                "rule_id": rule_id,
+                                "severity": eff_severity,
+                                "finding_status": str(finding["status"]),
+                                "stable_key": skey,
+                            }
+                        )
+                    elif ver_status == "needs-evidence":
+                        unresolved_gaps.append(
+                            {
+                                "kind": "needs-evidence",
+                                "status": "unknown",
+                                "subject": finding_id,
+                                "detail": f"({rule_id}) {title} — needs evidence",
+                                "finding_id": finding_id,
+                                "rule_id": rule_id,
+                                "severity": eff_severity,
+                                "stable_key": skey,
+                            }
+                        )
+                open_risks.sort(
+                    key=lambda item: (
+                        -SEVERITY_ORDER.get(str(item["severity"]), -1),
+                        str(item["finding_id"]),
+                    )
+                )
+                unresolved_gaps.extend(open_risks)
+
+                for unknown_entry in latest_review.get("unknowns", []):
+                    text = str(unknown_entry).strip()
+                    if text:
+                        unresolved_gaps.append(
+                            {
+                                "kind": "review-unknown",
+                                "status": "unknown",
+                                "subject": review_id,
+                                "detail": text,
+                            }
+                        )
+
+            accepted_records: list[tuple[datetime, str, str, dict[str, Any]]] = []
+            superseded_ids: set[str] = set()
+            for artifact in sorted(reviews_dir.glob("*.yaml")):
+                artifact_rel = artifact.relative_to(root).as_posix()
+                try:
+                    safe_artifact = require_within_root(
+                        root, artifact, "review directory artifact"
+                    )
+                    require_within_root(
+                        reviews_dir, safe_artifact, "review directory artifact"
+                    )
+                    payload = _load_yaml(safe_artifact)
+                except ArchitectureError as exc:
                     unresolved_gaps.append(
                         {
-                            "kind": "review-unknown",
+                            "kind": "invalid-artifact",
                             "status": "unknown",
-                            "subject": review_id,
-                            "detail": text,
+                            "subject": artifact_rel,
+                            "detail": str(exc),
                         }
                     )
-
-        accepted_records: list[tuple[datetime, str, str, dict[str, Any]]] = []
-        superseded_ids: set[str] = set()
-        for artifact in sorted(reviews_dir.glob("*.yaml")):
-            try:
-                payload = _load_yaml(artifact)
-            except ArchitectureError as exc:
-                unresolved_gaps.append(
-                    {
-                        "kind": "invalid-artifact",
-                        "status": "unknown",
-                        "subject": artifact.relative_to(root).as_posix(),
-                        "detail": str(exc),
-                    }
+                    continue
+                if "decision" not in payload:
+                    continue
+                try:
+                    _validate_data(
+                        payload, "architecture-decision.schema.json", safe_artifact
+                    )
+                except ArchitectureError as exc:
+                    unresolved_gaps.append(
+                        {
+                            "kind": "invalid-artifact",
+                            "status": "unknown",
+                            "subject": artifact_rel,
+                            "detail": str(exc),
+                        }
+                    )
+                    continue
+                decision_meta = payload["decision"]
+                if decision_meta.get("status") != "accepted":
+                    continue
+                try:
+                    decided_at = parse_timestamp(
+                        str(decision_meta["decided_at"]),
+                        f"{artifact_rel}:decision.decided_at",
+                    )
+                except ArchitectureError as exc:
+                    unresolved_gaps.append(
+                        {
+                            "kind": "invalid-artifact",
+                            "status": "unknown",
+                            "subject": artifact_rel,
+                            "detail": str(exc),
+                        }
+                    )
+                    continue
+                trust_errors = _validate_accepted_decision_trust(
+                    payload,
+                    authorized_decision_makers=authorized_decision_makers,
                 )
-                continue
-            if "decision" not in payload:
-                continue
-            try:
-                _validate_data(payload, "architecture-decision.schema.json", artifact)
-            except ArchitectureError as exc:
-                unresolved_gaps.append(
-                    {
-                        "kind": "invalid-artifact",
-                        "status": "unknown",
-                        "subject": artifact.relative_to(root).as_posix(),
-                        "detail": str(exc),
-                    }
+                if trust_errors:
+                    unresolved_gaps.append(
+                        {
+                            "kind": "untrusted-decision",
+                            "status": "unknown",
+                            "subject": str(decision_meta["id"]),
+                            "detail": f"{artifact_rel}: " + "; ".join(trust_errors),
+                        }
+                    )
+                    continue
+                supersedes = decision_meta.get("supersedes")
+                if isinstance(supersedes, str) and supersedes:
+                    superseded_ids.add(supersedes)
+                selected_option = str(payload["selected_option"])
+                selected_title = next(
+                    (
+                        str(option.get("title", ""))
+                        for option in payload.get("options", [])
+                        if isinstance(option, dict)
+                        and option.get("id") == selected_option
+                    ),
+                    "",
                 )
-                continue
-            decision_meta = payload["decision"]
-            if decision_meta.get("status") != "accepted":
-                continue
-            supersedes = decision_meta.get("supersedes")
-            if isinstance(supersedes, str) and supersedes:
-                superseded_ids.add(supersedes)
-            decided_at = parse_timestamp(
-                str(decision_meta["decided_at"]),
-                f"{artifact}:decision.decided_at",
-            )
-            selected_option = str(payload["selected_option"])
-            selected_title = next(
-                (
-                    str(option.get("title", ""))
-                    for option in payload.get("options", [])
-                    if isinstance(option, dict) and option.get("id") == selected_option
-                ),
-                "",
-            )
-            rel_path = artifact.relative_to(root).as_posix()
-            accepted_records.append(
-                (
-                    decided_at,
-                    str(decision_meta["id"]),
-                    rel_path,
-                    {
-                        "id": str(decision_meta["id"]),
-                        "decided_at": str(decision_meta["decided_at"]),
-                        "decision_kind": str(
-                            decision_meta.get("decision_kind", "remediation")
-                        ),
-                        "selected_option": selected_option,
-                        "selected_option_title": selected_title,
-                        "rationale": str(payload.get("rationale", "")).strip(),
-                        "source": str(
-                            decision_meta.get("source_review")
-                            or decision_meta.get("source_context")
-                            or "unknown"
-                        ),
-                        "revisit_triggers": [
-                            str(item).strip()
-                            for item in payload.get("revisit_triggers", [])
-                            if str(item).strip()
-                        ],
-                        "path": rel_path,
-                    },
+                rel_path = safe_artifact.relative_to(root).as_posix()
+                accepted_records.append(
+                    (
+                        decided_at,
+                        str(decision_meta["id"]),
+                        rel_path,
+                        {
+                            "id": str(decision_meta["id"]),
+                            "decided_at": str(decision_meta["decided_at"]),
+                            "decision_kind": str(
+                                decision_meta.get("decision_kind", "remediation")
+                            ),
+                            "selected_option": selected_option,
+                            "selected_option_title": selected_title,
+                            "rationale": str(payload.get("rationale", "")).strip(),
+                            "source": str(
+                                decision_meta.get("source_review")
+                                or decision_meta.get("source_context")
+                                or "unknown"
+                            ),
+                            "revisit_triggers": [
+                                str(item).strip()
+                                for item in payload.get("revisit_triggers", [])
+                                if str(item).strip()
+                            ],
+                            "path": rel_path,
+                        },
+                    )
                 )
+            accepted_records.sort(
+                key=lambda item: (item[0], item[1], item[2]),
+                reverse=True,
             )
-        accepted_records.sort(
-            key=lambda item: (item[0], item[1], item[2]),
-            reverse=True,
-        )
-        active_decisions = [
-            record
-            for _, decision_id, _, record in accepted_records
-            if decision_id not in superseded_ids
-        ]
+            active_decisions = [
+                record
+                for _, decision_id, _, record in accepted_records
+                if decision_id not in superseded_ids
+            ]
     else:
         unresolved_gaps.append(
             {
@@ -1281,6 +1466,7 @@ def render_architecture_brief_markdown(brief: dict[str, Any]) -> str:
         if freshness.get("max_review_age_days") is not None
         else "unknown"
     )
+    worktree_text = "dirty" if freshness.get("dirty_tree") else "clean"
     lines: list[str] = [
         f"# Architecture Constraint Brief: {project['name']}",
         "",
@@ -1296,6 +1482,7 @@ def render_architecture_brief_markdown(brief: dict[str, Any]) -> str:
         (
             f"- **Freshness**: `{freshness['status']}` "
             f"(strategy: `{freshness['strategy']}`, "
+            f"worktree: `{worktree_text}`, "
             f"review: `{freshness.get('latest_review_id') or 'missing'}`, "
             f"age: `{age_text}` / `{max_age_text}`) — {freshness['note']}"
         ),
@@ -1422,12 +1609,40 @@ def render_architecture_brief_markdown(brief: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _profile_protected_paths(
+    root: Path,
+    arch_dir: Path,
+) -> tuple[set[Path], set[Path]]:
+    """Collect custom governance paths declared in .architecture/profile.yaml."""
+    protected_files: set[Path] = set()
+    protected_dirs: set[Path] = set()
+    profile_path = arch_dir / "profile.yaml"
+    if not profile_path.is_file():
+        return protected_files, protected_dirs
+    try:
+        profile_data = _load_yaml(profile_path)
+    except ArchitectureError:
+        return protected_files, protected_dirs
+    project_cfg = profile_data.get("project")
+    if not isinstance(project_cfg, dict):
+        return protected_files, protected_dirs
+    for key in ("constraints_file", "critical_flows_file"):
+        configured = project_cfg.get(key)
+        if isinstance(configured, str) and configured.strip():
+            protected_files.add(resolve_from_root(root, configured))
+    configured_reviews = project_cfg.get("review_output")
+    if isinstance(configured_reviews, str) and configured_reviews.strip():
+        protected_dirs.add(resolve_from_root(root, configured_reviews))
+    return protected_files, protected_dirs
+
+
 def write_architecture_brief(
     project_root: Path,
     output_path: Path,
     content: str,
     *,
     output_format: str = "markdown",
+    force: bool = False,
 ) -> Path:
     """Atomically write an exported brief without overwriting canonical artifacts."""
     root = project_root.expanduser().resolve()
@@ -1456,6 +1671,26 @@ def write_architecture_brief(
     ):
         raise ArchitectureError(
             f"Refusing to overwrite canonical governance artifact: {resolved}"
+        )
+    protected_files, protected_dirs = _profile_protected_paths(root, arch_dir)
+    if resolved in protected_files or any(
+        resolved == pdir or resolved.is_relative_to(pdir) for pdir in protected_dirs
+    ):
+        raise ArchitectureError(
+            f"Refusing to overwrite canonical governance artifact: {resolved}"
+        )
+    default_outputs = {
+        (arch_dir / "brief.md").resolve(),
+        (arch_dir / "brief.json").resolve(),
+    }
+    if (
+        resolved not in default_outputs
+        and (resolved.exists() or target.is_symlink())
+        and not force
+    ):
+        raise ArchitectureError(
+            f"Refusing to overwrite existing non-default file without --force: "
+            f"{resolved}"
         )
     resolved.parent.mkdir(parents=True, exist_ok=True)
     fd, temp_name = tempfile.mkstemp(

@@ -776,7 +776,11 @@ def gate_from_config(
     for finding in review["findings"] if "finding" in selected_stages else []:
         if finding["kind"] != "risk":
             continue
+        raw_severity = finding["severity"]
         effective_severity = effective_finding_severity(finding)
+        severity_escalated = (
+            SEVERITY_ORDER[effective_severity] > SEVERITY_ORDER[raw_severity]
+        )
         if effective_severity not in block["severities"]:
             continue
         if finding["status"] not in block["statuses"]:
@@ -852,43 +856,64 @@ def gate_from_config(
         fingerprint = finding["fingerprint"]
         if finding["status"] == "accepted-risk":
             acceptance = active_acceptances.get(finding_id)
-            if (
-                acceptance
+            acceptance_matched = (
+                acceptance is not None
                 and acceptance["finding_fingerprint"] == fingerprint
                 and acceptance["accepted_by"] in policy["roles"]["risk_acceptors"]
                 and acceptance["approved_by"] in policy["roles"]["policy_owners"]
-            ):
+            )
+            if acceptance_matched and not severity_escalated:
                 accepted_risks.append(finding_id)
                 continue
+            reason = (
+                (
+                    f"calibrated_severity escalation ({raw_severity} -> "
+                    f"{effective_severity}) cannot inherit risk acceptance bound "
+                    f"to lower raw severity {raw_severity}"
+                )
+                if acceptance_matched and severity_escalated
+                else "accepted-risk has no matching authorized acceptance"
+            )
             blocking.append(
                 {
                     "id": finding_id,
                     "severity": effective_severity,
                     "title": finding["title"],
-                    "reason": "accepted-risk has no matching authorized acceptance",
+                    "reason": reason,
                 }
             )
             continue
 
-        if (
+        baseline_matched = (
             finding_id in active_baseline
             and active_baseline[finding_id].get("finding_fingerprint") == fingerprint
-        ):
-            baselined.append(finding_id)
-        elif (
+        )
+        waiver_matched = (
             finding_id in active_waivers
             and active_waivers[finding_id].get("finding_fingerprint") == fingerprint
             and active_waivers[finding_id].get("approved_by")
             in policy["roles"]["policy_owners"]
-        ):
+        )
+        if baseline_matched and not severity_escalated:
+            baselined.append(finding_id)
+        elif waiver_matched and not severity_escalated:
             waived.append(finding_id)
         else:
+            reason = (
+                (
+                    f"calibrated_severity escalation ({raw_severity} -> "
+                    f"{effective_severity}) cannot inherit exception bound to "
+                    f"lower raw severity {raw_severity}"
+                )
+                if severity_escalated and (baseline_matched or waiver_matched)
+                else "confirmed finding matches blocking thresholds"
+            )
             blocking.append(
                 {
                     "id": finding_id,
                     "severity": effective_severity,
                     "title": finding["title"],
-                    "reason": "confirmed finding matches blocking thresholds",
+                    "reason": reason,
                 }
             )
 

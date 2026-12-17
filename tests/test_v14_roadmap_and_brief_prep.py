@@ -10,12 +10,17 @@ import unittest
 from contextlib import redirect_stdout
 from datetime import date
 from pathlib import Path
+from unittest import mock
+
+from jsonschema import FormatChecker
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "resources" / "scripts"))
 
 import architecture_tool  # noqa: E402
 import fingerprint_artifact  # noqa: E402
+from hengmu_runtime import foundation as runtime_foundation  # noqa: E402
+from hengmu_runtime import workflows as runtime_workflows  # noqa: E402
 
 
 def _git(root: Path, *args: str) -> str:
@@ -513,7 +518,8 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
         sarif = architecture_tool.gate_result_to_sarif(gate_fail)
         self.assertEqual(sarif["runs"][0]["results"][0]["level"], "error")
 
-        # 3. V3 human verifier + waiver bound to unchanged raw fingerprint -> passes
+        # 3. Upward escalation (medium -> critical) must NOT silently inherit
+        # a waiver bound only to lower raw severity (HENGMU-SEC-001)
         upgraded_v3 = _sample_finding(
             finding_id="DEMO-SEC-002",
             severity="medium",
@@ -543,14 +549,201 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
             }
         ]
         architecture_tool.write_yaml(policy_path, policy)
-        gate_waived = architecture_tool.gate_project(
+        gate_escalated_waiver = architecture_tool.gate_project(
             self.root,
             ver_path_v3,
             today=date(2026, 12, 16),
             mode="finding",
         )
-        self.assertEqual(gate_waived["status"], "pass", gate_waived)
-        self.assertEqual(gate_waived["waived"], ["DEMO-SEC-002"])
+        self.assertEqual(gate_escalated_waiver["status"], "fail")
+        self.assertEqual(gate_escalated_waiver["waived"], [])
+        self.assertIn(
+            "cannot inherit exception bound to lower raw severity medium",
+            gate_escalated_waiver["blocking"][0]["reason"],
+        )
+
+        # 4. Same-level (high -> high) and downward (critical -> high) calibrations
+        # still honor historical waivers bound to raw severity fingerprint
+        for raw_sev, cal_sev, finding_id in (
+            ("high", "high", "DEMO-SEC-SAME"),
+            ("critical", "high", "DEMO-SEC-DOWN"),
+        ):
+            with self.subTest(raw_sev=raw_sev, cal_sev=cal_sev):
+                item = _sample_finding(
+                    finding_id=finding_id,
+                    severity=raw_sev,
+                    calibrated_severity=cal_sev,
+                    commit=head,
+                    blob_sha=blob,
+                    path="app.py",
+                    line_start=1,
+                    level="V2",
+                )
+                _, ver_item = self._build_verified_review_pair(
+                    head=head, findings=[item]
+                )
+                fp = architecture_tool.load_yaml(ver_item)["findings"][0]["fingerprint"]
+                policy["waivers"] = [
+                    {
+                        "finding_id": finding_id,
+                        "reason": "Historical waiver compatible with same/lower tier.",
+                        "finding_fingerprint": fp,
+                        "owner": "security-lead",
+                        "approved_by": "policy-owner",
+                        "expires_on": "2027-01-31",
+                    }
+                ]
+                architecture_tool.write_yaml(policy_path, policy)
+                gate_ok = architecture_tool.gate_project(
+                    self.root,
+                    ver_item,
+                    today=date(2026, 12, 16),
+                    mode="finding",
+                )
+                self.assertEqual(gate_ok["status"], "pass", gate_ok)
+                self.assertEqual(gate_ok["waived"], [finding_id])
+
+    def test_gate_blocks_upward_calibrated_severity_for_baseline_and_risk_acceptance(
+        self,
+    ) -> None:
+        head = self._init_governed_repo()
+        blob = _git(self.root, "rev-parse", f"{head}:app.py")
+        arch = self.root / ".architecture"
+
+        # High -> critical with matching active baseline must fail closed
+        escalated_base = _sample_finding(
+            finding_id="DEMO-BASE-UP",
+            severity="high",
+            calibrated_severity="critical",
+            commit=head,
+            blob_sha=blob,
+            path="app.py",
+            line_start=1,
+            level="V3",
+            verifier_type="human",
+        )
+        _, ver_base = self._build_verified_review_pair(
+            head=head, findings=[escalated_base]
+        )
+        base_fp = architecture_tool.load_yaml(ver_base)["findings"][0]["fingerprint"]
+        architecture_tool.write_yaml(
+            arch / "baseline.yaml",
+            {
+                "schema_version": "1.1",
+                "findings": [
+                    {
+                        "id": "DEMO-BASE-UP",
+                        "finding_fingerprint": base_fp,
+                        "reason": "Legacy baseline bound to high severity.",
+                        "owner": "platform-lead",
+                        "recorded_on": "2026-12-01",
+                        "expires_on": "2027-03-01",
+                    }
+                ],
+            },
+        )
+        res_base = architecture_tool.gate_project(
+            self.root, ver_base, today=date(2026, 12, 16), mode="finding"
+        )
+        self.assertEqual(res_base["status"], "fail")
+        self.assertEqual(res_base["baselined"], [])
+        self.assertIn(
+            "cannot inherit exception bound to lower raw severity high",
+            res_base["blocking"][0]["reason"],
+        )
+
+        # High -> critical accepted-risk with matching authorized risk acceptance
+        # must fail closed
+        policy_path = arch / "gate-policy.yaml"
+        policy = architecture_tool.load_yaml(policy_path)
+        policy["block"]["verification_levels"]["accepted_risk"] = "V3"
+        architecture_tool.write_yaml(policy_path, policy)
+        escalated_acc = _sample_finding(
+            finding_id="DEMO-RISK-UP",
+            severity="high",
+            calibrated_severity="critical",
+            commit=head,
+            blob_sha=blob,
+            path="app.py",
+            line_start=1,
+            status="accepted-risk",
+            level="V3",
+            verifier_type="human",
+        )
+        _, ver_acc = self._build_verified_review_pair(
+            head=head, findings=[escalated_acc]
+        )
+        acc_fp = architecture_tool.load_yaml(ver_acc)["findings"][0]["fingerprint"]
+        architecture_tool.write_yaml(
+            arch / "risk-acceptances.yaml",
+            {
+                "schema_version": "1.1",
+                "acceptances": [
+                    {
+                        "finding_id": "DEMO-RISK-UP",
+                        "finding_fingerprint": acc_fp,
+                        "accepted_by": "risk-owner",
+                        "approved_by": "policy-owner",
+                        "reason": "Accepted at high severity only.",
+                        "compensating_controls": ["Scoped allowlist"],
+                        "accepted_at": "2026-12-01T00:00:00+00:00",
+                        "expires_on": "2027-03-01",
+                    }
+                ],
+            },
+        )
+        res_acc = architecture_tool.gate_project(
+            self.root, ver_acc, today=date(2026, 12, 16), mode="finding"
+        )
+        self.assertEqual(res_acc["status"], "fail")
+        self.assertEqual(res_acc["accepted_risks"], [])
+        self.assertIn(
+            "cannot inherit risk acceptance bound to lower raw severity high",
+            res_acc["blocking"][0]["reason"],
+        )
+
+        # Downward critical -> high still honors baseline and risk acceptance
+        down_acc = _sample_finding(
+            finding_id="DEMO-RISK-DOWN",
+            severity="critical",
+            calibrated_severity="high",
+            commit=head,
+            blob_sha=blob,
+            path="app.py",
+            line_start=1,
+            status="accepted-risk",
+            level="V3",
+            verifier_type="human",
+        )
+        _, ver_down_acc = self._build_verified_review_pair(
+            head=head, findings=[down_acc]
+        )
+        down_fp = architecture_tool.load_yaml(ver_down_acc)["findings"][0][
+            "fingerprint"
+        ]
+        architecture_tool.write_yaml(
+            arch / "risk-acceptances.yaml",
+            {
+                "schema_version": "1.1",
+                "acceptances": [
+                    {
+                        "finding_id": "DEMO-RISK-DOWN",
+                        "finding_fingerprint": down_fp,
+                        "accepted_by": "risk-owner",
+                        "approved_by": "policy-owner",
+                        "reason": "Accepted at critical severity.",
+                        "compensating_controls": ["Scoped allowlist"],
+                        "accepted_at": "2026-12-01T00:00:00+00:00",
+                        "expires_on": "2027-03-01",
+                    }
+                ],
+            },
+        )
+        res_down_acc = architecture_tool.gate_project(
+            self.root, ver_down_acc, today=date(2026, 12, 16), mode="finding"
+        )
+        self.assertEqual(res_down_acc["status"], "pass", res_down_acc)
+        self.assertEqual(res_down_acc["accepted_risks"], ["DEMO-RISK-DOWN"])
 
     def test_review_diff_correlates_across_commits_and_fingerprint_emits_stable_key(
         self,
@@ -903,6 +1096,7 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
         adr1 = copy.deepcopy(template_decision)
         adr1["schema_version"] = "1.1"
         adr1["decision"]["id"] = "ADR-DEMO-001"
+        adr1["decision"]["decision_makers"] = ["architecture-owner"]
         adr1["decision"]["status"] = "accepted"
         adr1["decision"]["decided_at"] = "2026-12-10T00:00:00+00:00"
         adr1["decision"]["source_review"] = "demo-20261216-verified"
@@ -934,7 +1128,8 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
         self.assertEqual(brief["schema_version"], "1.0")
         self.assertEqual(brief["repository_head"], head)
         self.assertEqual(brief["latest_review_commit"], head)
-        self.assertEqual(brief["freshness"]["status"], "current")
+        self.assertEqual(brief["freshness"]["status"], "dirty-worktree")
+        self.assertTrue(brief["freshness"]["dirty_tree"])
         self.assertEqual(brief["freshness"]["changed_paths_since_review"], 0)
 
         # Active decisions: only ADR-DEMO-002 (ADR-001 superseded, ADR-003 proposed)
@@ -1141,7 +1336,449 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
                     Path(unsafe_target),
                     "content\n",
                     output_format=fmt,
+                    force=True,
                 )
+
+        # In-place overwrite of default .architecture/brief.{md,json} allowed
+        # without --force
+        architecture_tool.write_architecture_brief(
+            self.root,
+            Path(".architecture/brief.md"),
+            "# Updated brief\n",
+            output_format="markdown",
+        )
+        architecture_tool.write_architecture_brief(
+            self.root,
+            Path(".architecture/brief.json"),
+            '{"schema_version": "1.0"}\n',
+            output_format="json",
+        )
+
+        # Existing non-default repository files (README.md, plugin.json) refuse
+        # overwrite without --force, succeed with --force (HENGMU-OWN-001)
+        (self.root / "README.md").write_text("# Original README\n", encoding="utf-8")
+        (self.root / "plugin.json").write_text('{"name": "demo"}\n', encoding="utf-8")
+        for existing_target, fmt in (
+            ("README.md", "markdown"),
+            ("plugin.json", "json"),
+        ):
+            with (
+                self.subTest(existing_target=existing_target),
+                self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError,
+                    "without --force",
+                ),
+            ):
+                architecture_tool.write_architecture_brief(
+                    self.root,
+                    Path(existing_target),
+                    "overwritten\n",
+                    output_format=fmt,
+                )
+        args_force = architecture_tool.build_parser().parse_args(
+            [
+                "brief",
+                "--project",
+                str(self.root),
+                "--output",
+                "README.md",
+                "--force",
+            ]
+        )
+        out_force = io.StringIO()
+        with redirect_stdout(out_force):
+            self.assertEqual(architecture_tool.run(args_force), 0)
+        self.assertIn(
+            "# Architecture Constraint Brief: demo",
+            (self.root / "README.md").read_text(encoding="utf-8"),
+        )
+
+        # Brand-new non-protected output succeeds without --force
+        architecture_tool.write_architecture_brief(
+            self.root,
+            Path("docs/new-brief.md"),
+            "# New brief\n",
+            output_format="markdown",
+        )
+        self.assertTrue((self.root / "docs" / "new-brief.md").is_file())
+
+        # Custom profile governance paths are permanently protected even with --force
+        profile_path = self.root / ".architecture" / "profile.yaml"
+        profile = architecture_tool.load_yaml(profile_path)
+        profile["project"]["constraints_file"] = "docs/custom-constraints.md"
+        profile["project"]["critical_flows_file"] = "docs/custom-flows.md"
+        profile["project"]["review_output"] = "governance/reviews"
+        architecture_tool.write_yaml(profile_path, profile)
+        for custom_target in (
+            "docs/custom-constraints.md",
+            "docs/custom-flows.md",
+            "governance/reviews/brief.md",
+        ):
+            with (
+                self.subTest(custom_target=custom_target),
+                self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError,
+                    "canonical governance artifact",
+                ),
+            ):
+                architecture_tool.write_architecture_brief(
+                    self.root,
+                    Path(custom_target),
+                    "# Clobber\n",
+                    output_format="markdown",
+                    force=True,
+                )
+
+        # Malformed or missing profile.yaml still enforces non-default guard
+        profile_path.write_text("not: [valid\n", encoding="utf-8")
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError, "without --force"
+        ):
+            architecture_tool.write_architecture_brief(
+                self.root, Path("README.md"), "# X\n", output_format="markdown"
+            )
+        profile_path.unlink()
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError, "without --force"
+        ):
+            architecture_tool.write_architecture_brief(
+                self.root, Path("README.md"), "# X\n", output_format="markdown"
+            )
+
+    def test_brief_and_find_latest_review_block_symlinks_and_untrusted_decisions(
+        self,
+    ) -> None:
+        head = self._init_governed_repo()
+        arch = self.root / ".architecture"
+        _, ver_path = self._build_verified_review_pair(head=head, findings=[])
+        ver_sha = architecture_tool.file_sha256(ver_path)
+
+        template_decision = architecture_tool.load_yaml(
+            ROOT / "resources" / "templates" / "architecture-decision.yaml"
+        )
+        valid_adr = copy.deepcopy(template_decision)
+        valid_adr["schema_version"] = "1.1"
+        valid_adr["decision"]["id"] = "ADR-LEGIT-001"
+        valid_adr["decision"]["decision_makers"] = ["architecture-owner"]
+        valid_adr["decision"]["status"] = "accepted"
+        valid_adr["decision"]["decided_at"] = "2026-12-10T00:00:00+00:00"
+        valid_adr["decision"]["source_review"] = "demo-20261216-verified"
+        valid_adr["decision"]["source_review_sha256"] = ver_sha
+        valid_adr["decision"].pop("supersedes", None)
+        valid_adr["decision"].pop("knowledge_selection_path", None)
+        valid_adr["decision"].pop("knowledge_selection_sha256", None)
+        architecture_tool.write_yaml(
+            arch / "reviews" / "2026-12-10-legit.yaml", valid_adr
+        )
+
+        # 1. Forged unauthorized decision_maker trying to supersede ADR-LEGIT-001
+        unauth_adr = copy.deepcopy(valid_adr)
+        unauth_adr["decision"]["id"] = "ADR-ROGUE-MAKER"
+        unauth_adr["decision"]["decision_makers"] = ["rogue-actor"]
+        unauth_adr["decision"]["decided_at"] = "2026-12-16T12:00:00+00:00"
+        unauth_adr["decision"]["supersedes"] = "ADR-LEGIT-001"
+        architecture_tool.write_yaml(
+            arch / "reviews" / "2026-12-16-unauth.yaml", unauth_adr
+        )
+
+        # 2. Authorized maker but missing acceptance_evidence trying to supersede
+        no_ev_adr = copy.deepcopy(valid_adr)
+        no_ev_adr["decision"]["id"] = "ADR-NO-EVIDENCE"
+        no_ev_adr["decision"]["decided_at"] = "2026-12-16T13:00:00+00:00"
+        no_ev_adr["decision"]["supersedes"] = "ADR-LEGIT-001"
+        no_ev_adr["acceptance_evidence"] = []
+        architecture_tool.write_yaml(
+            arch / "reviews" / "2026-12-16-no-evidence.yaml", no_ev_adr
+        )
+
+        # 3. Structurally invalid accepted decision (duplicate option, bad
+        # selected_option, missing keep-current, tier/effects/rejected/elimination)
+        bad_struct = copy.deepcopy(valid_adr)
+        bad_struct["decision"]["id"] = "ADR-BAD-STRUCT"
+        bad_struct["decision"]["decided_at"] = "2026-12-16T14:00:00+00:00"
+        bad_struct["decision"]["supersedes"] = "ADR-LEGIT-001"
+        bad_struct["selected_option"] = "nonexistent-option"
+        bad_struct["options"][0]["id"] = "modular-monolith"
+        bad_struct["options"][0]["complexity_tier"] = "keep-current"
+        bad_struct["options"][0]["quality_attribute_effects"] = [
+            {
+                "attribute": "reliability",
+                "effect": "neutral",
+                "rationale": "Missing auditability attribute effect.",
+            }
+        ]
+        bad_struct["options"][1]["rejected_reasons"] = []
+        bad_struct["options"][0]["rejected_reasons"] = ["still rejected"]
+        bad_struct["hard_eliminations"] = [
+            {
+                "option_id": "nonexistent-option",
+                "rule": "required-constraint-violation",
+                "evidence": ["Invalid target."],
+            }
+        ]
+        architecture_tool.write_yaml(
+            arch / "reviews" / "2026-12-16-bad-struct.yaml", bad_struct
+        )
+
+        # 4. Selected option with rejected_reasons
+        bad_sel_rej = copy.deepcopy(valid_adr)
+        bad_sel_rej["decision"]["id"] = "ADR-SEL-REJECTED"
+        bad_sel_rej["decision"]["decided_at"] = "2026-12-16T15:00:00+00:00"
+        bad_sel_rej["decision"]["supersedes"] = "ADR-LEGIT-001"
+        for opt in bad_sel_rej["options"]:
+            if opt["id"] == bad_sel_rej["selected_option"]:
+                opt["rejected_reasons"] = ["Cannot be rejected when selected."]
+        architecture_tool.write_yaml(
+            arch / "reviews" / "2026-12-16-sel-rejected.yaml", bad_sel_rej
+        )
+
+        # 5. External symlink inside .architecture/reviews/ for a decision YAML
+        with tempfile.TemporaryDirectory() as outside_tmp:
+            outside_dir = Path(outside_tmp)
+            outside_adr = copy.deepcopy(valid_adr)
+            outside_adr["decision"]["id"] = "ADR-OUTSIDE-LINK"
+            outside_adr["decision"]["supersedes"] = "ADR-LEGIT-001"
+            outside_file = outside_dir / "outside-decision.yaml"
+            architecture_tool.write_yaml(outside_file, outside_adr)
+            (arch / "reviews" / "2026-12-16-outside-link.yaml").symlink_to(outside_file)
+
+            brief = architecture_tool.build_architecture_brief(
+                self.root, today=date(2026, 12, 16)
+            )
+            self.assertEqual(
+                [d["id"] for d in brief["active_decisions"]],
+                ["ADR-LEGIT-001"],
+            )
+            untrusted_subjects = {
+                gap["subject"]
+                for gap in brief["unresolved_gaps"]
+                if gap["kind"] == "untrusted-decision"
+            }
+            self.assertEqual(
+                untrusted_subjects,
+                {
+                    "ADR-ROGUE-MAKER",
+                    "ADR-NO-EVIDENCE",
+                    "ADR-BAD-STRUCT",
+                    "ADR-SEL-REJECTED",
+                },
+            )
+            self.assertTrue(
+                any(
+                    gap["kind"] == "invalid-artifact"
+                    and gap["subject"]
+                    == ".architecture/reviews/2026-12-16-outside-link.yaml"
+                    and "escapes configured root" in gap["detail"]
+                    for gap in brief["unresolved_gaps"]
+                )
+            )
+
+            # 6. External symlink for *-verified.yaml blocked by find_latest_review
+            outside_review = outside_dir / "outside-verified.yaml"
+            outside_review.write_text(
+                ver_path.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+            (arch / "reviews" / "2026-12-17-escape-verified.yaml").symlink_to(
+                outside_review
+            )
+            with self.assertRaisesRegex(
+                architecture_tool.ArchitectureError, "escapes configured root"
+            ):
+                architecture_tool.find_latest_review(arch / "reviews")
+
+            brief_with_bad_rev = architecture_tool.build_architecture_brief(
+                self.root, today=date(2026, 12, 16)
+            )
+            self.assertEqual(brief_with_bad_rev["freshness"]["status"], "unknown")
+            self.assertTrue(
+                any(
+                    gap["kind"] == "invalid-artifact"
+                    and "escapes configured root" in gap["detail"]
+                    for gap in brief_with_bad_rev["unresolved_gaps"]
+                )
+            )
+
+            # 7. External symlink for .architecture/reviews directory itself
+            ext_root = Path(outside_tmp) / "repo-symlink-reviews"
+            ext_root.mkdir()
+            _init_git_repo(ext_root)
+            (ext_root / ".architecture").mkdir()
+            (ext_root / ".architecture" / "reviews").symlink_to(outside_dir)
+            brief_symlink_dir = architecture_tool.build_architecture_brief(
+                ext_root, today=date(2026, 12, 16)
+            )
+            self.assertEqual(brief_symlink_dir["freshness"]["status"], "unknown")
+            self.assertTrue(
+                any(
+                    gap["kind"] == "invalid-artifact"
+                    and gap["subject"] == ".architecture/reviews"
+                    and "escapes configured root" in gap["detail"]
+                    for gap in brief_symlink_dir["unresolved_gaps"]
+                )
+            )
+
+    def test_naive_and_malformed_timestamps_do_not_crash_reviews_or_brief(
+        self,
+    ) -> None:
+        head = self._init_governed_repo()
+        arch = self.root / ".architecture"
+        _, ver_aware_path = self._build_verified_review_pair(
+            head=head, findings=[], performed_at="2026-12-16T10:00:00+00:00"
+        )
+        ver_sha = architecture_tool.file_sha256(ver_aware_path)
+
+        # Create a second verified review with an offset-naive timestamp
+        naive_review = copy.deepcopy(architecture_tool.load_yaml(ver_aware_path))
+        naive_review["review"]["id"] = "demo-20261216-naive-verified"
+        naive_review["review"]["performed_at"] = "2026-12-16T11:00:00"
+        ver_naive_path = arch / "reviews" / "2026-12-16-naive-verified.yaml"
+        architecture_tool.write_yaml(ver_naive_path, naive_review)
+
+        # Simulate clean requirements-runtime.lock (no rfc3339-validator)
+        empty_checker = FormatChecker(formats=())
+        with (
+            mock.patch.object(
+                runtime_foundation, "FormatChecker", return_value=empty_checker
+            ),
+            mock.patch.dict(runtime_foundation._SCHEMA_VALIDATOR_CACHE, {}, clear=True),
+            mock.patch.object(runtime_foundation, "_VALIDATED_FILE_CACHE", set()),
+        ):
+            with self.assertRaisesRegex(
+                architecture_tool.ArchitectureError, "must include a timezone"
+            ):
+                architecture_tool.find_latest_review(arch / "reviews")
+
+            # Remove naive review; test naive & malformed decision.decided_at in brief
+            ver_naive_path.unlink()
+            template_decision = architecture_tool.load_yaml(
+                ROOT / "resources" / "templates" / "architecture-decision.yaml"
+            )
+            good_adr = copy.deepcopy(template_decision)
+            good_adr["schema_version"] = "1.1"
+            good_adr["decision"]["id"] = "ADR-GOOD-TS"
+            good_adr["decision"]["decision_makers"] = ["architecture-owner"]
+            good_adr["decision"]["status"] = "accepted"
+            good_adr["decision"]["decided_at"] = "2026-12-10T00:00:00+00:00"
+            good_adr["decision"]["source_review"] = "demo-20261216-verified"
+            good_adr["decision"]["source_review_sha256"] = ver_sha
+            good_adr["decision"].pop("supersedes", None)
+            good_adr["decision"].pop("knowledge_selection_path", None)
+            good_adr["decision"].pop("knowledge_selection_sha256", None)
+            architecture_tool.write_yaml(
+                arch / "reviews" / "2026-12-10-good.yaml", good_adr
+            )
+
+            naive_adr = copy.deepcopy(good_adr)
+            naive_adr["decision"]["id"] = "ADR-NAIVE-TS"
+            naive_adr["decision"]["decided_at"] = "2026-12-16T12:00:00"
+            naive_adr["decision"]["supersedes"] = "ADR-GOOD-TS"
+            architecture_tool.write_yaml(
+                arch / "reviews" / "2026-12-16-naive-adr.yaml", naive_adr
+            )
+
+            bad_adr = copy.deepcopy(good_adr)
+            bad_adr["decision"]["id"] = "ADR-MALFORMED-TS"
+            bad_adr["decision"]["decided_at"] = "not-a-timestamp"
+            bad_adr["decision"]["supersedes"] = "ADR-GOOD-TS"
+            architecture_tool.write_yaml(
+                arch / "reviews" / "2026-12-16-malformed-adr.yaml", bad_adr
+            )
+
+            brief = architecture_tool.build_architecture_brief(
+                self.root, today=date(2026, 12, 16)
+            )
+            self.assertEqual(
+                [d["id"] for d in brief["active_decisions"]], ["ADR-GOOD-TS"]
+            )
+            invalid_subjects = {
+                gap["subject"]
+                for gap in brief["unresolved_gaps"]
+                if gap["kind"] == "invalid-artifact"
+            }
+            self.assertIn(
+                ".architecture/reviews/2026-12-16-naive-adr.yaml", invalid_subjects
+            )
+            self.assertIn(
+                ".architecture/reviews/2026-12-16-malformed-adr.yaml", invalid_subjects
+            )
+
+        # Also test graceful degradation if latest review has a bad performed_at
+        ver_payload = architecture_tool.load_yaml(ver_aware_path)
+        ver_payload["review"]["performed_at"] = "not-a-timestamp"
+        architecture_tool.write_yaml(ver_aware_path, ver_payload)
+        with mock.patch.object(
+            runtime_workflows, "find_latest_review", return_value=ver_aware_path
+        ):
+            brief_bad_rev_ts = architecture_tool.build_architecture_brief(
+                self.root, today=date(2026, 12, 16)
+            )
+        self.assertEqual(brief_bad_rev_ts["freshness"]["status"], "unknown")
+        self.assertTrue(
+            any(
+                gap["kind"] == "invalid-artifact"
+                and gap["subject"]
+                == ".architecture/reviews/2026-12-16-project-verified.yaml"
+                for gap in brief_bad_rev_ts["unresolved_gaps"]
+            )
+        )
+
+    def test_brief_detects_dirty_worktree_for_current_and_stale_commits(self) -> None:
+        self._init_governed_repo()
+        # Ignore reviews directory so writing a review for HEAD keeps worktree clean
+        (self.root / ".gitignore").write_text(
+            ".architecture/reviews/\n", encoding="utf-8"
+        )
+        _git(self.root, "add", ".architecture", ".gitignore")
+        _git(self.root, "commit", "-qm", "Commit control plane and ignore reviews")
+        clean_head = _git(self.root, "rev-parse", "HEAD")
+        self._build_verified_review_pair(head=clean_head, findings=[])
+        self.assertTrue(architecture_tool.git_is_clean(self.root))
+
+        # 1. Clean tree at reviewed commit -> current, dirty_tree=False
+        clean_brief = architecture_tool.build_architecture_brief(
+            self.root, today=date(2026, 12, 16)
+        )
+        self.assertEqual(clean_brief["freshness"]["status"], "current")
+        self.assertFalse(clean_brief["freshness"]["dirty_tree"])
+        self.assertFalse(
+            any(
+                gap["kind"] == "dirty-worktree"
+                for gap in clean_brief["unresolved_gaps"]
+            )
+        )
+        clean_md = architecture_tool.render_architecture_brief_markdown(clean_brief)
+        self.assertIn("worktree: `clean`", clean_md)
+
+        # 2. Uncommitted edit at reviewed commit -> dirty-worktree, dirty_tree=True
+        (self.root / "app.py").write_text(
+            "def handle():\n    return 'dirty'\n", encoding="utf-8"
+        )
+        dirty_brief = architecture_tool.build_architecture_brief(
+            self.root, today=date(2026, 12, 16)
+        )
+        self.assertEqual(dirty_brief["freshness"]["status"], "dirty-worktree")
+        self.assertTrue(dirty_brief["freshness"]["dirty_tree"])
+        dirty_kinds = [gap["kind"] for gap in dirty_brief["unresolved_gaps"]]
+        self.assertIn("dirty-worktree", dirty_kinds)
+        self.assertNotIn("unknown-evidence", dirty_kinds)
+        dirty_md = architecture_tool.render_architecture_brief_markdown(dirty_brief)
+        self.assertIn("`dirty-worktree`", dirty_md)
+        self.assertIn("worktree: `dirty`", dirty_md)
+
+        # 3. Commit change, then dirty again -> preserves stale-commit + dirty_tree=True
+        _git(self.root, "add", "app.py")
+        _git(self.root, "commit", "-qm", "Advance HEAD past review")
+        (self.root / "app.py").write_text(
+            "def handle():\n    return 'stale-and-dirty'\n", encoding="utf-8"
+        )
+        stale_dirty = architecture_tool.build_architecture_brief(
+            self.root, today=date(2026, 12, 16)
+        )
+        self.assertEqual(stale_dirty["freshness"]["status"], "stale-commit")
+        self.assertTrue(stale_dirty["freshness"]["dirty_tree"])
+        stale_dirty_kinds = {gap["kind"] for gap in stale_dirty["unresolved_gaps"]}
+        self.assertIn("stale-review", stale_dirty_kinds)
+        self.assertIn("dirty-worktree", stale_dirty_kinds)
 
     def test_brief_handles_corrupt_artifacts_without_crashing(self) -> None:
         _init_git_repo(self.root)
@@ -1195,7 +1832,7 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
             "v2.0.0",
             "v2.1.0",
             "archive/hengmu-slim-compressed-arm",
-            "benchmarks/ablation/context-manifest.yaml",
+            "benchmarks/ablation/slim-arm-context-manifest.yaml",
             ".architecture/brief.md",
             "Rootloom",
         ):

@@ -69,7 +69,7 @@ Status: active preparation (next minor release).
 Goals:
 
 - **Three-arm ablation evidence**: run the paired evaluation declared in
-  [benchmarks/ablation/context-manifest.yaml](../benchmarks/ablation/context-manifest.yaml)
+  [benchmarks/ablation/slim-arm-context-manifest.yaml](../benchmarks/ablation/slim-arm-context-manifest.yaml)
   comparing the bare model (`base`), the compressed Skill arm pinned at tag
   `archive/hengmu-slim-compressed-arm` (`compressed`), and full Hengmu (`full`).
   Measure recall, precision, groundedness, token cost, and explicitly include

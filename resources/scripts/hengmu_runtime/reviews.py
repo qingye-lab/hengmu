@@ -1086,15 +1086,18 @@ def verify_review_evidence(
 
 
 def find_latest_review(reviews_root: Path) -> Path:
+    resolved_root = reviews_root.resolve()
     candidates: list[tuple[datetime, str, Path]] = []
-    for path in reviews_root.glob("*-verified.yaml"):
-        payload = _facade_fn("validate_review", validate_review)(path)
+    for path in sorted(resolved_root.glob("*-verified.yaml")):
+        safe_path = require_within_root(resolved_root, path, "verified review")
+        payload = _facade_fn("validate_review", validate_review)(safe_path)
         if payload["review"]["verification_state"] != "verified":
             continue
-        performed_at = datetime.fromisoformat(
-            payload["review"]["performed_at"].replace("Z", "+00:00")
+        performed_at = parse_timestamp(
+            str(payload["review"]["performed_at"]),
+            f"{safe_path}:review.performed_at",
         )
-        candidates.append((performed_at, payload["review"]["id"], path))
+        candidates.append((performed_at, payload["review"]["id"], safe_path))
     if not candidates:
         raise ArchitectureError(f"No verified review found in {reviews_root}")
     candidates.sort(key=lambda item: (item[0], item[1], item[2].name))
