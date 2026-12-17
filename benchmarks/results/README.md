@@ -21,3 +21,6 @@ outcome-neutral.
 
 The current release-candidate interpretation is recorded in
 [`benchmarks/reports/1.0.3-model-behavior.md`](../reports/1.0.3-model-behavior.md).
+Pre-release `v1.4` 3-arm ablation evidence (`base` vs `compressed` vs `full` on
+`gpt-6.3-astra`) is recorded in
+[`benchmarks/reports/1.4.0-gpt-6.3-astra-slim-arm-ablation.md`](../reports/1.4.0-gpt-6.3-astra-slim-arm-ablation.md).
