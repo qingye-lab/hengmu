@@ -1,0 +1,134 @@
+schema_version: "1.0"
+treatments:
+  # Three-arm ablation manifest pairing bare model (base), the preserved
+  # compressed Skill arm from tag archive/hengmu-slim-compressed-arm
+  # (commit 9aebe2ca3b45c229bf8a00754c8d3bfb28c4d807, materialized verbatim
+  # under benchmarks/ablation/slim-arm/), and full Hengmu (full) on identical
+  # workflow-required Knowledge from the current commit.
+  - &base_project
+    condition: base
+    skill: project-architecture-audit
+    knowledge_basis: none
+    skill_metadata: []
+    skill_body: []
+    references: []
+    knowledge: []
+    tool_descriptions: [benchmarks/ablation/tool-description.md]
+    artifact_inputs: [$fixture-tree]
+  - <<: *base_project
+    skill: architecture-solution-advisor
+  - <<: *base_project
+    skill: ai-agent-architecture-audit
+  - <<: *base_project
+    skill: architecture-finding-verifier
+
+  - &full_project
+    condition: full
+    skill: project-architecture-audit
+    knowledge_basis: workflow-required
+    skill_metadata: [skills/project-architecture-audit/SKILL.md]
+    skill_body: [skills/project-architecture-audit/SKILL.md]
+    references:
+      - resources/references/review-contract.md
+      - resources/references/project-rules.md
+      - resources/references/knowledge-contract.md
+    knowledge: &project_audit_knowledge
+      - resources/knowledge/foundations/quality-attributes.md
+      - resources/knowledge/foundations/evidence-reasoning.md
+      - resources/knowledge/foundations/proportional-design.md
+      - resources/knowledge/foundations/system-boundaries.md
+      - resources/knowledge/foundations/data-ownership.md
+    tool_descriptions: [benchmarks/ablation/tool-description.md]
+    artifact_inputs: [$fixture-tree]
+  - <<: *full_project
+    skill: architecture-solution-advisor
+    skill_metadata: [skills/architecture-solution-advisor/SKILL.md]
+    skill_body: [skills/architecture-solution-advisor/SKILL.md]
+    references:
+      - skills/architecture-solution-advisor/references/decision-artifact-workflow.md
+      - resources/references/review-contract.md
+      - resources/references/solution-decision-contract.md
+    knowledge: &solution_advisor_knowledge
+      - resources/knowledge/foundations/quality-attributes.md
+      - resources/knowledge/foundations/tradeoff-analysis.md
+      - resources/knowledge/foundations/proportional-design.md
+      - resources/knowledge/foundations/technology-selection.md
+      - resources/knowledge/foundations/evolutionary-architecture.md
+      - resources/knowledge/architecture-styles/web-queue-worker.md
+      - resources/knowledge/architecture-styles/durable-workflow.md
+      - resources/knowledge/architecture-styles/modular-monolith.md
+      - resources/knowledge/architecture-styles/microservices.md
+      - resources/knowledge/decision-guides/request-vs-background-job.md
+      - resources/knowledge/decision-guides/local-first-vs-server-first.md
+      - resources/knowledge/decision-guides/monolith-vs-microservices.md
+      - resources/knowledge/decision-guides/agent-orchestration-selection.md
+      - resources/knowledge/decision-guides/single-agent-vs-multi-agent.md
+      - resources/knowledge/case-studies/queue-worker-before-workflow.md
+      - resources/knowledge/case-studies/server-cache-not-local-first.md
+      - resources/knowledge/case-studies/small-team-modular-saas.md
+      - resources/knowledge/case-studies/single-agent-is-sufficient.md
+  - <<: *full_project
+    skill: ai-agent-architecture-audit
+    skill_metadata: [skills/ai-agent-architecture-audit/SKILL.md]
+    skill_body: [skills/ai-agent-architecture-audit/SKILL.md]
+    references:
+      - resources/references/review-contract.md
+      - resources/references/ai-agent-rules.md
+      - resources/references/knowledge-contract.md
+    knowledge: &ai_agent_audit_knowledge
+      - resources/knowledge/foundations/evidence-reasoning.md
+      - resources/knowledge/domains/ai-agent/overview.md
+      - resources/knowledge/decision-guides/workflow-vs-agent.md
+      - resources/knowledge/decision-guides/single-agent-vs-multi-agent.md
+  - <<: *full_project
+    skill: architecture-finding-verifier
+    skill_metadata: [skills/architecture-finding-verifier/SKILL.md]
+    skill_body: [skills/architecture-finding-verifier/SKILL.md]
+    references:
+      - resources/references/review-contract.md
+      - resources/references/project-rules.md
+    knowledge: &finding_verifier_knowledge
+      - resources/knowledge/foundations/evidence-reasoning.md
+      - resources/knowledge/foundations/quality-attributes.md
+
+  - &slim_project
+    condition: compressed
+    skill: project-architecture-audit
+    knowledge_basis: workflow-required
+    skill_metadata: [benchmarks/ablation/slim-arm/skills/project-architecture-audit/SKILL.md]
+    skill_body: [benchmarks/ablation/slim-arm/skills/project-architecture-audit/SKILL.md]
+    references:
+      - benchmarks/ablation/slim-arm/resources/references/review-contract.md
+      - resources/references/project-rules.md
+      - benchmarks/ablation/slim-arm/resources/references/knowledge-contract.md
+      - benchmarks/ablation/slim-arm/resources/references/audit-run.md
+    knowledge: *project_audit_knowledge
+    tool_descriptions: [benchmarks/ablation/tool-description.md]
+    artifact_inputs: [$fixture-tree]
+  - <<: *slim_project
+    skill: architecture-solution-advisor
+    skill_metadata: [benchmarks/ablation/slim-arm/skills/architecture-solution-advisor/SKILL.md]
+    skill_body: [benchmarks/ablation/slim-arm/skills/architecture-solution-advisor/SKILL.md]
+    references:
+      - benchmarks/ablation/slim-arm/skills/architecture-solution-advisor/references/decision-artifact-workflow.md
+      - benchmarks/ablation/slim-arm/resources/references/review-contract.md
+      - resources/references/solution-decision-contract.md
+    knowledge: *solution_advisor_knowledge
+  - <<: *slim_project
+    skill: ai-agent-architecture-audit
+    skill_metadata: [benchmarks/ablation/slim-arm/skills/ai-agent-architecture-audit/SKILL.md]
+    skill_body: [benchmarks/ablation/slim-arm/skills/ai-agent-architecture-audit/SKILL.md]
+    references:
+      - benchmarks/ablation/slim-arm/resources/references/review-contract.md
+      - resources/references/ai-agent-rules.md
+      - benchmarks/ablation/slim-arm/resources/references/knowledge-contract.md
+      - benchmarks/ablation/slim-arm/resources/references/audit-run.md
+    knowledge: *ai_agent_audit_knowledge
+  - <<: *slim_project
+    skill: architecture-finding-verifier
+    skill_metadata: [benchmarks/ablation/slim-arm/skills/architecture-finding-verifier/SKILL.md]
+    skill_body: [benchmarks/ablation/slim-arm/skills/architecture-finding-verifier/SKILL.md]
+    references:
+      - benchmarks/ablation/slim-arm/resources/references/review-contract.md
+      - resources/references/project-rules.md
+    knowledge: *finding_verifier_knowledge

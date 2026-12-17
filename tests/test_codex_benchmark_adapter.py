@@ -168,6 +168,72 @@ class CodexBenchmarkAdapterTests(unittest.TestCase):
         self.assertIn(str(knowledge[0]), prompt)
         self.assertNotIn("The architecture knowledge catalog is read-only at", prompt)
 
+    def test_slim_arm_compressed_treatment_binds_slim_skill_and_references(
+        self,
+    ) -> None:
+        manifest = codex_benchmark_adapter.load_context_manifest(
+            ROOT,
+            ROOT / "benchmarks" / "ablation" / "slim-arm-context-manifest.yaml",
+        )
+        treatment = codex_benchmark_adapter.treatment_for(
+            manifest,
+            condition="compressed",
+            skill="project-architecture-audit",
+        )
+        compact = codex_benchmark_adapter.resolve_treatment_paths(
+            ROOT,
+            treatment,
+            "skill_body",
+        )
+        references = codex_benchmark_adapter.resolve_treatment_paths(
+            ROOT,
+            treatment,
+            "references",
+        )
+        knowledge = codex_benchmark_adapter.resolve_treatment_paths(
+            ROOT,
+            treatment,
+            "knowledge",
+        )
+        prompt = codex_benchmark_adapter.build_prompt(
+            skill_path=ROOT / "skills" / "project-architecture-audit" / "SKILL.md",
+            knowledge_root=ROOT / "resources" / "knowledge",
+            fixture=ROOT / "benchmarks" / "fixtures" / "account-balance-updates",
+            task="Audit data ownership.",
+            condition="compressed",
+            compact_skill_paths=compact,
+            reference_paths=references,
+            knowledge_paths=knowledge,
+        )
+        self.assertIn(
+            str(
+                ROOT
+                / "benchmarks"
+                / "ablation"
+                / "slim-arm"
+                / "skills"
+                / "project-architecture-audit"
+                / "SKILL.md"
+            ),
+            prompt,
+        )
+        self.assertIn(
+            str(
+                ROOT
+                / "benchmarks"
+                / "ablation"
+                / "slim-arm"
+                / "resources"
+                / "references"
+                / "audit-run.md"
+            ),
+            prompt,
+        )
+        self.assertNotIn(
+            str(ROOT / "skills" / "project-architecture-audit" / "SKILL.md"),
+            prompt,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
