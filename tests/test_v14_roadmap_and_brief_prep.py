@@ -3154,6 +3154,17 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
                 "# Constraints\n\n## Hard constraints\n\n- Real docs constraint.\n",
                 encoding="utf-8",
             )
+            # Directly verify _configured_display_rel falls back to resolved_path
+            # on all platforms (including Windows, where Win32 folds `..` lexically
+            # before following symlinks).
+            self.assertEqual(
+                runtime_workflows._configured_display_rel(
+                    repo,
+                    ".architecture/deep/../constraints.md",
+                    real_constraints,
+                ),
+                "docs/constraints.md",
+            )
             _symlink_or_skip(
                 self, arch / "deep", Path("../docs/sub"), target_is_directory=True
             )
@@ -3163,16 +3174,30 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
                 ".architecture/deep/../constraints.md"
             )
             architecture_tool.write_yaml(profile_path, profile)
+            resolved_target = (repo / ".architecture/deep/../constraints.md").resolve()
             brief_symlink_dotdot = architecture_tool.build_architecture_brief(
                 repo, today=date(2026, 12, 17)
             )
-            doc_constraints = [
-                item
-                for item in brief_symlink_dotdot["hard_constraints"]
-                if item["text"] == "Real docs constraint."
-            ]
-            self.assertEqual(len(doc_constraints), 1)
-            self.assertEqual(doc_constraints[0]["source"], "docs/constraints.md")
+            if resolved_target == real_constraints:
+                doc_constraints = [
+                    item
+                    for item in brief_symlink_dotdot["hard_constraints"]
+                    if item["text"] == "Real docs constraint."
+                ]
+                self.assertEqual(len(doc_constraints), 1)
+                self.assertEqual(doc_constraints[0]["source"], "docs/constraints.md")
+            else:
+                self.assertEqual(resolved_target, arch / "constraints.md")
+                self.assertTrue(
+                    all(
+                        item["source"]
+                        in {
+                            ".architecture/constraints.md",
+                            ".architecture/profile.yaml",
+                        }
+                        for item in brief_symlink_dotdot["hard_constraints"]
+                    )
+                )
 
     def test_brief_dogfood_repository_and_updated_roadmap_contract(self) -> None:
         brief = architecture_tool.build_architecture_brief(ROOT)
