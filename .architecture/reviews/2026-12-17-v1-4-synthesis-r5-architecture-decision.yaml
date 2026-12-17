@@ -1,0 +1,438 @@
+schema_version: '1.2'
+decision:
+  id: ADR-HENGMU-V1-4-SYNTHESIS-2026-12-002
+  source_review: hengmu-20261217-v1-4-synthesis-r5-project-verified
+  source_review_sha256: 9f716dc17dd3df5b08533757eec70682fa070a4c50f4286ebb34e3abc2cb797f
+  decided_at: '2026-12-17T04:48:06.091148+00:00'
+  decision_makers:
+  - architecture-owner
+  status: accepted
+  supersedes: ADR-HENGMU-V1-4-PREP-2026-12-001
+  knowledge_selection_path: .architecture/reviews/inputs/2026-12-17-v1-4-synthesis-r5-decision-knowledge-selection.yaml
+  knowledge_selection_sha256: 8dfeef0d273fe4bf0185c6bed999d084a7c703b05eb8385441daaf624b55dc02
+problem:
+  quality_attributes:
+  - maintainability
+  - deterministic-enforcement
+  - compatibility
+  constraints:
+  - Preserve byte-identical public Skill routing frontmatter, all declared reference
+    paths, CLI contracts, progressive disclosure, and strict auditor/verifier/advisor/remediation
+    role separation across all nine public Skills.
+  - Keep Ground-Truth and realistic-suite expectations completely excluded from Skill
+    prose, model prompts, and Claude --add-dir read boundaries.
+  - Extend benchmark provenance validation in resources/scripts/hengmu_runtime/benchmark.py
+    to support claude-benchmark-adapter alongside codex-benchmark-adapter with fail-closed
+    canonical path binding, transitive sibling tool provenance discovery in scripts/run_behavior_benchmark.py,
+    and zero breakage to historical Codex runs.
+  - Keep offline benchmark adapters, realistic runners, results, and reports strictly
+    excluded from shipped Codex and Agent Plugins runtime archives.
+  - Require independent verification of candidate review hengmu-20261217-v1-4-synthesis-r5-project-candidates
+    at 9fec3ef and explicit architecture-owner authorization before transitioning
+    this proposed Decision to accepted.
+  finding_ids: []
+  assumptions:
+  - Consumers install updated skills/ and resources/scripts/hengmu_runtime/benchmark.py
+    together as part of a versioned Hengmu package.
+  - Regression tests in test_codex_benchmark_adapter.py, test_claude_benchmark_adapter.py,
+    test_realistic_benchmark.py, and test_behavior_benchmark.py remain enforced in
+    CI.
+  known_facts:
+  - Across commits 5fcf41e..9fec3ef, Hengmu synthesized the four benchmarked SKILL.md
+    files (project-architecture-audit, ai-agent-architecture-audit, architecture-finding-verifier,
+    architecture-solution-advisor), cutting Skill body prose by 37.0% vs v1.3.0 (33,039
+    -> 20,813 chars) while keeping frontmatter (2,060 chars), references, CLI workflows,
+    and role separation intact with zero Ground-Truth leakage.
+  - Commit 1ff7afe added Codex JSONL token/tool-call telemetry and retry usage merging
+    in scripts/codex_benchmark_adapter.py, an anti-leak read-only Claude Code adapter
+    in scripts/claude_benchmark_adapter.py, and a dual-backend realistic multi-file
+    benchmark runner in scripts/run_realistic_benchmark.py; commit 829a14a updated
+    resources/scripts/hengmu_runtime/benchmark.py with an explicit adapter allowlist
+    and canonical path check and registered the two new benchmark scripts in scripts/validate_repository.py.
+  - Commit 9fec3ef closed both candidate findings surfaced at 7d6398a by adding pure
+    AST-based transitive sibling import discovery (_discover_sibling_python_imports)
+    in scripts/run_behavior_benchmark.py (ensuring imported helpers such as scripts/codex_benchmark_adapter.py
+    are hashed in provenance.tools and tracked in dirty-tree closure, with regression
+    coverage in tests/test_behavior_benchmark.py) and reconciling the two Claude baseline
+    cells in benchmarks/reports/1.4.0-dual-model-ablation-and-realistic.md (line 72
+    Forbidden recommendation hits = 1; line 76 Decision stability = 0.833) against
+    authoritative *-score.json projections.
+  - Dual-model evaluation at clean commit 7cb5cef across gpt-6.3-astra and claude-sonnet-5-5
+    recorded 180 adversarial trials (30 per arm per model, usage_trials=30, 1.000
+    precision / 0 FP, 0.923 & 0.872 recall, 1.000 decision accuracy, 1.000 required
+    knowledge coverage, 0.000 over-design on v1.4 synth full) and 18 realistic multi-file
+    trials (100% recall, 100% evidence validity, 0 benign trap hits, 0 forbidden recommendations
+    on v1.4 synth full).
+  - Independent V2 adversarial verification at 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    executed 437 isolated checks across 9 categories (Codex adapter, Claude adapter
+    --add-dir isolation and stream-json parsing, realistic runner anti-leak and evidence
+    enforcement, behavior runner AST sibling import cycle/symlink/dirty-tree safety,
+    runtime benchmark provenance allowlisting and archived verification of all 9 v1.4
+    runs, synthesized Skill contract/frontmatter/reference/anti-leak checks, cell-by-cell
+    report verification with zero transcription errors, PII/privacy scan, and dual-format
+    plugin packaging smoke check), confirming zero remaining defects across all 31
+    rules and 6 critical flows in 2026-12-17-v1-4-synthesis-r5-project-verified.yaml
+    (SHA-256 9f716dc17dd3df5b08533757eec70682fa070a4c50f4286ebb34e3abc2cb797f).
+  - The deterministic test-results evidence run test-results-20261217t043158316826z-9fec3ef630a9.yaml
+    (SHA-256 cee38cf7f62370df4d3d3dc2c424a2531397ee00510227b631862d0012de3f9b) passed
+    303 tests and 196 subtests (499 JUnit testcases, 0 failures/errors/skipped) on
+    clean HEAD 9fec3ef, with ruff, strict mypy (39 source files), validate_repository,
+    76% runtime branch coverage (>= 68%), and 90% changed-line coverage vs a2209ab
+    (>= 90%).
+  - Decision knowledge selection .architecture/reviews/inputs/2026-12-17-v1-4-synthesis-r5-decision-knowledge-selection.yaml
+    (SHA-256 8dfeef0d273fe4bf0185c6bed999d084a7c703b05eb8385441daaf624b55dc02) and
+    compact context .architecture/reviews/inputs/2026-12-17-v1-4-synthesis-r5-decision-knowledge-context.yaml
+    bind root .architecture/profile.yaml and .architecture/repository-facts.yaml with
+    10 selected entries.
+  - On 2026-12-17, the user acting as architecture-owner explicitly authorized accepting
+    this public-contract and v1.4 synthesis closure decision for branch feat/v1.4-roadmap-and-brief-prep
+    once independent V2 verification confirmed zero unresolved defects.
+  unknowns:
+  - Hosted multi-OS GitHub Actions outcomes (Ubuntu, macOS, Windows) after push.
+knowledge_snapshot:
+- id: domain.plugin-platform
+  version: 1.0.0
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+- id: domain.test-automation-platform
+  version: 1.0.0
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+- id: foundation.evolutionary-architecture
+  version: 1.0.0
+  sha256: b9b125fa34bdeb346145f926210f7052d60d8f3b5f4e225cf1aa0fdb6a7888e5
+- id: foundation.proportional-design
+  version: 1.0.0
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+- id: foundation.quality-attributes
+  version: 1.0.0
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+- id: foundation.technology-selection
+  version: 1.0.0
+  sha256: ce43c17d29cc79ad65c0f1a551a938f3fec642d1e75070b98d4aa3336ddf882d
+- id: foundation.tradeoff-analysis
+  version: 1.0.0
+  sha256: 058c9756ba4d9306f42e0fb49365aff3564f3545e103c05812040ce2c9f8b9d5
+- id: decision.local-first-vs-server-first
+  version: 2.0.0
+  sha256: e240200929e13e48276dc33d036e5f2547c00911b712a9a45fe2f2a0012540c8
+- id: decision.optimistic-vs-pessimistic-update
+  version: 2.0.0
+  sha256: 935e92047bb3a9ce3b4ba8484b5cecc28c5c981a1c61453aff31bb892854ff64
+- id: decision.state-management
+  version: 2.0.0
+  sha256: 486710b4fc5f052821b04c3706c133dac7cd25f6965b8fcf23d9faf2764baa66
+options:
+- id: keep-current
+  title: Adopt the v1.4 synthesized Skills, multi-adapter provenance allowlist, transitive
+    sibling import provenance, and dual-model benchmark suite while retaining full
+    v1.x offline plugin contracts
+  complexity_tier: keep-current
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Cuts Skill body prose across the four benchmarked Skills by 37.0% while eliminating
+    false positives (1.000 precision on both gpt-6.3-astra and claude-sonnet-5-5),
+    lifting recall (0.923 / 0.872), and preserving 100% decision accuracy and required
+    knowledge coverage.
+  - Extends benchmark provenance validation in hengmu_runtime/benchmark.py to accept
+    both codex-benchmark-adapter and claude-benchmark-adapter with fail-closed canonical
+    path binding and closes transitive sibling helper provenance via AST inspection
+    in scripts/run_behavior_benchmark.py.
+  - Keeps all offline benchmark adapters, runners, results, and reports outside shipped
+    plugin archives (351 Codex ZIP entries / 343 Agent Plugins ZIP entries [342 collected
+    runtime files + plugin.json], zero benchmark or script leaks) with 100% agreement
+    between narrative reports and deterministic *-score.json projections.
+  - Retains the additive v1.4-prep finding.schema.json (calibrated_severity) and read-only
+    brief contracts from ADR-HENGMU-V1-4-PREP-2026-12-001 with zero breaking v1.x
+    migrations.
+  liabilities:
+  - Requires maintaining two CLI benchmark adapters (Codex and Claude) and static
+    sibling import discovery in scripts/ as external CLI flags evolve.
+  - Keeps sibling helper discovery scoped to same-directory .py modules inside scripts/
+    (sufficient for flat script layouts, requiring updates if nested packages are
+    added under scripts/).
+  assumptions:
+  - Regression tests in test_codex_benchmark_adapter.py, test_claude_benchmark_adapter.py,
+    test_realistic_benchmark.py, and test_behavior_benchmark.py remain enforced in
+    CI.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: improves
+    rationale: Trimming 37.0% of repetitive Skill prose while anchoring explicit calibration
+      and citation rules simplifies Skill maintenance and review clarity without adding
+      runtime dependencies.
+  - attribute: deterministic-enforcement
+    effect: improves
+    rationale: Canonical adapter path enforcement in hengmu_runtime/benchmark.py and
+      AST-based transitive sibling import provenance in run_behavior_benchmark.py
+      close spoofing and dirty-helper blind spots while preserving all deterministic
+      project gate invariants.
+  - attribute: compatibility
+    effect: neutral
+    rationale: Public Skill names, YAML frontmatter, CLI commands, schemas, and historical
+      Codex/Claude archived benchmark runs remain 100% backward-compatible.
+  business_fit: Directly fulfills the v1.4 dual-model ablation, Skill synthesis, and
+    realistic multi-file evidence milestones without adding hosted runtime complexity.
+  team_fit: Uses pure Python stdlib plus existing PyYAML/jsonschema dependencies and
+    local CLI adapters manageable by a single maintainer.
+  evolution_fit: Preserves local-first offline file contracts and keeps future Skill
+    or adapter refinements reversible without breaking v1.x consumers.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: low
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: 2
+    quality_fit: 2
+    team_fit: 2
+    implementation: 2
+    operations: 2
+    migration: 2
+    reversibility: 2
+    cost: 2
+    maturity: 2
+    lock_in: 2
+    evolution: 2
+  rejected_reasons: []
+- id: adopt-raw-slim-arm-skills
+  title: Replace skills/ verbatim with the raw archive/hengmu-slim-compressed-arm
+    Skills and drop dual-model benchmark validation
+  complexity_tier: low
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Cuts Skill body prose further (-58.9% vs v1.3.0 instead of -37.0%).
+  - Avoids maintaining a Claude benchmark adapter and multi-adapter provenance check.
+  liabilities:
+  - Re-introduces documented raw slim-arm regressions observed across both models
+    (lower precision with 2-3 FP vs 0 FP, lower recall, lower severity agreement,
+    and 83.3% vs 100% required knowledge coverage on gpt-6.3-astra).
+  - Leaves v1.4 Skill quality claims supported by only a single model family without
+    cross-model or realistic multi-file validation.
+  assumptions:
+  - Shorter Skill body prose alone outweighs empirical precision, recall, severity
+    calibration, and cross-model evidence.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: degrades
+    rationale: Removing calibration and citation guardrails degrades audit predictability
+      and increases manual verification churn.
+  - attribute: deterministic-enforcement
+    effect: neutral
+    rationale: Deterministic runtime gates are unchanged, but benchmark evidence coverage
+      weakens to a single model family.
+  - attribute: compatibility
+    effect: neutral
+    rationale: Public Skill names and CLI contracts remain unchanged.
+  business_fit: Fails the v1.4 quality-preservation bar established in the baseline
+    ablation report.
+  team_fit: Saves minimal code maintenance while leaving blind spots on non-Codex
+    model surfaces.
+  evolution_fit: Discards empirical cross-model telemetry needed to guide future Skill
+    iterations.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: low
+  reversibility: easy
+  cost: low
+  technical_maturity: stable
+  lock_in: low
+  tradeoff_scores:
+    business_fit: -1
+    quality_fit: -1
+    team_fit: 0
+    implementation: 2
+    operations: 1
+    migration: 1
+    reversibility: 2
+    cost: 2
+    maturity: 1
+    lock_in: 0
+    evolution: -1
+  rejected_reasons:
+  - Empirically inferior to v1.4 synthesized Skills across both gpt-6.3-astra and
+    claude-sonnet-5-5 on precision, recall, severity agreement, and knowledge citation
+    coverage.
+- id: hosted-eval-service-and-unrestricted-adapters
+  title: Introduce a hosted multi-model benchmark service and remove strict adapter
+    path allowlisting
+  complexity_tier: high
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Could automate arbitrary remote model providers without maintaining local CLI
+    subprocesses or strict adapter path allowlists.
+  liabilities:
+  - Violates Hengmu's offline local-first architecture constraint and introduces network/credential
+    surface and hosted operating cost.
+  - Removing adapter path allowlisting in hengmu_runtime/benchmark.py allows arbitrary
+    scripts to spoof recognized benchmark adapter IDs in provenance records.
+  assumptions:
+  - Maintainers are willing to operate a hosted evaluation service and relax cryptographic
+    provenance checks.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: degrades
+    rationale: Operating a hosted evaluation service expands maintenance surface disproportionately
+      for a single-maintainer offline plugin.
+  - attribute: deterministic-enforcement
+    effect: degrades
+    rationale: Relaxing adapter path allowlists directly weakens fail-closed benchmark
+      provenance verification.
+  - attribute: compatibility
+    effect: degrades
+    rationale: Breaks Hengmu's offline-only local CLI contract and introduces external
+      service lock-in.
+  business_fit: Violates explicit non-goals in .architecture/constraints.md (no hosted
+    service or required network runtime).
+  team_fit: Unsuitable for a single-maintainer open-source plugin with constrained
+    budget.
+  evolution_fit: Adds high operational lock-in without solving any verified product
+    gap.
+  implementation_complexity: high
+  operational_complexity: high
+  migration_risk: high
+  reversibility: difficult
+  cost: high
+  technical_maturity: emerging
+  lock_in: high
+  tradeoff_scores:
+    business_fit: -2
+    quality_fit: -2
+    team_fit: -2
+    implementation: -2
+    operations: -2
+    migration: -2
+    reversibility: -2
+    cost: -2
+    maturity: 0
+    lock_in: -2
+    evolution: -2
+  rejected_reasons:
+  - Hard-eliminated because it violates Hengmu's offline local-first redline and weakens
+    fail-closed benchmark adapter provenance validation.
+selected_option: keep-current
+rationale: 'Adopt the verified Hengmu v1.4 synthesized Skills, multi-adapter provenance
+  validation in resources/scripts/hengmu_runtime/benchmark.py, AST-based transitive
+  sibling tool provenance in scripts/run_behavior_benchmark.py, Codex/Claude telemetry
+  adapters, realistic multi-file runner, and reconciled dual-model evidence at commit
+  9fec3ef630a9600ab0bb3158b14f97d947f7c8d9 under the explicit 2026-12-17 authorization
+  of the user (architecture-owner), superseding ADR-HENGMU-V1-4-PREP-2026-12-001 while
+  retaining all additive v1.4-prep contracts. Independent V2 verification (437 adversarial
+  probes, 0 failures) confirmed zero unresolved defects across all 31 rules and 6
+  critical flows: synthesized Skills cut body prose by 37.0% with byte-identical frontmatter,
+  references, CLI workflows, progressive disclosure, and role separation while achieving
+  1.000 precision, 1.000 decision accuracy, 1.000 required knowledge coverage, and
+  0.000 over-design across both tested model families, and all benchmark tooling stays
+  excluded from shipped runtime packages.'
+revisit_triggers:
+- Reopen immediately if independent verification or cross-platform CI surfaces a critical
+  or high defect in synthesized Skills, benchmark provenance, or runtime packaging.
+- Reopen if nested Python helper packages are introduced under scripts/ beyond flat
+  sibling .py modules discovered by _discover_sibling_python_imports.
+- Reopen if a third model surface or a breaking benchmark run schema (beyond 1.5)
+  is added to hengmu_runtime/benchmark.py.
+acceptance_evidence:
+- Explicit user (architecture-owner) authorization on 2026-12-17 approving acceptance
+  of ADR-HENGMU-V1-4-SYNTHESIS-2026-12-002 for v1.4 prep and synthesis closure on
+  branch feat/v1.4-roadmap-and-brief-prep upon passing independent V2 verification.
+- Independent V2 verification review 2026-12-17-v1-4-synthesis-r5-project-verified.yaml
+  (SHA-256 9f716dc17dd3df5b08533757eec70682fa070a4c50f4286ebb34e3abc2cb797f) at commit
+  9fec3ef630a9600ab0bb3158b14f97d947f7c8d9 confirming 0 remaining defects across all
+  31 rules, 6 critical flows, and 437 isolated adversarial probes.
+- Clean deterministic test evidence .architecture/evidence/test-results-20261217t043158316826z-9fec3ef630a9.yaml
+  (SHA-256 cee38cf7f62370df4d3d3dc2c424a2531397ee00510227b631862d0012de3f9b) with
+  303 tests and 196 subtests (499 JUnit cases, 0 failures/errors/skipped), ruff, strict
+  mypy (39 source files), validate_repository, 76% runtime branch coverage (>= 68%),
+  and 90% changed-line coverage (>= 90%).
+- Decision knowledge selection .architecture/reviews/inputs/2026-12-17-v1-4-synthesis-r5-decision-knowledge-selection.yaml
+  (SHA-256 8dfeef0d273fe4bf0185c6bed999d084a7c703b05eb8385441daaf624b55dc02) and compact
+  context .architecture/reviews/inputs/2026-12-17-v1-4-synthesis-r5-decision-knowledge-context.yaml
+  validated against project profile and Selector source anchor.
+hard_eliminations:
+- option_id: hosted-eval-service-and-unrestricted-adapters
+  rule: Repository constraints prohibit required hosted runtimes and weakening fail-closed
+    provenance validation.
+  evidence:
+  - .architecture/constraints.md prohibits hosted services and requires offline local
+    operation.
+  - tests/test_behavior_benchmark.py enforces fail-closed rejection of spoofed adapter
+    paths and missing recognized adapters in hengmu_runtime/benchmark.py.
+migration:
+  affected_paths:
+  - .architecture/evidence-providers.yaml
+  - .codex-plugin/plugin.json
+  - plugin.json
+  - resources/schemas/finding.schema.json
+  - resources/scripts/architecture_tool.py
+  - resources/scripts/artifact_types.py
+  - resources/scripts/build_project_profile.py
+  - resources/scripts/fingerprint_artifact.py
+  - resources/scripts/hengmu_runtime/__init__.py
+  - resources/scripts/hengmu_runtime/benchmark.py
+  - resources/scripts/hengmu_runtime/cli.py
+  - resources/scripts/hengmu_runtime/control_plane.py
+  - resources/scripts/hengmu_runtime/decisions.py
+  - resources/scripts/hengmu_runtime/foundation.py
+  - resources/scripts/hengmu_runtime/gate.py
+  - resources/scripts/hengmu_runtime/providers.py
+  - resources/scripts/hengmu_runtime/reviews.py
+  - resources/scripts/hengmu_runtime/selector_provenance.py
+  - resources/scripts/hengmu_runtime/workflows.py
+  - resources/scripts/inspect_repository.py
+  - resources/scripts/knowledge_model.py
+  - resources/scripts/select_knowledge.py
+  - resources/scripts/validate_coverage.py
+  - resources/templates/critical-flows.md
+  - resources/templates/knowledge-selection.yaml
+  - resources/templates/review.yaml
+  - scripts/claude_benchmark_adapter.py
+  - scripts/codex_benchmark_adapter.py
+  - scripts/run_behavior_benchmark.py
+  - scripts/run_realistic_benchmark.py
+  - scripts/validate_repository.py
+  - skills/ai-agent-architecture-audit/SKILL.md
+  - skills/architecture-finding-verifier/SKILL.md
+  - skills/architecture-solution-advisor/SKILL.md
+  - skills/mobile-architecture-audit/SKILL.md
+  - skills/project-architecture-audit/SKILL.md
+  - benchmarks/reports/1.4.0-dual-model-ablation-and-realistic.md
+  - benchmarks/reports/1.4.0-gpt-6.3-astra-slim-arm-ablation.md
+  - benchmarks/results/README.md
+  - tests/test_behavior_benchmark.py
+  - tests/test_claude_benchmark_adapter.py
+  - tests/test_codex_benchmark_adapter.py
+  - tests/test_realistic_benchmark.py
+  slices:
+  - 'v1.4 Skill synthesis: update skills/{project-architecture-audit,ai-agent-architecture-audit,architecture-finding-verifier,architecture-solution-advisor}/SKILL.md
+    preserving byte-identical frontmatter, references, CLI commands, progressive disclosure,
+    and role separation with zero Ground-Truth leakage.'
+  - 'Multi-adapter benchmark provenance: extend resources/scripts/hengmu_runtime/benchmark.py
+    with canonical path allowlisting for codex-benchmark-adapter and claude-benchmark-adapter
+    and add AST-based transitive sibling import provenance discovery in scripts/run_behavior_benchmark.py
+    while preserving full backward compatibility with historical runs.'
+  - 'Dual-model telemetry, realistic runner, and reconciled reporting: ship Codex
+    JSONL telemetry in scripts/codex_benchmark_adapter.py, read-only anti-leak Claude
+    adapter in scripts/claude_benchmark_adapter.py, realistic multi-file runner in
+    scripts/run_realistic_benchmark.py, register them in scripts/validate_repository.py,
+    and keep all benchmark scripts/results excluded from shipped plugin packages.'
+  - Retain additive v1.4-prep schema and brief contracts (resources/schemas/finding.schema.json
+    and hengmu_runtime/) from ADR-HENGMU-V1-4-PREP-2026-12-001 with zero breaking
+    v1.x data migration.
+  rollback: Revert commits 5fcf41e..9fec3ef (or reinstall the prior versioned package);
+    because all Skill frontmatter, schemas, and benchmark provenance additions are
+    strictly backward-compatible and no historical artifacts are mutated, rollback
+    requires no data migration.
+  validation:
+  - Require validate-review, validate-coverage, verify-evidence, validate-decision
+    --project . --review .architecture/reviews/2026-12-17-v1-4-synthesis-r5-project-verified.yaml,
+    validate-evidence-run --require-passed, and validate-project to exit 0.
+  - Require doctor, gate --project . --stage all --base-commit main, validate-history-anchors
+    --verify-selector-inputs, scripts/validate_repository.py, brief --format json,
+    ruff, strict mypy, pytest (303 tests / 196 subtests), and archived provenance
+    checks on all 9 v1.4 adversarial runs to exit 0 on the clean committed HEAD.
