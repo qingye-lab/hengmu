@@ -1839,16 +1839,16 @@ def write_architecture_brief(
             target.name not in {"", ".", ".."}
             and (target.parent.resolve() / target.name).is_symlink()
         )
-    except (OSError, RuntimeError) as exc:
-        raise ArchitectureError(
-            f"Cannot write brief output {output_path}: {exc}"
-        ) from exc
     except ArchitectureError as exc:
         if str(exc).startswith("Cannot resolve brief output"):
             raise ArchitectureError(
                 f"Cannot write brief output {output_path}: {exc}"
             ) from exc
         raise
+    except (OSError, RuntimeError) as exc:
+        raise ArchitectureError(
+            f"Cannot write brief output {output_path}: {exc}"
+        ) from exc
     if is_symlink_target:
         raise ArchitectureError(
             f"Refusing to write brief output through symlink: {target}"

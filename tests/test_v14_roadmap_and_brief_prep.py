@@ -2860,11 +2860,25 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
                 output_format="markdown",
             )
 
+        # Escape error must preserve its exact message without Cannot write prefix
+        with self.assertRaises(architecture_tool.ArchitectureError) as escape_ctx:
+            architecture_tool.write_architecture_brief(
+                self.root,
+                Path("../escape.md"),
+                "# Brief\n",
+                output_format="markdown",
+            )
+        self.assertIn("brief output escapes configured root", str(escape_ctx.exception))
+        self.assertNotIn("Cannot write brief output", str(escape_ctx.exception))
+
+        # Symlink-loop project root on validate-project and gate --project exits 2
         for cli_args in (
+            ["validate-project", str(self.root / "loop_a")],
+            ["gate", "--project", str(self.root / "loop_a")],
             ["brief", "--project", str(self.root), "--output", "~nosuchuser_zz/o.md"],
             ["brief", "--project", "~nosuchuser_zz"],
         ):
-            with self.subTest(unresolvable_user_cli=cli_args):
+            with self.subTest(unresolvable_cli=cli_args):
                 proc_tilde = subprocess.run(
                     [
                         sys.executable,

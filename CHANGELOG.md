@@ -50,13 +50,14 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
-- Harden `require_within_root`, `resolve_from_root`, `find_latest_review`,
-  `build_architecture_brief`, and `write_architecture_brief` against escaping
-  symlinks, non-regular files, mixed-case canonical governance overwrites,
-  non-UTF-8 inputs, unresolvable `~user` paths, and symlink-loop path
-  resolution (`OSError`/`RuntimeError` across Python 3.11–3.14) so read-only
-  `brief` degrades gracefully (exit code `0`) and write/validation paths fail
-  closed with CLI exit code `2`.
+- Harden `require_within_root`, `resolve_from_root`, `validate_project`,
+  `gate_project`, `find_latest_review`, `build_architecture_brief`, and
+  `write_architecture_brief` against escaping symlinks, non-regular files,
+  mixed-case canonical governance overwrites, non-UTF-8 inputs, unresolvable
+  `~user` paths, and symlink-loop path resolution (`OSError`/`RuntimeError`
+  across Python 3.11–3.14) so read-only `brief` degrades gracefully (exit code
+  `0`) and failing write or validation invocations exit cleanly with CLI exit
+  code `2` instead of uncaught tracebacks.
 - Fix Windows CRLF/LF line-ending drift in `tests/test_p0_trust_kernel.py` and
   directory symlink handling (`target_is_directory=True`) in
   `tests/test_v14_roadmap_and_brief_prep.py` for cross-platform CI stability.

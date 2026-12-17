@@ -39,6 +39,7 @@ from hengmu_runtime.foundation import (
     repository_identities_match,
     require_within_root,
     resolve_from_root,
+    resolve_path,
     validate_profile_review_requirements,
 )
 from hengmu_runtime.providers import validate_evidence_run
@@ -1077,7 +1078,7 @@ def gate_project(
     mode: str = "all",
     base_commit: str | None = None,
 ) -> dict[str, Any]:
-    project_root = project_root.resolve()
+    project_root = resolve_path(project_root, "project root")
     return gate_from_config(
         project_root,
         project_root / ".architecture",
