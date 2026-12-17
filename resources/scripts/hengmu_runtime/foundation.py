@@ -217,7 +217,7 @@ def _load_yaml_with_digest(path: Path) -> tuple[dict[str, Any], str]:
         return copy.deepcopy(cached), digest
     try:
         value = load_yaml_text(raw_bytes.decode("utf-8"))
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, UnicodeDecodeError) as exc:
         raise ArchitectureError(f"Invalid YAML in {path}: {exc}") from exc
     if not isinstance(value, dict):
         raise ArchitectureError(f"Expected a YAML mapping in {path}")
@@ -310,9 +310,14 @@ def finding_fingerprint(subject_id: str, finding: dict[str, Any]) -> str:
 def effective_finding_severity(finding: dict[str, Any]) -> str:
     """Return ``calibrated_severity`` when set, otherwise ``severity``.
 
-    Preserves ``finding['severity']`` unchanged so existing v1.x
-    ``finding_fingerprint`` digests and historical waivers remain stable.
+    Always validates the raw ``severity`` field first so an invalid base
+    severity cannot be masked by a valid ``calibrated_severity``. Preserves
+    ``finding['severity']`` unchanged so existing v1.x ``finding_fingerprint``
+    digests and historical waivers remain stable.
     """
+    severity = finding.get("severity")
+    if not isinstance(severity, str) or severity not in SEVERITY_ORDER:
+        raise ArchitectureError(f"Invalid severity value: {severity!r}")
     calibrated = finding.get("calibrated_severity")
     if calibrated is not None:
         if not isinstance(calibrated, str) or calibrated not in SEVERITY_ORDER:
@@ -320,9 +325,6 @@ def effective_finding_severity(finding: dict[str, Any]) -> str:
                 f"Invalid calibrated_severity value: {calibrated!r}"
             )
         return calibrated
-    severity = finding.get("severity")
-    if not isinstance(severity, str) or severity not in SEVERITY_ORDER:
-        raise ArchitectureError(f"Invalid severity value: {severity!r}")
     return severity
 
 

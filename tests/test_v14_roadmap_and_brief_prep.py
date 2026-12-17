@@ -434,6 +434,17 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
             architecture_tool.ArchitectureError, "Invalid severity"
         ):
             architecture_tool.effective_finding_severity({"severity": "bogus"})
+        # Valid calibrated_severity must never mask an invalid or missing raw severity
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError, "Invalid severity"
+        ):
+            architecture_tool.effective_finding_severity(
+                {"severity": "bogus", "calibrated_severity": "high"}
+            )
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError, "Invalid severity"
+        ):
+            architecture_tool.effective_finding_severity({"calibrated_severity": "low"})
 
         # additionalProperties: false remains strictly enforced
         extra = _sample_finding(severity="high")
@@ -1810,6 +1821,596 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
         self.assertIn(".architecture/risk-acceptances.yaml", invalid_subjects)
         self.assertIn(".architecture/baseline.yaml", invalid_subjects)
         self.assertIn(".architecture/reviews", invalid_subjects)
+
+    def test_brief_blocks_external_control_plane_symlinks_and_partial_profile_pollution(
+        self,
+    ) -> None:
+        # Probes 1/1B/1C/3/4/7: .architecture dir and all 6 control-plane files
+        # pointing outside the repository must never leak external content.
+        with tempfile.TemporaryDirectory() as outside_tmp:
+            outside = Path(outside_tmp).resolve()
+            outside_arch = outside / "outside-arch"
+            outside_arch.mkdir()
+            (outside_arch / "reviews").mkdir()
+
+            # Build realistic outside control-plane artifacts with unique sentinels
+            seed_repo = outside / "seed-repo"
+            seed_repo.mkdir()
+            _init_git_repo(seed_repo)
+            seed_args = architecture_tool.build_parser().parse_args(
+                [
+                    "init-project",
+                    "--repo",
+                    str(seed_repo),
+                    "--name",
+                    "SECRET-OUTSIDE-PROFILE",
+                    "--id",
+                    "secret-outside-id",
+                    "--type",
+                    "backend-api",
+                    "--quality",
+                    "reliability",
+                    "--review",
+                    "project-architecture",
+                ]
+            )
+            architecture_tool.init_project(seed_args)
+            outside_profile = architecture_tool.load_yaml(
+                seed_repo / ".architecture" / "profile.yaml"
+            )
+            outside_profile["project"]["business_context"]["required_stack"] = [
+                "SECRET-PROFILE-STACK-LEAK"
+            ]
+            architecture_tool.write_yaml(outside_arch / "profile.yaml", outside_profile)
+            (outside_arch / "constraints.md").write_text(
+                "# Constraints\n\n## Secret\n\n- SECRET-CONSTRAINTS-LEAK\n",
+                encoding="utf-8",
+            )
+            (outside_arch / "critical-flows.md").write_text(
+                "# Critical flows\n\n## SECRET-FLOW-LEAK\n\n"
+                "- Trigger: secret\n- Authoritative owner: secret-owner\n",
+                encoding="utf-8",
+            )
+            outside_policy = architecture_tool.load_yaml(
+                seed_repo / ".architecture" / "gate-policy.yaml"
+            )
+            fp_hex = "a" * 64
+            outside_policy["waivers"] = [
+                {
+                    "finding_id": "SECRET-WAIVER-LEAK",
+                    "reason": "SECRET-POLICY-LEAK",
+                    "finding_fingerprint": fp_hex,
+                    "owner": "secret-owner",
+                    "approved_by": "policy-owner",
+                    "expires_on": "2027-06-01",
+                }
+            ]
+            architecture_tool.write_yaml(
+                outside_arch / "gate-policy.yaml", outside_policy
+            )
+            architecture_tool.write_yaml(
+                outside_arch / "risk-acceptances.yaml",
+                {
+                    "schema_version": "1.1",
+                    "acceptances": [
+                        {
+                            "finding_id": "SECRET-RISK-LEAK",
+                            "finding_fingerprint": fp_hex,
+                            "accepted_by": "risk-owner",
+                            "approved_by": "policy-owner",
+                            "reason": "SECRET-RISK-REASON-LEAK",
+                            "compensating_controls": ["SECRET-CONTROL"],
+                            "accepted_at": "2026-12-01T00:00:00+00:00",
+                            "expires_on": "2027-06-01",
+                        }
+                    ],
+                },
+            )
+            architecture_tool.write_yaml(
+                outside_arch / "baseline.yaml",
+                {
+                    "schema_version": "1.1",
+                    "findings": [
+                        {
+                            "id": "SECRET-BASE-LEAK",
+                            "finding_fingerprint": fp_hex,
+                            "reason": "SECRET-BASELINE-REASON-LEAK",
+                            "owner": "secret-owner",
+                            "recorded_on": "2026-11-01",
+                            "expires_on": "2027-06-01",
+                        }
+                    ],
+                },
+            )
+
+            sentinels = (
+                "SECRET-OUTSIDE-PROFILE",
+                "secret-outside-id",
+                "SECRET-PROFILE-STACK-LEAK",
+                "SECRET-CONSTRAINTS-LEAK",
+                "SECRET-FLOW-LEAK",
+                "SECRET-WAIVER-LEAK",
+                "SECRET-POLICY-LEAK",
+                "SECRET-RISK-LEAK",
+                "SECRET-RISK-REASON-LEAK",
+                "SECRET-BASE-LEAK",
+                "SECRET-BASELINE-REASON-LEAK",
+            )
+
+            # 1. .architecture directory itself is an outside symlink
+            repo_dir_link = outside / "repo-arch-symlink"
+            repo_dir_link.mkdir()
+            _init_git_repo(repo_dir_link)
+            (repo_dir_link / ".architecture").symlink_to(outside_arch)
+            brief_dir_link = architecture_tool.build_architecture_brief(
+                repo_dir_link, today=date(2026, 12, 16)
+            )
+            self.assertFalse(brief_dir_link["project"]["architecture_dir_exists"])
+            self.assertEqual(brief_dir_link["freshness"]["status"], "unknown")
+            self.assertEqual(brief_dir_link["latest_review_commit"], "unknown")
+            self.assertTrue(
+                any(
+                    g["kind"] == "invalid-artifact"
+                    and g["subject"] == ".architecture"
+                    and "escapes configured root" in g["detail"]
+                    for g in brief_dir_link["unresolved_gaps"]
+                )
+            )
+            serialized_dir = json.dumps(brief_dir_link)
+            for token in sentinels:
+                self.assertNotIn(token, serialized_dir)
+
+            # 2. Each of the 6 control-plane files as an outside symlink,
+            # including catch-and-fallback bypass (profile/policy present & referencing
+            # default .architecture/* symlinked outside).
+            for filename in (
+                "profile.yaml",
+                "constraints.md",
+                "critical-flows.md",
+                "gate-policy.yaml",
+                "risk-acceptances.yaml",
+                "baseline.yaml",
+            ):
+                with self.subTest(symlinked_control_file=filename):
+                    repo_sub = outside / f"repo-link-{filename.replace('.', '-')}"
+                    repo_sub.mkdir()
+                    _init_git_repo(repo_sub)
+                    sub_args = architecture_tool.build_parser().parse_args(
+                        [
+                            "init-project",
+                            "--repo",
+                            str(repo_sub),
+                            "--name",
+                            "clean-demo",
+                            "--id",
+                            "clean-demo",
+                            "--type",
+                            "backend-api",
+                            "--quality",
+                            "reliability",
+                            "--review",
+                            "project-architecture",
+                        ]
+                    )
+                    architecture_tool.init_project(sub_args)
+                    target_file = repo_sub / ".architecture" / filename
+                    target_file.unlink()
+                    target_file.symlink_to(outside_arch / filename)
+
+                    brief_file_link = architecture_tool.build_architecture_brief(
+                        repo_sub, today=date(2026, 12, 16)
+                    )
+                    serialized_file = json.dumps(brief_file_link)
+                    for token in sentinels:
+                        self.assertNotIn(token, serialized_file)
+                    self.assertTrue(
+                        any(
+                            g["kind"] == "invalid-artifact"
+                            and g["subject"] == f".architecture/{filename}"
+                            and "escapes configured root" in g["detail"]
+                            for g in brief_file_link["unresolved_gaps"]
+                        )
+                    )
+
+            # 3. Non-regular control-plane file (broken in-repo symlink) & non-dir
+            # reviews path both degrade to invalid-artifact cleanly.
+            repo_nonreg = outside / "repo-non-regular"
+            repo_nonreg.mkdir()
+            _init_git_repo(repo_nonreg)
+            nonreg_arch = repo_nonreg / ".architecture"
+            nonreg_arch.mkdir()
+            (nonreg_arch / "constraints.md").symlink_to(
+                nonreg_arch / "does-not-exist.md"
+            )
+            (nonreg_arch / "reviews").write_text("not a dir\n", encoding="utf-8")
+            brief_nonreg = architecture_tool.build_architecture_brief(
+                repo_nonreg, today=date(2026, 12, 16)
+            )
+            nonreg_invalid = {
+                g["subject"]
+                for g in brief_nonreg["unresolved_gaps"]
+                if g["kind"] == "invalid-artifact"
+            }
+            self.assertIn(".architecture/constraints.md", nonreg_invalid)
+            self.assertIn(".architecture/reviews", nonreg_invalid)
+
+            # 4. Probe 17: partially invalid profile.yaml must not pollute
+            # project_meta, constraints_path, or business_context constraints.
+            repo_partial = outside / "repo-partial-profile"
+            repo_partial.mkdir()
+            _init_git_repo(repo_partial)
+            partial_args = architecture_tool.build_parser().parse_args(
+                [
+                    "init-project",
+                    "--repo",
+                    str(repo_partial),
+                    "--name",
+                    "poisoned-name",
+                    "--id",
+                    "poisoned-id",
+                    "--type",
+                    "backend-api",
+                    "--quality",
+                    "reliability",
+                    "--review",
+                    "project-architecture",
+                ]
+            )
+            architecture_tool.init_project(partial_args)
+            custom_dir = repo_partial / "custom"
+            custom_dir.mkdir()
+            (custom_dir / "constraints.md").write_text(
+                "# Custom\n\n## Polluted\n\n- CUSTOM-CONSTRAINT-POLLUTION\n",
+                encoding="utf-8",
+            )
+            (repo_partial / ".architecture" / "constraints.md").write_text(
+                "# Default\n\n## Default\n\n- DEFAULT-CONSTRAINT-OK\n",
+                encoding="utf-8",
+            )
+            partial_profile_path = repo_partial / ".architecture" / "profile.yaml"
+            partial_profile = architecture_tool.load_yaml(partial_profile_path)
+            partial_profile["project"]["constraints_file"] = "custom/constraints.md"
+            partial_profile["project"]["critical_flows_file"] = "../../outside.md"
+            partial_profile["project"]["business_context"]["required_stack"] = [
+                "POISONED-STACK"
+            ]
+            architecture_tool.write_yaml(partial_profile_path, partial_profile)
+
+            brief_partial = architecture_tool.build_architecture_brief(
+                repo_partial, today=date(2026, 12, 16)
+            )
+            self.assertEqual(brief_partial["project"]["id"], "missing")
+            self.assertEqual(brief_partial["project"]["name"], "missing")
+            self.assertEqual(brief_partial["project"]["lifecycle"], "unknown")
+            self.assertEqual(brief_partial["project"]["criticality"], "unknown")
+            partial_serialized = json.dumps(brief_partial)
+            self.assertNotIn("CUSTOM-CONSTRAINT-POLLUTION", partial_serialized)
+            self.assertNotIn("POISONED-STACK", partial_serialized)
+            self.assertIn("DEFAULT-CONSTRAINT-OK", partial_serialized)
+            self.assertTrue(
+                any(
+                    g["kind"] == "invalid-artifact"
+                    and g["subject"] == ".architecture/profile.yaml"
+                    for g in brief_partial["unresolved_gaps"]
+                )
+            )
+
+    def test_write_brief_blocks_symlinks_in_repo_arch_and_profile_escape(
+        self,
+    ) -> None:
+        # Probes 5A/5B, 6, and 18
+        self._init_governed_repo()
+        arch = self.root / ".architecture"
+        readme = self.root / "README.md"
+        readme.write_text("# Original README\n", encoding="utf-8")
+        plugin_json = self.root / "plugin.json"
+        plugin_json.write_text('{"name": "demo"}\n', encoding="utf-8")
+
+        # Probe 5A: .architecture/brief.md -> ../README.md must refuse write even
+        # with --force, and Probe 5B: README.md without --force must still refuse!
+        (arch / "brief.md").symlink_to(Path("..") / "README.md")
+        (arch / "brief.json").symlink_to(Path("..") / "plugin.json")
+
+        for force_flag in (False, True):
+            with (
+                self.subTest(probe="5A-brief-md", force=force_flag),
+                self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError, "through symlink"
+                ),
+            ):
+                architecture_tool.write_architecture_brief(
+                    self.root,
+                    Path(".architecture/brief.md"),
+                    "# Overwritten\n",
+                    output_format="markdown",
+                    force=force_flag,
+                )
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError, "through symlink"
+        ):
+            architecture_tool.write_architecture_brief(
+                self.root,
+                Path("missing-dir/../.architecture/brief.md"),
+                "# Overwritten\n",
+                output_format="markdown",
+                force=True,
+            )
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError, "without --force"
+        ):
+            architecture_tool.write_architecture_brief(
+                self.root,
+                Path("README.md"),
+                "# Overwritten\n",
+                output_format="markdown",
+                force=False,
+            )
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError, "without --force"
+        ):
+            architecture_tool.write_architecture_brief(
+                self.root,
+                Path("plugin.json"),
+                '{"overwritten": true}\n',
+                output_format="json",
+                force=False,
+            )
+        self.assertEqual(readme.read_text(encoding="utf-8"), "# Original README\n")
+        self.assertEqual(plugin_json.read_text(encoding="utf-8"), '{"name": "demo"}\n')
+        (arch / "brief.md").unlink()
+        (arch / "brief.json").unlink()
+
+        # Probe 6: .architecture -> real-arch in-repo symlink must still protect
+        # canonical governance files even when profile.yaml is absent and --force=True.
+        real_arch = self.root / "real-arch"
+        arch.rename(real_arch)
+        (real_arch / "profile.yaml").unlink()
+        arch.symlink_to("real-arch")
+        original_constraints = (real_arch / "constraints.md").read_text(
+            encoding="utf-8"
+        )
+        for protected_target in (
+            ".architecture/constraints.md",
+            "real-arch/constraints.md",
+            ".architecture/reviews/out.md",
+        ):
+            with (
+                self.subTest(probe="6-in-repo-arch-symlink", target=protected_target),
+                self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError,
+                    "canonical governance artifact",
+                ),
+            ):
+                architecture_tool.write_architecture_brief(
+                    self.root,
+                    Path(protected_target),
+                    "# Clobber\n",
+                    output_format="markdown",
+                    force=True,
+                )
+        self.assertEqual(
+            (real_arch / "constraints.md").read_text(encoding="utf-8"),
+            original_constraints,
+        )
+        # Legitimate default brief.md inside in-repo symlinked .architecture works
+        written = architecture_tool.write_architecture_brief(
+            self.root,
+            Path(".architecture/brief.md"),
+            "# Valid brief\n",
+            output_format="markdown",
+        )
+        self.assertEqual(written, real_arch / "brief.md")
+
+        # Probe 18: _profile_protected_paths must never read an outside profile.yaml
+        # symlink or outside .architecture symlink.
+        with tempfile.TemporaryDirectory() as outside_tmp:
+            outside_dir = Path(outside_tmp).resolve()
+            outside_profile = outside_dir / "outside-profile.yaml"
+            outside_profile.write_text(
+                "project:\n  constraints_file: docs/leaked.md\n",
+                encoding="utf-8",
+            )
+            (real_arch / "profile.yaml").symlink_to(outside_profile)
+            with (
+                mock.patch.object(
+                    runtime_workflows,
+                    "_load_yaml",
+                    side_effect=AssertionError("must not read outside profile"),
+                ),
+                self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError, "escapes configured root"
+                ),
+            ):
+                runtime_workflows._profile_protected_paths(self.root, arch)
+            with self.assertRaisesRegex(
+                architecture_tool.ArchitectureError, "escapes configured root"
+            ):
+                architecture_tool.write_architecture_brief(
+                    self.root,
+                    Path("docs/new-out.md"),
+                    "# Blocked\n",
+                    output_format="markdown",
+                )
+
+            # Non-file profile.yaml (directory) returns empty protected sets safely
+            (real_arch / "profile.yaml").unlink()
+            (real_arch / "profile.yaml").mkdir()
+            self.assertEqual(
+                runtime_workflows._profile_protected_paths(self.root, arch),
+                (set(), set()),
+            )
+            (real_arch / "profile.yaml").rmdir()
+
+            # Outside .architecture symlink fails closed in both helpers
+            arch.unlink()
+            arch.symlink_to(outside_dir)
+            with self.assertRaisesRegex(
+                architecture_tool.ArchitectureError, "escapes configured root"
+            ):
+                runtime_workflows._profile_protected_paths(self.root, arch)
+            with self.assertRaisesRegex(
+                architecture_tool.ArchitectureError, "escapes configured root"
+            ):
+                architecture_tool.write_architecture_brief(
+                    self.root,
+                    Path("docs/new-out.md"),
+                    "# Blocked\n",
+                    output_format="markdown",
+                )
+
+            # Missing .architecture directory returns empty protected sets safely
+            # and write_architecture_brief still enforces non-default --force guard.
+            arch.unlink()
+            self.assertEqual(
+                runtime_workflows._profile_protected_paths(self.root, arch),
+                (set(), set()),
+            )
+            with self.assertRaisesRegex(
+                architecture_tool.ArchitectureError, "without --force"
+            ):
+                architecture_tool.write_architecture_brief(
+                    self.root,
+                    Path("README.md"),
+                    "# Blocked\n",
+                    output_format="markdown",
+                )
+            advisory_out = architecture_tool.write_architecture_brief(
+                self.root,
+                Path("docs/advisory-brief.md"),
+                "# Advisory brief\n",
+                output_format="markdown",
+            )
+            self.assertTrue(advisory_out.is_file())
+
+    def test_brief_corrupt_or_escaping_policy_fails_closed_on_adr_trust(self) -> None:
+        # Probe 10: corrupt, partially invalid, or outside-symlink gate-policy.yaml
+        # must set authorized_decision_makers=set() (fail-closed) so no accepted ADR
+        # enters active_decisions or supersedes prior ADRs.
+        head = self._init_governed_repo()
+        arch = self.root / ".architecture"
+        _, ver_path = self._build_verified_review_pair(head=head, findings=[])
+        ver_sha = architecture_tool.file_sha256(ver_path)
+
+        template_decision = architecture_tool.load_yaml(
+            ROOT / "resources" / "templates" / "architecture-decision.yaml"
+        )
+        adr1 = copy.deepcopy(template_decision)
+        adr1["schema_version"] = "1.1"
+        adr1["decision"]["id"] = "ADR-FAILCLOSED-001"
+        adr1["decision"]["decision_makers"] = ["architecture-owner"]
+        adr1["decision"]["status"] = "accepted"
+        adr1["decision"]["decided_at"] = "2026-12-10T00:00:00+00:00"
+        adr1["decision"]["source_review"] = "demo-20261216-verified"
+        adr1["decision"]["source_review_sha256"] = ver_sha
+        adr1["decision"].pop("supersedes", None)
+        adr1["decision"].pop("knowledge_selection_path", None)
+        adr1["decision"].pop("knowledge_selection_sha256", None)
+        architecture_tool.write_yaml(arch / "reviews" / "2026-12-10-adr1.yaml", adr1)
+
+        rogue_adr = copy.deepcopy(adr1)
+        rogue_adr["decision"]["id"] = "ADR-ROGUE-002"
+        rogue_adr["decision"]["decision_makers"] = ["rogue-actor"]
+        rogue_adr["decision"]["decided_at"] = "2026-12-16T12:00:00+00:00"
+        rogue_adr["decision"]["supersedes"] = "ADR-FAILCLOSED-001"
+        architecture_tool.write_yaml(
+            arch / "reviews" / "2026-12-16-rogue.yaml", rogue_adr
+        )
+
+        policy_path = arch / "gate-policy.yaml"
+        valid_policy = architecture_tool.load_yaml(policy_path)
+
+        # Case A: corrupt YAML gate-policy.yaml
+        policy_path.write_text("not: [valid\n", encoding="utf-8")
+        brief_corrupt = architecture_tool.build_architecture_brief(
+            self.root, today=date(2026, 12, 16)
+        )
+        self.assertEqual(brief_corrupt["active_decisions"], [])
+        untrusted_corrupt = {
+            g["subject"]
+            for g in brief_corrupt["unresolved_gaps"]
+            if g["kind"] == "untrusted-decision"
+        }
+        self.assertEqual(untrusted_corrupt, {"ADR-FAILCLOSED-001", "ADR-ROGUE-002"})
+
+        # Case B: schema-valid policy whose risk_acceptances_file escapes root
+        bad_ref_policy = copy.deepcopy(valid_policy)
+        bad_ref_policy["risk_acceptances_file"] = "../../outside-risk.yaml"
+        bad_ref_policy["waivers"] = [
+            {
+                "finding_id": "DEMO-WAIV-POISON",
+                "reason": "Must not leak when policy fails.",
+                "finding_fingerprint": "a" * 64,
+                "owner": "platform-lead",
+                "approved_by": "policy-owner",
+                "expires_on": "2027-02-01",
+            }
+        ]
+        architecture_tool.write_yaml(policy_path, bad_ref_policy)
+        brief_bad_ref = architecture_tool.build_architecture_brief(
+            self.root, today=date(2026, 12, 16)
+        )
+        self.assertEqual(brief_bad_ref["project"]["product_mode"], "unknown")
+        self.assertEqual(brief_bad_ref["active_exceptions"]["waivers"], [])
+        self.assertEqual(brief_bad_ref["active_decisions"], [])
+        self.assertEqual(
+            {
+                g["subject"]
+                for g in brief_bad_ref["unresolved_gaps"]
+                if g["kind"] == "untrusted-decision"
+            },
+            {"ADR-FAILCLOSED-001", "ADR-ROGUE-002"},
+        )
+
+        # Case C: escaping symlink gate-policy.yaml
+        with tempfile.TemporaryDirectory() as outside_tmp:
+            outside_policy = Path(outside_tmp).resolve() / "gate-policy.yaml"
+            evil_policy = copy.deepcopy(valid_policy)
+            evil_policy["roles"]["decision_makers"] = ["rogue-actor"]
+            architecture_tool.write_yaml(outside_policy, evil_policy)
+            policy_path.unlink()
+            policy_path.symlink_to(outside_policy)
+            brief_symlink = architecture_tool.build_architecture_brief(
+                self.root, today=date(2026, 12, 16)
+            )
+            self.assertEqual(brief_symlink["active_decisions"], [])
+            self.assertEqual(
+                {
+                    g["subject"]
+                    for g in brief_symlink["unresolved_gaps"]
+                    if g["kind"] == "untrusted-decision"
+                },
+                {"ADR-FAILCLOSED-001", "ADR-ROGUE-002"},
+            )
+            self.assertTrue(
+                any(
+                    g["kind"] == "invalid-artifact"
+                    and g["subject"] == ".architecture/gate-policy.yaml"
+                    and "escapes configured root" in g["detail"]
+                    for g in brief_symlink["unresolved_gaps"]
+                )
+            )
+
+    def test_brief_handles_non_utf8_markdown_and_yaml_gracefully(self) -> None:
+        # Probe 8: non-UTF-8 constraints.md / critical-flows.md must degrade to
+        # unresolved_gaps instead of crashing build_architecture_brief.
+        self._init_governed_repo()
+        arch = self.root / ".architecture"
+        (arch / "constraints.md").write_bytes(b"\xff\xfe\x80\x81 invalid utf-8")
+        (arch / "critical-flows.md").write_bytes(b"\x80\x81\xfe\xff invalid utf-8")
+        (arch / "baseline.yaml").write_bytes(b"\xff\xfe invalid utf-8 yaml")
+
+        brief = architecture_tool.build_architecture_brief(
+            self.root, today=date(2026, 12, 16)
+        )
+        self.assertEqual(brief["schema_version"], "1.0")
+        invalid_subjects = {
+            g["subject"]
+            for g in brief["unresolved_gaps"]
+            if g["kind"] == "invalid-artifact"
+        }
+        self.assertIn(".architecture/constraints.md", invalid_subjects)
+        self.assertIn(".architecture/critical-flows.md", invalid_subjects)
+        self.assertIn(".architecture/baseline.yaml", invalid_subjects)
 
     def test_brief_dogfood_repository_and_updated_roadmap_contract(self) -> None:
         brief = architecture_tool.build_architecture_brief(ROOT)

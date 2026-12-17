@@ -609,6 +609,14 @@ def _validate_accepted_decision_trust(
     return errors
 
 
+def _require_contained_file(root: Path, candidate: Path, field: str) -> Path:
+    """Ensure candidate resolves inside root and refers to a regular file."""
+    resolved = require_within_root(root, candidate, field)
+    if not resolved.is_file():
+        raise ArchitectureError(f"{field} is not a regular file: {resolved}")
+    return resolved
+
+
 def build_architecture_brief(
     project_root: Path,
     *,
@@ -623,7 +631,16 @@ def build_architecture_brief(
     root = raw.resolve()
     evaluation_date = today or datetime.now(UTC).date()
     arch_dir = root / ".architecture"
-    arch_exists = arch_dir.is_dir()
+    safe_arch_dir: Path | None = None
+    arch_escape_error: str | None = None
+    if arch_dir.exists() or arch_dir.is_symlink():
+        try:
+            safe_arch_dir = require_within_root(
+                root, arch_dir, ".architecture directory"
+            )
+        except ArchitectureError as exc:
+            arch_escape_error = str(exc)
+    arch_exists = safe_arch_dir is not None and safe_arch_dir.is_dir()
 
     unresolved_gaps: list[dict[str, Any]] = []
     dirty_tree = False
@@ -683,7 +700,32 @@ def build_architecture_brief(
     }
     latest_review_commit = "missing"
 
-    if not arch_exists:
+    if arch_escape_error is not None:
+        latest_review_commit = "unknown"
+        freshness["status"] = "unknown"
+        freshness["note"] = arch_escape_error
+        unresolved_gaps.append(
+            {
+                "kind": "invalid-artifact",
+                "status": "unknown",
+                "subject": ".architecture",
+                "detail": arch_escape_error,
+            }
+        )
+        return {
+            "schema_version": "1.0",
+            "project": project_meta,
+            "repository_head": repository_head,
+            "latest_review_commit": latest_review_commit,
+            "freshness": freshness,
+            "active_decisions": active_decisions,
+            "hard_constraints": hard_constraints,
+            "critical_flows": critical_flows,
+            "active_exceptions": active_exceptions,
+            "unresolved_gaps": unresolved_gaps,
+        }
+
+    if not arch_exists or safe_arch_dir is None:
         unresolved_gaps.append(
             {
                 "kind": "missing-artifact",
@@ -708,24 +750,32 @@ def build_architecture_brief(
             "unresolved_gaps": unresolved_gaps,
         }
 
+    arch_dir = safe_arch_dir
     constraints_path = arch_dir / "constraints.md"
     critical_flows_path = arch_dir / "critical-flows.md"
     reviews_dir = arch_dir / "reviews"
 
     profile_path = arch_dir / "profile.yaml"
-    if profile_path.is_file():
+    profile_rel = profile_path.relative_to(root).as_posix()
+    if profile_path.exists() or profile_path.is_symlink():
         try:
-            profile = _validate_file(profile_path, "project-profile.schema.json")
+            safe_profile_path = _require_contained_file(root, profile_path, profile_rel)
+            profile = _validate_file(safe_profile_path, "project-profile.schema.json")
             project = profile["project"]
-            project_meta["id"] = str(project["id"])
-            project_meta["name"] = str(project["name"])
-            project_meta["lifecycle"] = str(project.get("lifecycle", "unknown"))
-            project_meta["criticality"] = str(project.get("criticality", "unknown"))
-            constraints_path = resolve_from_root(root, project["constraints_file"])
-            critical_flows_path = resolve_from_root(
+            parsed_meta = {
+                "id": str(project["id"]),
+                "name": str(project["name"]),
+                "lifecycle": str(project.get("lifecycle", "unknown")),
+                "criticality": str(project.get("criticality", "unknown")),
+            }
+            parsed_constraints_path = resolve_from_root(
+                root, project["constraints_file"]
+            )
+            parsed_critical_flows_path = resolve_from_root(
                 root, project["critical_flows_file"]
             )
-            reviews_dir = resolve_from_root(root, project["review_output"])
+            parsed_reviews_dir = resolve_from_root(root, project["review_output"])
+            parsed_profile_constraints: list[dict[str, str]] = []
             business_context = project.get("business_context", {})
             if isinstance(business_context, dict):
                 for field, label in (
@@ -739,18 +789,18 @@ def build_architecture_brief(
                         for entry in raw_values:
                             text = str(entry).strip()
                             if text:
-                                hard_constraints.append(
+                                parsed_profile_constraints.append(
                                     {
-                                        "source": ".architecture/profile.yaml",
+                                        "source": profile_rel,
                                         "section": label,
                                         "text": text,
                                     }
                                 )
                 offline = business_context.get("offline_requirement")
                 if isinstance(offline, str) and offline not in {"none", "unknown"}:
-                    hard_constraints.append(
+                    parsed_profile_constraints.append(
                         {
-                            "source": ".architecture/profile.yaml",
+                            "source": profile_rel,
                             "section": "profile.offline_requirement",
                             "text": f"offline_requirement: {offline}",
                         }
@@ -760,36 +810,59 @@ def build_architecture_brief(
                 {
                     "kind": "invalid-artifact",
                     "status": "unknown",
-                    "subject": ".architecture/profile.yaml",
+                    "subject": profile_rel,
                     "detail": str(exc),
                 }
             )
+        else:
+            project_meta.update(parsed_meta)
+            constraints_path = parsed_constraints_path
+            critical_flows_path = parsed_critical_flows_path
+            reviews_dir = parsed_reviews_dir
+            hard_constraints.extend(parsed_profile_constraints)
     else:
         unresolved_gaps.append(
             {
                 "kind": "missing-artifact",
                 "status": "missing",
-                "subject": ".architecture/profile.yaml",
-                "detail": "Missing .architecture/profile.yaml.",
+                "subject": profile_rel,
+                "detail": f"Missing {profile_rel}.",
             }
         )
 
     constraints_rel = constraints_path.relative_to(root).as_posix()
-    if constraints_path.is_file():
-        parsed_constraints = _parse_constraints_markdown(
-            constraints_path.read_text(encoding="utf-8"),
-            constraints_rel,
-        )
-        hard_constraints = [*parsed_constraints, *hard_constraints]
-        if not parsed_constraints:
+    if constraints_path.exists() or constraints_path.is_symlink():
+        try:
+            safe_constraints_path = _require_contained_file(
+                root, constraints_path, "constraints file"
+            )
+            constraints_text = safe_constraints_path.read_text(encoding="utf-8")
+        except (ArchitectureError, UnicodeDecodeError, OSError) as exc:
             unresolved_gaps.append(
                 {
-                    "kind": "missing-artifact",
-                    "status": "missing",
+                    "kind": "invalid-artifact",
+                    "status": "unknown",
                     "subject": constraints_rel,
-                    "detail": f"No explicit constraints recorded in {constraints_rel}.",
+                    "detail": str(exc),
                 }
             )
+        else:
+            parsed_constraints = _parse_constraints_markdown(
+                constraints_text,
+                constraints_rel,
+            )
+            hard_constraints = [*parsed_constraints, *hard_constraints]
+            if not parsed_constraints:
+                unresolved_gaps.append(
+                    {
+                        "kind": "missing-artifact",
+                        "status": "missing",
+                        "subject": constraints_rel,
+                        "detail": (
+                            f"No explicit constraints recorded in {constraints_rel}."
+                        ),
+                    }
+                )
     else:
         unresolved_gaps.append(
             {
@@ -801,20 +874,35 @@ def build_architecture_brief(
         )
 
     flows_rel = critical_flows_path.relative_to(root).as_posix()
-    if critical_flows_path.is_file():
-        critical_flows = _parse_critical_flows_markdown(
-            critical_flows_path.read_text(encoding="utf-8"),
-            flows_rel,
-        )
-        if not critical_flows:
+    if critical_flows_path.exists() or critical_flows_path.is_symlink():
+        try:
+            safe_flows_path = _require_contained_file(
+                root, critical_flows_path, "critical flows file"
+            )
+            flows_text = safe_flows_path.read_text(encoding="utf-8")
+        except (ArchitectureError, UnicodeDecodeError, OSError) as exc:
             unresolved_gaps.append(
                 {
-                    "kind": "missing-artifact",
-                    "status": "missing",
+                    "kind": "invalid-artifact",
+                    "status": "unknown",
                     "subject": flows_rel,
-                    "detail": f"No critical flows declared in {flows_rel}.",
+                    "detail": str(exc),
                 }
             )
+        else:
+            critical_flows = _parse_critical_flows_markdown(
+                flows_text,
+                flows_rel,
+            )
+            if not critical_flows:
+                unresolved_gaps.append(
+                    {
+                        "kind": "missing-artifact",
+                        "status": "missing",
+                        "subject": flows_rel,
+                        "detail": f"No critical flows declared in {flows_rel}.",
+                    }
+                )
     else:
         unresolved_gaps.append(
             {
@@ -829,19 +917,22 @@ def build_architecture_brief(
     authorized_decision_makers: set[str] | None = None
     risk_acceptances_path = arch_dir / "risk-acceptances.yaml"
     policy_path = arch_dir / "gate-policy.yaml"
-    if policy_path.is_file():
+    policy_rel = policy_path.relative_to(root).as_posix()
+    if policy_path.exists() or policy_path.is_symlink():
         try:
-            policy = _validate_file(policy_path, "gate-policy.schema.json")
-            project_meta["product_mode"] = str(policy.get("product_mode", "governed"))
+            safe_policy_path = _require_contained_file(root, policy_path, policy_rel)
+            policy = _validate_file(safe_policy_path, "gate-policy.schema.json")
+            parsed_product_mode = str(policy.get("product_mode", "governed"))
+            parsed_authorized: set[str] | None = None
             roles_cfg = policy.get("roles")
             if isinstance(roles_cfg, dict) and isinstance(
                 roles_cfg.get("decision_makers"), list
             ):
-                authorized_decision_makers = {
+                parsed_authorized = {
                     str(maker) for maker in roles_cfg["decision_makers"]
                 }
             block_cfg = policy["block"]
-            freshness["strategy"] = str(
+            parsed_strategy = str(
                 block_cfg.get(
                     "freshness_strategy",
                     "exact-commit"
@@ -849,15 +940,17 @@ def build_architecture_brief(
                     else "time-window",
                 )
             )
-            max_review_age_days = int(block_cfg["max_review_age_days"])
-            freshness["max_review_age_days"] = max_review_age_days
+            parsed_max_age = int(block_cfg["max_review_age_days"])
+            parsed_risk_acceptances_path = risk_acceptances_path
             if isinstance(policy.get("risk_acceptances_file"), str):
-                risk_acceptances_path = resolve_from_root(
+                parsed_risk_acceptances_path = resolve_from_root(
                     root, policy["risk_acceptances_file"]
                 )
+            parsed_waivers: list[dict[str, Any]] = []
+            parsed_waiver_gaps: list[dict[str, Any]] = []
             for waiver in policy.get("waivers", []):
                 if active_until(waiver["expires_on"], evaluation_date):
-                    active_exceptions["waivers"].append(
+                    parsed_waivers.append(
                         {
                             "finding_id": str(waiver["finding_id"]),
                             "owner": str(waiver["owner"]),
@@ -870,7 +963,7 @@ def build_architecture_brief(
                         }
                     )
                 else:
-                    unresolved_gaps.append(
+                    parsed_waiver_gaps.append(
                         {
                             "kind": "expired-exception",
                             "status": "expired",
@@ -882,35 +975,50 @@ def build_architecture_brief(
                         }
                     )
         except ArchitectureError as exc:
+            authorized_decision_makers = set()
             unresolved_gaps.append(
                 {
                     "kind": "invalid-artifact",
                     "status": "unknown",
-                    "subject": ".architecture/gate-policy.yaml",
+                    "subject": policy_rel,
                     "detail": str(exc),
                 }
             )
+        else:
+            project_meta["product_mode"] = parsed_product_mode
+            authorized_decision_makers = parsed_authorized
+            freshness["strategy"] = parsed_strategy
+            max_review_age_days = parsed_max_age
+            freshness["max_review_age_days"] = parsed_max_age
+            risk_acceptances_path = parsed_risk_acceptances_path
+            active_exceptions["waivers"].extend(parsed_waivers)
+            unresolved_gaps.extend(parsed_waiver_gaps)
     else:
         unresolved_gaps.append(
             {
                 "kind": "missing-artifact",
                 "status": "missing",
-                "subject": ".architecture/gate-policy.yaml",
-                "detail": "Missing .architecture/gate-policy.yaml.",
+                "subject": policy_rel,
+                "detail": f"Missing {policy_rel}.",
             }
         )
 
     acceptances_rel = risk_acceptances_path.relative_to(root).as_posix()
-    if risk_acceptances_path.is_file():
+    if risk_acceptances_path.exists() or risk_acceptances_path.is_symlink():
         try:
-            risk_registry = validate_risk_acceptances(risk_acceptances_path)
+            safe_acceptances_path = _require_contained_file(
+                root, risk_acceptances_path, "risk acceptances file"
+            )
+            risk_registry = validate_risk_acceptances(safe_acceptances_path)
+            parsed_acceptances: list[dict[str, Any]] = []
+            parsed_acceptance_gaps: list[dict[str, Any]] = []
             for entry in risk_registry.get("acceptances", []):
                 accepted_on = parse_timestamp(
                     str(entry["accepted_at"]),
                     f"{acceptances_rel}:{entry['finding_id']}.accepted_at",
                 ).date()
                 if accepted_on > evaluation_date:
-                    unresolved_gaps.append(
+                    parsed_acceptance_gaps.append(
                         {
                             "kind": "expired-exception",
                             "status": "unknown",
@@ -922,7 +1030,7 @@ def build_architecture_brief(
                         }
                     )
                 elif active_until(entry["expires_on"], evaluation_date):
-                    active_exceptions["risk_acceptances"].append(
+                    parsed_acceptances.append(
                         {
                             "finding_id": str(entry["finding_id"]),
                             "accepted_by": str(entry["accepted_by"]),
@@ -937,7 +1045,7 @@ def build_architecture_brief(
                         }
                     )
                 else:
-                    unresolved_gaps.append(
+                    parsed_acceptance_gaps.append(
                         {
                             "kind": "expired-exception",
                             "status": "expired",
@@ -956,6 +1064,9 @@ def build_architecture_brief(
                     "detail": str(exc),
                 }
             )
+        else:
+            active_exceptions["risk_acceptances"].extend(parsed_acceptances)
+            unresolved_gaps.extend(parsed_acceptance_gaps)
     else:
         unresolved_gaps.append(
             {
@@ -967,16 +1078,22 @@ def build_architecture_brief(
         )
 
     baseline_path = arch_dir / "baseline.yaml"
-    if baseline_path.is_file():
+    baseline_rel = baseline_path.relative_to(root).as_posix()
+    if baseline_path.exists() or baseline_path.is_symlink():
         try:
-            baseline = validate_baseline(baseline_path)
+            safe_baseline_path = _require_contained_file(
+                root, baseline_path, "baseline file"
+            )
+            baseline = validate_baseline(safe_baseline_path)
+            parsed_baselines: list[dict[str, Any]] = []
+            parsed_baseline_gaps: list[dict[str, Any]] = []
             for entry in baseline.get("findings", []):
                 recorded_on = parse_date(
                     str(entry["recorded_on"]),
-                    f".architecture/baseline.yaml:{entry['id']}.recorded_on",
+                    f"{baseline_rel}:{entry['id']}.recorded_on",
                 )
                 if recorded_on > evaluation_date:
-                    unresolved_gaps.append(
+                    parsed_baseline_gaps.append(
                         {
                             "kind": "expired-exception",
                             "status": "unknown",
@@ -988,7 +1105,7 @@ def build_architecture_brief(
                         }
                     )
                 elif active_until(entry.get("expires_on"), evaluation_date):
-                    active_exceptions["baselines"].append(
+                    parsed_baselines.append(
                         {
                             "finding_id": str(entry["id"]),
                             "owner": str(entry.get("owner", "unknown")),
@@ -1005,7 +1122,7 @@ def build_architecture_brief(
                         }
                     )
                 else:
-                    unresolved_gaps.append(
+                    parsed_baseline_gaps.append(
                         {
                             "kind": "expired-exception",
                             "status": "expired",
@@ -1020,28 +1137,36 @@ def build_architecture_brief(
                 {
                     "kind": "invalid-artifact",
                     "status": "unknown",
-                    "subject": ".architecture/baseline.yaml",
+                    "subject": baseline_rel,
                     "detail": str(exc),
                 }
             )
+        else:
+            active_exceptions["baselines"].extend(parsed_baselines)
+            unresolved_gaps.extend(parsed_baseline_gaps)
     else:
         unresolved_gaps.append(
             {
                 "kind": "missing-artifact",
                 "status": "missing",
-                "subject": ".architecture/baseline.yaml",
-                "detail": "Missing .architecture/baseline.yaml.",
+                "subject": baseline_rel,
+                "detail": f"Missing {baseline_rel}.",
             }
         )
 
-    if reviews_dir.is_dir():
-        reviews_rel = reviews_dir.relative_to(root).as_posix()
+    reviews_rel = reviews_dir.relative_to(root).as_posix()
+    if reviews_dir.exists() or reviews_dir.is_symlink():
         safe_reviews_dir: Path | None = None
         try:
             safe_reviews_dir = require_within_root(
                 root, reviews_dir, "reviews directory"
             )
+            if not safe_reviews_dir.is_dir():
+                raise ArchitectureError(
+                    f"Reviews path is not a directory: {safe_reviews_dir}"
+                )
         except ArchitectureError as exc:
+            safe_reviews_dir = None
             latest_review_commit = "unknown"
             freshness["status"] = "unknown"
             freshness["note"] = str(exc)
@@ -1616,11 +1741,19 @@ def _profile_protected_paths(
     """Collect custom governance paths declared in .architecture/profile.yaml."""
     protected_files: set[Path] = set()
     protected_dirs: set[Path] = set()
-    profile_path = arch_dir / "profile.yaml"
-    if not profile_path.is_file():
+    if not (arch_dir.exists() or arch_dir.is_symlink()):
+        return protected_files, protected_dirs
+    safe_arch_dir = require_within_root(root, arch_dir, ".architecture directory")
+    profile_path = safe_arch_dir / "profile.yaml"
+    if not (profile_path.exists() or profile_path.is_symlink()):
+        return protected_files, protected_dirs
+    safe_profile_path = require_within_root(
+        root, profile_path, ".architecture/profile.yaml"
+    )
+    if not safe_profile_path.is_file():
         return protected_files, protected_dirs
     try:
-        profile_data = _load_yaml(profile_path)
+        profile_data = _load_yaml(safe_profile_path)
     except ArchitectureError:
         return protected_files, protected_dirs
     project_cfg = profile_data.get("project")
@@ -1649,6 +1782,13 @@ def write_architecture_brief(
     candidate = output_path.expanduser()
     target = candidate if candidate.is_absolute() else root / candidate
     resolved = require_within_root(root, target, "brief output")
+    if target.is_symlink() or (
+        target.name not in {"", ".", ".."}
+        and (target.parent.resolve() / target.name).is_symlink()
+    ):
+        raise ArchitectureError(
+            f"Refusing to write brief output through symlink: {target}"
+        )
     if resolved.suffix.lower() in {".yaml", ".yml"}:
         raise ArchitectureError(
             f"Refusing to overwrite YAML governance artifact: {resolved}"
@@ -1661,18 +1801,23 @@ def write_architecture_brief(
             f"{expected}, got: {resolved}"
         )
     arch_dir = root / ".architecture"
+    if arch_dir.exists() or arch_dir.is_symlink():
+        safe_arch_dir = require_within_root(root, arch_dir, ".architecture directory")
+    else:
+        safe_arch_dir = arch_dir
     try:
-        rel_arch = resolved.relative_to(arch_dir)
+        rel_arch = resolved.relative_to(safe_arch_dir)
     except ValueError:
         rel_arch = None
     if rel_arch is not None and (
-        rel_arch.parts[0] in _PROTECTED_GOVERNANCE_DIRS
+        not rel_arch.parts
+        or rel_arch.parts[0] in _PROTECTED_GOVERNANCE_DIRS
         or (len(rel_arch.parts) == 1 and rel_arch.name in _PROTECTED_GOVERNANCE_FILES)
     ):
         raise ArchitectureError(
             f"Refusing to overwrite canonical governance artifact: {resolved}"
         )
-    protected_files, protected_dirs = _profile_protected_paths(root, arch_dir)
+    protected_files, protected_dirs = _profile_protected_paths(root, safe_arch_dir)
     if resolved in protected_files or any(
         resolved == pdir or resolved.is_relative_to(pdir) for pdir in protected_dirs
     ):
@@ -1680,14 +1825,10 @@ def write_architecture_brief(
             f"Refusing to overwrite canonical governance artifact: {resolved}"
         )
     default_outputs = {
-        (arch_dir / "brief.md").resolve(),
-        (arch_dir / "brief.json").resolve(),
+        safe_arch_dir / "brief.md",
+        safe_arch_dir / "brief.json",
     }
-    if (
-        resolved not in default_outputs
-        and (resolved.exists() or target.is_symlink())
-        and not force
-    ):
+    if resolved not in default_outputs and resolved.exists() and not force:
         raise ArchitectureError(
             f"Refusing to overwrite existing non-default file without --force: "
             f"{resolved}"
