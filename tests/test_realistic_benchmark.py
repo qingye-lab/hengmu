@@ -302,24 +302,29 @@ class RealisticBenchmarkRunnerTests(unittest.TestCase):
                     ROOT, treatment, "knowledge"
                 ),
             )
-            lowered = prompt.lower()
+            normalized_prompt = prompt.replace("\\", "/")
+            lowered = normalized_prompt.lower()
             for token in forbidden_leaks:
                 self.assertNotIn(token, lowered)
             if condition == "base":
-                self.assertNotIn("SKILL.md", prompt)
-                self.assertNotIn("resources/knowledge", prompt)
-                self.assertNotIn("resources/references", prompt)
-                self.assertNotIn("slim-arm", prompt)
+                self.assertNotIn("SKILL.md", normalized_prompt)
+                self.assertNotIn("resources/knowledge", normalized_prompt)
+                self.assertNotIn("resources/references", normalized_prompt)
+                self.assertNotIn("slim-arm", normalized_prompt)
             elif condition == "compressed":
                 self.assertIn(
-                    "slim-arm/skills/project-architecture-audit/SKILL.md", prompt
+                    "slim-arm/skills/project-architecture-audit/SKILL.md",
+                    normalized_prompt,
                 )
                 self.assertNotIn(str(skill_path), prompt)
             else:
                 self.assertIn(str(skill_path), prompt)
-                self.assertIn("resources/references/review-contract.md", prompt)
                 self.assertIn(
-                    "resources/knowledge/foundations/data-ownership.md", prompt
+                    "resources/references/review-contract.md", normalized_prompt
+                )
+                self.assertIn(
+                    "resources/knowledge/foundations/data-ownership.md",
+                    normalized_prompt,
                 )
 
     def test_select_cases_filters_and_rejects_unknown_ids(self) -> None:

@@ -18,7 +18,7 @@ from typing import Any
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 
-DEFAULT_SKILL_VERSION = "1.4.0"
+DEFAULT_SKILL_VERSION = "1.4.1"
 TREATMENT_CONDITIONS = ("base", "full", "compressed")
 
 

@@ -224,7 +224,7 @@ class RepositoryContractTests(unittest.TestCase):
             selector["plugin_version"],
             template["selector"]["source"]["plugin_version"],
         }
-        self.assertEqual(versions, {"1.4.0"})
+        self.assertEqual(versions, {"1.4.1"})
 
         schema = json.loads(
             (

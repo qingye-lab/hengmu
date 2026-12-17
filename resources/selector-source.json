@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
   "repository": "https://github.com/qingye-lab/hengmu",
-  "commit": "a97d06125079c47379ad2bfc3615f64960d8f224",
-  "plugin_version": "1.4.0"
+  "commit": "45ee8e3d6d1e4c909654916cfa87e81fd9954550",
+  "plugin_version": "1.4.1"
 }
