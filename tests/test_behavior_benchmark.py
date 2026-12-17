@@ -799,6 +799,127 @@ class BehaviorBenchmarkTests(unittest.TestCase):
                 "compressed",
             )
 
+    def test_claude_benchmark_adapter_provenance_accepted_and_spoof_rejected(
+        self,
+    ) -> None:
+        scripts_dir = str(ROOT / "resources" / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        from hengmu_runtime import benchmark as runtime_benchmark
+        from hengmu_runtime.foundation import ArchitectureError
+
+        commit = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        with tempfile.TemporaryDirectory() as temporary:
+            temp_root = Path(temporary)
+            output = temp_root / "claude-run.yaml"
+            stub = temp_root / "stub.py"
+            stub.write_text(
+                "import json\n"
+                "print(json.dumps({'observed_findings': [], "
+                "'observed_recommendations': [], "
+                "'observed_decision': {'selected_option': 'test-option', "
+                "'compared_tradeoffs': [], 'knowledge_ids': [], "
+                "'rejected_options': [], 'migration_slices': []}, "
+                "'usage': {'input_tokens': 10, 'output_tokens': 5, "
+                "'cost_usd': 0.01, 'tool_calls': 1}}))\n",
+                encoding="utf-8",
+            )
+            python_version = subprocess.run(
+                [sys.executable, "--version"],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            python_surface = (
+                python_version.stdout.strip() or python_version.stderr.strip()
+            )
+            args = Namespace(
+                root=ROOT,
+                ground_truth=ROOT / "benchmarks" / "ground-truth.yaml",
+                output=output,
+                model="claude-test",
+                surface=python_surface,
+                skill_version=run_behavior_benchmark.DEFAULT_SKILL_VERSION,
+                condition="base",
+                context_manifest=ROOT
+                / "benchmarks"
+                / "ablation"
+                / "slim-arm-context-manifest.yaml",
+                runtime_executables=[sys.executable],
+                timeout=10,
+                command=[
+                    sys.executable,
+                    str(stub),
+                    str(ROOT / "scripts" / "claude_benchmark_adapter.py"),
+                    "--condition={condition}",
+                    "--context-manifest={context_manifest}",
+                    "{skill}",
+                    "{fixture}",
+                    "{prompt}",
+                ],
+            )
+            result = run_behavior_benchmark.run_benchmark(args)
+            result["benchmark"]["provenance"]["source"]["dirty"] = False
+            result["benchmark"]["provenance"]["source"]["commit"] = commit
+            output.write_text(
+                yaml.safe_dump(result, sort_keys=False, allow_unicode=True),
+                encoding="utf-8",
+            )
+            score_payload = runtime_benchmark.score_benchmark(
+                ROOT / "benchmarks" / "ground-truth.yaml",
+                output,
+                runtime_verification="strict",
+            )
+            self.assertTrue(score_payload["provenance"]["valid"])
+            self.assertEqual(score_payload["usage_trials"], 10)
+            self.assertEqual(score_payload["input_tokens"], 100)
+            self.assertEqual(score_payload["tool_calls"], 10)
+            self.assertAlmostEqual(score_payload["cost_usd"], 0.1, places=6)
+
+            # Spoofed adapter path must fail closed.
+            for tool in result["benchmark"]["provenance"]["tools"]:
+                if tool["id"] == "claude-benchmark-adapter":
+                    tool["path"] = "scripts/run_behavior_benchmark.py"
+            spoofed = temp_root / "spoofed.yaml"
+            spoofed.write_text(
+                yaml.safe_dump(result, sort_keys=False, allow_unicode=True),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(
+                ArchitectureError, "adapter path mismatch"
+            ):
+                runtime_benchmark.score_benchmark(
+                    ROOT / "benchmarks" / "ground-truth.yaml",
+                    spoofed,
+                    runtime_verification="strict",
+                )
+
+            # Missing recognized adapter must fail closed.
+            result["benchmark"]["provenance"]["tools"] = [
+                tool
+                for tool in result["benchmark"]["provenance"]["tools"]
+                if tool["id"] != "claude-benchmark-adapter"
+            ]
+            missing = temp_root / "missing.yaml"
+            missing.write_text(
+                yaml.safe_dump(result, sort_keys=False, allow_unicode=True),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(
+                ArchitectureError, "missing a recognized benchmark adapter"
+            ):
+                runtime_benchmark.score_benchmark(
+                    ROOT / "benchmarks" / "ground-truth.yaml",
+                    missing,
+                    runtime_verification="strict",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
