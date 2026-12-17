@@ -1,0 +1,329 @@
+schema_version: '1.2'
+decision:
+  id: ADR-HENGMU-V1-4-1-RELEASE-2026-12-005
+  source_review: hengmu-20261217-v1-4-1-release-r8-project-verified
+  source_review_sha256: 04873289776410ef2ae173d1fa9eafa1fd77000e6af8ce50c6aa6d3cd534f3c0
+  decided_at: '2026-12-17T08:40:54.560632+00:00'
+  decision_makers:
+  - architecture-owner
+  status: accepted
+  supersedes: ADR-HENGMU-V1-4-1-RELEASE-2026-12-004
+  knowledge_selection_path: .architecture/reviews/inputs/2026-12-17-v1-4-1-release-r8-decision-knowledge-selection.yaml
+  knowledge_selection_sha256: ac8ccb64dd834e6dd796268c9fedb266160629322a7aaae1a395b2cdae67acb0
+problem:
+  quality_attributes:
+  - maintainability
+  - deterministic-enforcement
+  - compatibility
+  constraints:
+  - Preserve all public Skill names, byte-identical routing frontmatter, CLI exit
+    codes (0/1/2), and v1.x finding_fingerprint / historical review compatibility.
+  - Respect repository ruleset protection on v* tags (never delete or force-move v1.4.0);
+    ship Windows CI fixes as patch release 1.4.1 aligned across manifests, TOOL_VERSION,
+    resources/selector-source.json (45ee8e3, zero drifted inputs), templates, and
+    docs.
+  - Preserve configured repo-relative POSIX subjects in build_architecture_brief on
+    Windows Python 3.14 symlink loops without misattributing symlink-before-dotdot
+    paths.
+  - Keep all offline benchmark adapters, runners, results, and reports strictly excluded
+    from shipped Codex and Agent Plugins runtime archives.
+  - Merge PR into main via merge commit and confirm full 8-lane main push CI (including
+    Windows 3.11/3.14 and macOS 3.11/3.14) passes before tagging v1.4.1.
+  finding_ids: []
+  assumptions:
+  - Consumers upgrade skills/ and resources/ together via the versioned Hengmu 1.4.1
+    archive or repository tag.
+  - Hosted 8-lane GitHub Actions CI passes on main after PR merge before creating
+    and pushing the v1.4.1 tag for draft/attestation/publication.
+  known_facts:
+  - 'PR #54 merged via merge commit 80185d4 and tag v1.4.0 passed Ubuntu 3.11-3.14
+    and macOS 3.11 CI, but Windows CI caught two failures prior to GitHub Release
+    publication: backslash path assertions in tests/test_realistic_benchmark.py and
+    Windows Python 3.14 Path.resolve() stopping on symlink loop partners in build_architecture_brief.'
+  - GitHub repository rules protect v* tags from deletion (GH013), requiring patch
+    release 1.4.1 rather than mutating v1.4.0.
+  - Commits 45ee8e3, 89e0379, 143676c, and 7f9f929 added _configured_display_rel (checking
+    resolve_path(normalized) == resolved_path so symlink loops keep configured subjects
+    while symlink-before-dotdot paths attribute the true resolved file), normalized
+    Windows path separators in test_realistic_benchmark.py, added directory symlink-loop
+    and cross-platform partner-subject/symlink-dotdot regression tests, aligned version
+    1.4.1 across all contracts, and anchored resources/selector-source.json to 45ee8e3
+    with zero drifted inputs.
+  - Two independent local builds of 143676c (identical runtime tree in 7f9f929) produced
+    byte-identical hengmu-1.4.1.zip (351 files, SHA-256 a040af3742494bc09a172b8647d610bd13f4f733644c812bb397113215f350d0)
+    and hengmu-1.4.1-agent-plugins.zip (343 files, SHA-256 12655882bf1e11eeb14307f80d5c117c5bc2078aae6bd655cae98fb1a094d39a),
+    matching all 7 locked runtime dependency licenses and passing isolated Codex CLI
+    0.178.0 installation checks in docs/compatibility-evidence/2026-12-17-hengmu-1.4.1.md.
+  - Deterministic test-results evidence .architecture/evidence/test-results-20261217t081048437040z-7f9f92931b74.yaml
+    (SHA-256 b08f67bc786dfcefd5a922edd99cf9fd890b3ccccbc39425dd56a2e6de0da44e) on
+    clean HEAD 7f9f929 passed 317 tests and 210 subtests (527 JUnit cases, 0 failures/errors/skipped),
+    alongside 86% runtime branch coverage (>= 68%) and 100% PR changed-line coverage
+    vs origin/main (27/27 lines, >= 90%).
+  - Two-pass independent cross-model V2 verification (claude-sonnet-5-5) caught and
+    confirmed closure of the symlink-before-dotdot attribution regression and all
+    8 r7 prose updates, returning PASS at 7f9f929 and sealing .architecture/reviews/2026-12-17-v1-4-1-release-r7-project-verified.yaml
+    (SHA-256 8aa51cde228f51aa670fc6135d4a60fd7c8921c61decaffdd9a59f9dc8d64340).
+  - 'On merged PR #55 (6e7dc34), Ubuntu 3.11-3.14 and 316/317 Windows 3.11/3.14 tests
+    passed (confirming closure of both original v1.4.0 Windows CI failures); commit
+    abef5fe adjusted only tests/test_v14_roadmap_and_brief_prep.py for Win32 lexical
+    `..` folding with zero runtime or archive changes, verified PASS by independent
+    V2 (.architecture/reviews/2026-12-17-v1-4-1-release-r8-project-verified.yaml,
+    SHA-256 04873289776410ef2ae173d1fa9eafa1fd77000e6af8ce50c6aa6d3cd534f3c0) with
+    deterministic test-results evidence .architecture/evidence/test-results-20261217t083535819041z-abef5fec81f7.yaml
+    (SHA-256 7a7034db7156a3dadcf0638660e9336a3796c4bd0d8ddfc4e654c9aff43b2e4d, 317/210/527
+    passed).'
+  unknowns:
+  - Hosted 8-lane GitHub Actions outcomes (Ubuntu 3.11-3.14, macOS 3.11/3.14, Windows
+    3.11/3.14) on main and v1.4.1 tag release attestations after push.
+knowledge_snapshot:
+- id: domain.test-automation-platform
+  version: 1.0.0
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+- id: foundation.evolutionary-architecture
+  version: 1.0.0
+  sha256: b9b125fa34bdeb346145f926210f7052d60d8f3b5f4e225cf1aa0fdb6a7888e5
+- id: foundation.proportional-design
+  version: 1.0.0
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+- id: foundation.quality-attributes
+  version: 1.0.0
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+- id: foundation.technology-selection
+  version: 1.0.0
+  sha256: ce43c17d29cc79ad65c0f1a551a938f3fec642d1e75070b98d4aa3336ddf882d
+- id: foundation.tradeoff-analysis
+  version: 1.0.0
+  sha256: 058c9756ba4d9306f42e0fb49365aff3564f3545e103c05812040ce2c9f8b9d5
+- id: domain.plugin-platform
+  version: 1.0.0
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+options:
+- id: keep-current
+  title: Release Hengmu 1.4.1 patch with _configured_display_rel symlink-loop and
+    symlink-dotdot attribution fix, Windows benchmark prompt test normalization, aligned
+    1.4.1 contracts, and main-first 8-lane CI verification before tagging v1.4.1
+  complexity_tier: keep-current
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Fixes both Windows CI failures observed on v1.4.0 without relaxing any test or
+    weakening any path containment guard.
+  - Preserves immutable v* tag governance by superseding unpublished tag v1.4.0 with
+    clean patch release 1.4.1 (100% changed-line coverage, 317/210 passing tests).
+  - Reproduces byte-identical 1.4.1 Codex (351 files) and Agent Plugins (343 files)
+    archives with isolated Codex CLI 0.178.0 installation evidence.
+  liabilities:
+  - Leaves unpublished v1.4.0 tag in Git history (explicitly documented in CHANGELOG.md
+    and docs/roadmap.md as superseded by v1.4.1 prior to GitHub Release publication).
+  assumptions:
+  - PR merges into main via merge commit and all 8 hosted CI lanes pass on main before
+    tagging v1.4.1.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: improves
+    rationale: Centralizes safe path resolution via resolve_path and _expand_user_path
+      while keeping the 11-module runtime and 37.0% slimmer Skills cleanly tested.
+  - attribute: deterministic-enforcement
+    effect: improves
+    rationale: Fail-closed calibrated_severity escalation checks, canonical multi-adapter
+      benchmark provenance, and symlink-loop-safe path resolution strengthen CLI exit-code
+      and gate determinism across Python 3.11-3.14.
+  - attribute: compatibility
+    effect: neutral
+    rationale: All existing v1.x finding_fingerprint digests, historical reviews,
+      schemas, CLI commands, and exit codes (0/1/2) remain 100% backward-compatible.
+  business_fit: Directly ships the verified v1.4.0 release requested by the architecture-owner
+    with complete dual-model and host compatibility evidence.
+  team_fit: Pure Python stdlib + locked PyYAML/jsonschema runtime maintainable by
+    a single maintainer with automated CI and immutable release tooling.
+  evolution_fit: Establishes the stable v1.4.0 baseline and read-only brief foundation
+    required for v1.5.0 active/archive separation and Rootloom handoff.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: low
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: 2
+    quality_fit: 2
+    team_fit: 2
+    implementation: 2
+    operations: 2
+    migration: 2
+    reversibility: 2
+    cost: 2
+    maturity: 2
+    lock_in: 2
+    evolution: 2
+  rejected_reasons: []
+- id: bypass-tag-protection-to-retag-v140
+  title: Disable repository v* tag ruleset to delete and move tag v1.4.0
+  complexity_tier: low
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Avoids incrementing version from 1.4.0 to 1.4.1.
+  liabilities:
+  - Weakens supply-chain tag immutability controls and violates repository ruleset
+    discipline.
+  assumptions:
+  - Downstream consumers specifically require a standalone v1.3.0 ZIP distinct from
+    v1.4.0.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: degrades
+    rationale: Adds redundant governance review, packaging, and immutable tag ceremonies
+      with zero functional gain over releasing v1.4.0 directly.
+  - attribute: deterministic-enforcement
+    effect: neutral
+    rationale: Both releases use the same deterministic gate and immutable publication
+      pipeline.
+  - attribute: compatibility
+    effect: neutral
+    rationale: v1.4.0 is strictly additive over 1.3.0 with full v1.x backward compatibility.
+  business_fit: Unnecessary intermediate ceremony given the user requested reviewing
+    unmerged code and releasing the latest version.
+  team_fit: Increases maintainer release overhead unnecessarily.
+  evolution_fit: Delays shipping verified v1.4.0 improvements without reducing risk.
+  implementation_complexity: low
+  operational_complexity: medium
+  migration_risk: low
+  reversibility: moderate
+  cost: medium
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: 0
+    quality_fit: 0
+    team_fit: -1
+    implementation: 1
+    operations: -1
+    migration: 1
+    reversibility: 0
+    cost: -1
+    maturity: 2
+    lock_in: 2
+    evolution: 0
+  rejected_reasons:
+  - 'Hard-eliminated: repository supply-chain controls forbid bypassing or disabling
+    protected v* tag rulesets; semantic patch release 1.4.1 is the sanctioned path.'
+- id: skip-windows-symlink-or-benchmark-tests
+  title: Skip failing Windows symlink-loop and realistic benchmark tests to publish
+    immediately
+  complexity_tier: high
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Avoids updating workflows.py and re-sealing governance.
+  liabilities:
+  - Hides a real Windows Python 3.14 subject-leak defect in build_architecture_brief
+    and weakens Windows test coverage.
+  assumptions:
+  - Policy enforcement can be weakened for convenience.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: degrades
+    rationale: Breaks dogfood trust invariants and masks real cross-version defects
+      (such as the Python 3.11 symlink-loop bug caught by independent V2 verification).
+  - attribute: deterministic-enforcement
+    effect: degrades
+    rationale: Destroys the deterministic release gate contract.
+  - attribute: compatibility
+    effect: degrades
+    rationale: Ships unverified Python 3.11/3.12 regressions.
+  business_fit: Violates Hengmu's core assurance model.
+  team_fit: Unacceptable under project governance.
+  evolution_fit: Undermines trust in all future releases.
+  implementation_complexity: high
+  operational_complexity: high
+  migration_risk: high
+  reversibility: difficult
+  cost: high
+  technical_maturity: emerging
+  lock_in: high
+  tradeoff_scores:
+    business_fit: -2
+    quality_fit: -2
+    team_fit: -2
+    implementation: -2
+    operations: -2
+    migration: -2
+    reversibility: -2
+    cost: -2
+    maturity: 0
+    lock_in: -2
+    evolution: -2
+  rejected_reasons:
+  - 'Hard-eliminated: Hengmu governance prohibits weakening tests or masking real
+    cross-platform runtime defects.'
+selected_option: keep-current
+rationale: Accept and release Hengmu 1.4.1 at verified commit abef5fec81f789c12c92d757b8b2128679cee566
+  (superseding ADR-HENGMU-V1-4-1-RELEASE-2026-12-004). Commit abef5fe updates only
+  tests/test_v14_roadmap_and_brief_prep.py for Win32 lexical `..` folding while preserving
+  direct _configured_display_rel fallback assertions across all platforms and POSIX
+  end-to-end assertions. Runtime code, selector anchor 45ee8e3, and byte-identical
+  1.4.1 archives (a040af37.../12655882...) remain unchanged; independent V2 verification
+  confirmed PASS with 317/210 passing tests (527 JUnit cases).
+revisit_triggers:
+- Reopen immediately if hosted 8-lane CI on main or tag v1.4.1 surfaces any failure
+  before publication.
+- Reopen when v1.5.0 introduces read-only Advisory defaults or active/archive .architecture/
+  separation.
+- Reopen if any breaking schema or CLI exit-code change is proposed.
+acceptance_evidence:
+- Explicit user (architecture-owner) instruction on 2026-12-17 to review unmerged
+  code and release the latest version.
+- Independent cross-model V2 verified review .architecture/reviews/2026-12-17-v1-4-1-release-r8-project-verified.yaml
+  (SHA-256 04873289776410ef2ae173d1fa9eafa1fd77000e6af8ce50c6aa6d3cd534f3c0) at commit
+  abef5fec81f789c12c92d757b8b2128679cee566 covering all 31 rules and 6 critical flows
+  with zero confirmed unresolved defects.
+- Clean deterministic test-results evidence .architecture/evidence/test-results-20261217t083535819041z-abef5fec81f7.yaml
+  (SHA-256 7a7034db7156a3dadcf0638660e9336a3796c4bd0d8ddfc4e654c9aff43b2e4d) with
+  317 tests and 210 subtests (527 JUnit cases, 0 failures/errors/skipped).
+- Decision knowledge selection .architecture/reviews/inputs/2026-12-17-v1-4-1-release-r8-decision-knowledge-selection.yaml
+  (SHA-256 ac8ccb64dd834e6dd796268c9fedb266160629322a7aaae1a395b2cdae67acb0) validated
+  against root .architecture/profile.yaml, .architecture/repository-facts.yaml, and
+  1.4.1 Selector source anchor (45ee8e3, 0 drifted inputs).
+- Reproducible dual-format 1.4.1 package builds (351 Codex / 343 Agent Plugins files,
+  7/7 SPDX dependency licenses matching policy) and isolated Codex CLI 0.178.0 installation
+  evidence in docs/compatibility-evidence/2026-12-17-hengmu-1.4.1.md.
+hard_eliminations:
+- option_id: bypass-tag-protection-to-retag-v140
+  rule: Repository rulesets enforce immutable v* tags; agents and maintainers must
+    never weaken or bypass repository access/protection controls.
+  evidence:
+  - GitHub rejected tag deletion with GH013 (Cannot delete this tag) on refs/tags/v1.4.0.
+  - docs/releasing.md directs issuing a patch version rather than mutating tags or
+    releases.
+- option_id: skip-windows-symlink-or-benchmark-tests
+  rule: AGENTS.md redlines prohibit weakening tests, verification states, or deterministic
+    quality gates.
+  evidence:
+  - Windows Python 3.14 CI exposed a real subject-leak bug (.architecture/.loop-partner-*)
+    in build_architecture_brief.
+  - '.architecture/gate-policy.yaml enforces product_mode: enforced and strict verification.'
+migration:
+  affected_paths:
+  - tests/test_v14_roadmap_and_brief_prep.py
+  slices:
+  - 'Windows test portability fix: adjust test_brief_preserves_configured_subject_when_resolve_returns_symlink_partner
+    in tests/test_v14_roadmap_and_brief_prep.py for Win32 lexical `..` folding while
+    directly verifying _configured_display_rel fallback across all platforms.'
+  - Merge via merge commit into main, confirm full 8-lane main push CI (Ubuntu 3.11-3.14,
+    macOS 3.11/3.14, Windows 3.11/3.14) passes, then tag and immutably publish v1.4.1.
+  rollback: Before tag publication, revert the merge commit on main. After immutable
+    v1.4.1 publication, never mutate the published Release or tag; fix source on main
+    and issue patch release v1.4.2 while consumers may continue running previously
+    installed v1.2.1 archives without data migration.
+  validation:
+  - Require validate-review, validate-coverage, verify-evidence, validate-decision
+    --project . --review .architecture/reviews/2026-12-17-v1-4-1-release-r8-project-verified.yaml,
+    validate-evidence-run --require-passed, and validate-project to exit 0.
+  - Require gate --project . --stage change --base-commit origin/main, gate --project
+    . --stage release, validate-history-anchors --verify-selector-inputs, full 8-lane
+    main push CI, and v1.4.1 tag draft/attestation/publication verification to pass.
