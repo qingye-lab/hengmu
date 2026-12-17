@@ -25,7 +25,10 @@ installation path, routed Skill, and observed result.
 
 The current dated Codex observation and explicit unverified-host boundaries are
 recorded in the
-[Hengmu 1.4.0 host compatibility report](compatibility-evidence/2026-12-17-hengmu-1.4.0.md).
+[Hengmu 1.4.1 host compatibility report](compatibility-evidence/2026-12-17-hengmu-1.4.1.md).
+The prior
+[Hengmu 1.4.0 report](compatibility-evidence/2026-12-17-hengmu-1.4.0.md)
+remains available as historical evidence.
 The prior
 [Hengmu 1.3.0 report](compatibility-evidence/2026-12-16-hengmu-1.3.0.md)
 remains available as historical evidence.
