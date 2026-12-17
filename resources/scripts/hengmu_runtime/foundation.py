@@ -210,6 +210,8 @@ def _load_yaml_with_digest(path: Path) -> tuple[dict[str, Any], str]:
         raw_bytes = path.read_bytes()
     except FileNotFoundError as exc:
         raise ArchitectureError(f"Missing file: {path}") from exc
+    except OSError as exc:
+        raise ArchitectureError(f"Cannot read file {path}: {exc}") from exc
     digest = sha256_bytes(raw_bytes)
     cache_key = (digest, SAFE_YAML_LOADER)
     cached = _YAML_PARSE_CACHE.get(cache_key)
@@ -253,6 +255,8 @@ def file_sha256(path: Path) -> str:
         return sha256_bytes(path.read_bytes())
     except FileNotFoundError as exc:
         raise ArchitectureError(f"Missing file: {path}") from exc
+    except OSError as exc:
+        raise ArchitectureError(f"Cannot read file {path}: {exc}") from exc
 
 
 def canonical_sha256(value: Any) -> str:

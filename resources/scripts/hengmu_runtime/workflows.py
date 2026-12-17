@@ -427,7 +427,7 @@ _PROTECTED_GOVERNANCE_FILES = frozenset(
         "critical-flows.md",
     }
 )
-_PROTECTED_GOVERNANCE_DIRS = frozenset({"reviews", "evidence", "rules"})
+_PROTECTED_GOVERNANCE_DIRS = frozenset({"reviews", "evidence", "runs", "rules"})
 
 
 def _parse_constraints_markdown(text: str, source: str) -> list[dict[str, str]]:
@@ -1437,7 +1437,7 @@ def build_architecture_brief(
             for artifact in sorted(reviews_dir.glob("*.yaml")):
                 artifact_rel = artifact.relative_to(root).as_posix()
                 try:
-                    safe_artifact = require_within_root(
+                    safe_artifact = _require_contained_file(
                         root, artifact, "review directory artifact"
                     )
                     require_within_root(
@@ -1734,6 +1734,41 @@ def render_architecture_brief_markdown(brief: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _casefolded_parts(path: Path) -> tuple[str, ...]:
+    return tuple(part.casefold() for part in path.parts)
+
+
+def _path_equals_ci(left: Path, right: Path) -> bool:
+    if _casefolded_parts(left) == _casefolded_parts(right):
+        return True
+    if left.exists() and right.exists():
+        try:
+            return left.samefile(right)
+        except OSError:
+            return False
+    return False
+
+
+def _relative_parts_ci(path: Path, directory: Path) -> tuple[str, ...] | None:
+    path_parts = _casefolded_parts(path)
+    dir_parts = _casefolded_parts(directory)
+    if len(path_parts) >= len(dir_parts) and path_parts[: len(dir_parts)] == dir_parts:
+        return path_parts[len(dir_parts) :]
+    if directory.exists():
+        for candidate in (path, *path.parents):
+            if candidate.exists():
+                try:
+                    if candidate.samefile(directory):
+                        return path_parts[len(_casefolded_parts(candidate)) :]
+                except OSError:
+                    continue
+    return None
+
+
+def _path_within_ci(path: Path, directory: Path) -> bool:
+    return _relative_parts_ci(path, directory) is not None
+
+
 def _profile_protected_paths(
     root: Path,
     arch_dir: Path,
@@ -1805,45 +1840,59 @@ def write_architecture_brief(
         safe_arch_dir = require_within_root(root, arch_dir, ".architecture directory")
     else:
         safe_arch_dir = arch_dir
-    try:
-        rel_arch = resolved.relative_to(safe_arch_dir)
-    except ValueError:
-        rel_arch = None
-    if rel_arch is not None and (
-        not rel_arch.parts
-        or rel_arch.parts[0] in _PROTECTED_GOVERNANCE_DIRS
-        or (len(rel_arch.parts) == 1 and rel_arch.name in _PROTECTED_GOVERNANCE_FILES)
-    ):
-        raise ArchitectureError(
-            f"Refusing to overwrite canonical governance artifact: {resolved}"
-        )
+    arch_roots = (
+        (safe_arch_dir,) if safe_arch_dir == arch_dir else (safe_arch_dir, arch_dir)
+    )
+    for protected_arch in arch_roots:
+        rel_parts = _relative_parts_ci(resolved, protected_arch)
+        if rel_parts is not None and (
+            not rel_parts
+            or rel_parts[0] in _PROTECTED_GOVERNANCE_DIRS
+            or (len(rel_parts) == 1 and rel_parts[0] in _PROTECTED_GOVERNANCE_FILES)
+        ):
+            raise ArchitectureError(
+                f"Refusing to overwrite canonical governance artifact: {resolved}"
+            )
     protected_files, protected_dirs = _profile_protected_paths(root, safe_arch_dir)
-    if resolved in protected_files or any(
-        resolved == pdir or resolved.is_relative_to(pdir) for pdir in protected_dirs
+    if any(_path_equals_ci(resolved, pfile) for pfile in protected_files) or any(
+        _path_within_ci(resolved, pdir) for pdir in protected_dirs
     ):
         raise ArchitectureError(
             f"Refusing to overwrite canonical governance artifact: {resolved}"
         )
-    default_outputs = {
+    if resolved.exists() and resolved.is_dir():
+        raise ArchitectureError(
+            f"Refusing to write brief output to directory: {resolved}"
+        )
+    default_outputs = (
         safe_arch_dir / "brief.md",
         safe_arch_dir / "brief.json",
-    }
-    if resolved not in default_outputs and resolved.exists() and not force:
+    )
+    is_default_output = any(
+        not default_path.is_symlink()
+        and _casefolded_parts(resolved) == _casefolded_parts(default_path)
+        for default_path in default_outputs
+    )
+    if not is_default_output and resolved.exists() and not force:
         raise ArchitectureError(
             f"Refusing to overwrite existing non-default file without --force: "
             f"{resolved}"
         )
-    resolved.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp_name = tempfile.mkstemp(
-        prefix=".brief-",
-        suffix=resolved.suffix,
-        dir=resolved.parent,
-    )
-    os.close(fd)
-    temp_path = Path(temp_name)
+    temp_path: Path | None = None
     try:
+        resolved.parent.mkdir(parents=True, exist_ok=True)
+        fd, temp_name = tempfile.mkstemp(
+            prefix=".brief-",
+            suffix=resolved.suffix,
+            dir=resolved.parent,
+        )
+        os.close(fd)
+        temp_path = Path(temp_name)
         temp_path.write_text(content, encoding="utf-8")
         temp_path.replace(resolved)
+    except OSError as exc:
+        raise ArchitectureError(f"Cannot write brief output {resolved}: {exc}") from exc
     finally:
-        temp_path.unlink(missing_ok=True)
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
     return resolved

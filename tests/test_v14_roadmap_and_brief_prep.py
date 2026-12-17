@@ -3,11 +3,12 @@ from __future__ import annotations
 import copy
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import date
 from pathlib import Path
 from unittest import mock
@@ -2411,6 +2412,370 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
         self.assertIn(".architecture/constraints.md", invalid_subjects)
         self.assertIn(".architecture/critical-flows.md", invalid_subjects)
         self.assertIn(".architecture/baseline.yaml", invalid_subjects)
+
+    def test_write_brief_enforces_case_insensitive_governance_protection(self) -> None:
+        # Defect 1 regression: mixed-case governance paths must fail closed even
+        # with --force on both case-insensitive (macOS/Windows) and case-sensitive
+        # filesystems, returning CLI exit code 2 without modifying canonical files.
+        self._init_governed_repo()
+        arch = self.root / ".architecture"
+        docs = self.root / "docs"
+        docs.mkdir()
+        custom_constraints = docs / "custom-constraints.md"
+        custom_constraints.write_text(
+            "# Custom Constraints\n\n- Keep custom intact\n", encoding="utf-8"
+        )
+        custom_reviews = docs / "custom-reviews"
+        custom_reviews.mkdir()
+
+        profile_path = arch / "profile.yaml"
+        profile = architecture_tool.load_yaml(profile_path)
+        profile["project"]["constraints_file"] = "docs/custom-constraints.md"
+        profile["project"]["review_output"] = "docs/custom-reviews"
+        architecture_tool.write_yaml(profile_path, profile)
+
+        orig_constraints = (arch / "constraints.md").read_text(encoding="utf-8")
+        orig_flows = (arch / "critical-flows.md").read_text(encoding="utf-8")
+        orig_custom = custom_constraints.read_text(encoding="utf-8")
+
+        (arch / "runs").mkdir(exist_ok=True)
+        (arch / "rules").mkdir(exist_ok=True)
+        (self.root / "dir_link").symlink_to(
+            Path(".architecture") / "REVIEWS", target_is_directory=True
+        )
+
+        blocked_cases = [
+            (".architecture/REVIEWS/injected.md", False),
+            (".architecture/EVIDENCE/x.md", False),
+            (".architecture/RUNS/z.md", True),
+            (".architecture/RULES/r.md", True),
+            (".ARCHITECTURE/reviews/y.md", False),
+            (".architecture/CONSTRAINTS.MD", True),
+            (".ARCHITECTURE/constraints.md", True),
+            (".architecture/CRITICAL-FLOWS.MD", True),
+            ("docs/CUSTOM-CONSTRAINTS.MD", True),
+            ("docs/CUSTOM-REVIEWS/nested.md", True),
+            ("dir_link/new.md", True),
+        ]
+
+        def run_brief_cli(rel_out: str, force: bool) -> tuple[int, str]:
+            argv = [
+                "architecture_tool.py",
+                "brief",
+                "--project",
+                str(self.root),
+                "--output",
+                rel_out,
+            ]
+            if force:
+                argv.append("--force")
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+            with (
+                mock.patch.object(sys, "argv", argv),
+                redirect_stdout(stdout_buf),
+                redirect_stderr(stderr_buf),
+            ):
+                code = architecture_tool.main()
+            return code, stderr_buf.getvalue()
+
+        for rel_target, use_force in blocked_cases:
+            with self.subTest(case=rel_target, force=use_force):
+                with self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError,
+                    "canonical governance artifact",
+                ):
+                    architecture_tool.write_architecture_brief(
+                        self.root,
+                        Path(rel_target),
+                        "# Clobbered\n",
+                        output_format="markdown",
+                        force=use_force,
+                    )
+                code, err = run_brief_cli(rel_target, use_force)
+                self.assertEqual(code, 2, msg=err)
+                self.assertIn("canonical governance artifact", err)
+
+        # Real CLI subprocess spot-check confirms exact exit code 2 without traceback
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "resources" / "scripts" / "architecture_tool.py"),
+                "brief",
+                "--project",
+                str(self.root),
+                "--output",
+                ".architecture/CONSTRAINTS.MD",
+                "--force",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertIn("canonical governance artifact", proc.stderr)
+
+        # Hardlink alias of a profile-protected file is also blocked via samefile
+        hardlink_alias = docs / "hardlink-alias.md"
+        os.link(custom_constraints, hardlink_alias)
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError,
+            "canonical governance artifact",
+        ):
+            architecture_tool.write_architecture_brief(
+                self.root,
+                Path("docs/hardlink-alias.md"),
+                "# Clobbered via hardlink\n",
+                output_format="markdown",
+                force=True,
+            )
+        hardlink_alias.unlink()
+
+        # Verify zero modification to protected files and no injected outputs
+        self.assertEqual(
+            (arch / "constraints.md").read_text(encoding="utf-8"), orig_constraints
+        )
+        self.assertEqual(
+            (arch / "critical-flows.md").read_text(encoding="utf-8"), orig_flows
+        )
+        self.assertEqual(custom_constraints.read_text(encoding="utf-8"), orig_custom)
+        self.assertFalse((arch / "reviews" / "injected.md").exists())
+        self.assertFalse((arch / "reviews" / "y.md").exists())
+        self.assertFalse((arch / "reviews" / "new.md").exists())
+        self.assertFalse((arch / "evidence" / "x.md").exists())
+        self.assertFalse((arch / "runs" / "z.md").exists())
+        self.assertFalse((arch / "rules" / "r.md").exists())
+        self.assertFalse((custom_reviews / "nested.md").exists())
+
+        # Protected check must run before default_outputs: if profile declares
+        # .architecture/brief.md as constraints_file, writing it is permanently denied.
+        profile["project"]["constraints_file"] = ".architecture/brief.md"
+        architecture_tool.write_yaml(profile_path, profile)
+        (arch / "brief.md").write_text("# Protected Brief\n", encoding="utf-8")
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError,
+            "canonical governance artifact",
+        ):
+            architecture_tool.write_architecture_brief(
+                self.root,
+                Path(".architecture/brief.md"),
+                "# Clobber\n",
+                output_format="markdown",
+                force=True,
+            )
+        self.assertEqual(
+            (arch / "brief.md").read_text(encoding="utf-8"), "# Protected Brief\n"
+        )
+        (arch / "brief.md").unlink()
+
+        # .architecture -> REAL-ARCH symlink with mixed-case real-arch/constraints.md
+        (self.root / "dir_link").unlink()
+        real_arch_upper = self.root / "REAL-ARCH"
+        arch.rename(real_arch_upper)
+        (real_arch_upper / "profile.yaml").unlink()
+        arch.symlink_to("REAL-ARCH", target_is_directory=True)
+        for rel_target in (
+            "real-arch/constraints.md",
+            "REAL-ARCH/CONSTRAINTS.MD",
+            ".ARCHITECTURE/constraints.md",
+        ):
+            with self.subTest(in_repo_symlink_case=rel_target):
+                with self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError,
+                    "canonical governance artifact",
+                ):
+                    architecture_tool.write_architecture_brief(
+                        self.root,
+                        Path(rel_target),
+                        "# Clobber\n",
+                        output_format="markdown",
+                        force=True,
+                    )
+                code, err = run_brief_cli(rel_target, True)
+                self.assertEqual(code, 2, msg=err)
+        self.assertEqual(
+            (real_arch_upper / "constraints.md").read_text(encoding="utf-8"),
+            orig_constraints,
+        )
+
+    def test_reviews_and_brief_handle_directories_and_oserror_with_clean_exit_codes(
+        self,
+    ) -> None:
+        # Defect 2 regression: directories matching *.yaml / *-verified.yaml,
+        # directory output targets, non-directory parents, and symlink loops must
+        # never crash with uncaught OSError/IsADirectoryError (CLI exit code 1).
+        self._init_governed_repo()
+        arch = self.root / ".architecture"
+        reviews_dir = arch / "reviews"
+
+        # 1. Direct _load_yaml / file_sha256 on a directory raise ArchitectureError
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError, "Cannot read file"
+        ):
+            architecture_tool.load_yaml(reviews_dir)
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError, "Cannot read file"
+        ):
+            architecture_tool.file_sha256(reviews_dir)
+
+        # 2. Directory entries & directory symlinks inside .architecture/reviews/
+        (reviews_dir / "nested.yaml").mkdir()
+        sub_dir = reviews_dir / "inputs"
+        sub_dir.mkdir(exist_ok=True)
+        (reviews_dir / "sub-link.yaml").symlink_to(sub_dir, target_is_directory=True)
+
+        # Read-only brief degrades gracefully (CLI exit 0) with invalid-artifact gaps
+        brief_with_dirs = architecture_tool.build_architecture_brief(
+            self.root, today=date(2026, 12, 16)
+        )
+        invalid_subjects = {
+            g["subject"]
+            for g in brief_with_dirs["unresolved_gaps"]
+            if g["kind"] == "invalid-artifact"
+        }
+        self.assertIn(".architecture/reviews/nested.yaml", invalid_subjects)
+        self.assertIn(".architecture/reviews/sub-link.yaml", invalid_subjects)
+
+        # 3. dir-verified.yaml/ directory: find_latest_review raises ArchitectureError
+        # (CLI exit 2), while brief read mode still degrades gracefully (CLI exit 0).
+        (reviews_dir / "dir-verified.yaml").mkdir()
+        with self.assertRaisesRegex(
+            architecture_tool.ArchitectureError, "not a regular file"
+        ):
+            architecture_tool.find_latest_review(reviews_dir)
+
+        proc_validate = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "resources" / "scripts" / "architecture_tool.py"),
+                "validate-review",
+                str(reviews_dir / "dir-verified.yaml"),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc_validate.returncode, 2)
+        self.assertNotIn("Traceback", proc_validate.stderr)
+
+        proc_brief_read = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "resources" / "scripts" / "architecture_tool.py"),
+                "brief",
+                "--project",
+                str(self.root),
+                "--format",
+                "json",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc_brief_read.returncode, 0, msg=proc_brief_read.stderr)
+        brief_json = json.loads(proc_brief_read.stdout)
+        self.assertEqual(brief_json["freshness"]["status"], "unknown")
+        brief_invalid = {
+            g["subject"]
+            for g in brief_json["unresolved_gaps"]
+            if g["kind"] == "invalid-artifact"
+        }
+        self.assertIn(".architecture/reviews", brief_invalid)
+        self.assertIn(".architecture/reviews/nested.yaml", brief_invalid)
+        self.assertIn(".architecture/reviews/sub-link.yaml", brief_invalid)
+        self.assertIn(".architecture/reviews/dir-verified.yaml", brief_invalid)
+
+        # 4. write_architecture_brief target directory, non-dir parent, file-symlink
+        # parent, and parent symlink loop must raise ArchitectureError (CLI exit 2).
+        (arch / "brief.md").mkdir()
+        (self.root / "plain_file").write_text("regular file\n", encoding="utf-8")
+        readme = self.root / "README.md"
+        readme.write_text("# README\n", encoding="utf-8")
+        (self.root / "link_to_readme").symlink_to(readme)
+        (self.root / "loop_a").symlink_to(self.root / "loop_b")
+        (self.root / "loop_b").symlink_to(self.root / "loop_a")
+
+        bad_outputs = [
+            (".architecture/brief.md", "directory"),
+            ("plain_file/out.md", "Cannot write brief output"),
+            ("link_to_readme/out.md", "Cannot write brief output"),
+            ("loop_a/out.md", "Cannot write brief output"),
+        ]
+        for rel_output, expected_msg in bad_outputs:
+            with self.subTest(bad_output=rel_output):
+                with self.assertRaisesRegex(
+                    architecture_tool.ArchitectureError, expected_msg
+                ):
+                    architecture_tool.write_architecture_brief(
+                        self.root,
+                        Path(rel_output),
+                        "# Brief\n",
+                        output_format="markdown",
+                        force=True,
+                    )
+                stdout_buf = io.StringIO()
+                stderr_buf = io.StringIO()
+                with (
+                    mock.patch.object(
+                        sys,
+                        "argv",
+                        [
+                            "architecture_tool.py",
+                            "brief",
+                            "--project",
+                            str(self.root),
+                            "--output",
+                            rel_output,
+                            "--force",
+                        ],
+                    ),
+                    redirect_stdout(stdout_buf),
+                    redirect_stderr(stderr_buf),
+                ):
+                    code = architecture_tool.main()
+                self.assertEqual(code, 2, msg=stderr_buf.getvalue())
+                self.assertIn(expected_msg, stderr_buf.getvalue())
+
+        # Subprocess spot-checks confirm CLI exit code 2 without traceback
+        for rel_output in (".architecture/brief.md", "loop_a/out.md"):
+            proc_bad = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "resources" / "scripts" / "architecture_tool.py"),
+                    "brief",
+                    "--project",
+                    str(self.root),
+                    "--output",
+                    rel_output,
+                    "--force",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc_bad.returncode, 2)
+            self.assertNotIn("Traceback", proc_bad.stderr)
+
+        # 5. Atomic write OSError during replace cleans up the temporary file
+        (arch / "brief.md").rmdir()
+        docs_dir = self.root / "docs"
+        docs_dir.mkdir(exist_ok=True)
+        with (
+            mock.patch.object(
+                Path, "replace", side_effect=OSError("simulated replace failure")
+            ),
+            self.assertRaisesRegex(
+                architecture_tool.ArchitectureError, "Cannot write brief output"
+            ),
+        ):
+            architecture_tool.write_architecture_brief(
+                self.root,
+                Path("docs/atomic-fail.md"),
+                "# Brief\n",
+                output_format="markdown",
+            )
+        self.assertEqual(list(docs_dir.glob(".brief-*")), [])
 
     def test_brief_dogfood_repository_and_updated_roadmap_contract(self) -> None:
         brief = architecture_tool.build_architecture_brief(ROOT)

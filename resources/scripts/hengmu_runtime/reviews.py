@@ -1090,6 +1090,10 @@ def find_latest_review(reviews_root: Path) -> Path:
     candidates: list[tuple[datetime, str, Path]] = []
     for path in sorted(resolved_root.glob("*-verified.yaml")):
         safe_path = require_within_root(resolved_root, path, "verified review")
+        if not safe_path.is_file():
+            raise ArchitectureError(
+                f"Verified review is not a regular file: {safe_path}"
+            )
         payload = _facade_fn("validate_review", validate_review)(safe_path)
         if payload["review"]["verification_state"] != "verified":
             continue
