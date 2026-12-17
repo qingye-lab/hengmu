@@ -2919,7 +2919,9 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp).resolve()
 
-            def make_loop(link_a: Path, link_b: Path) -> None:
+            def make_loop(
+                link_a: Path, link_b: Path, *, target_is_directory: bool = False
+            ) -> None:
                 if link_a.exists() or link_a.is_symlink():
                     if link_a.is_dir() and not link_a.is_symlink():
                         for child in sorted(link_a.rglob("*"), reverse=True):
@@ -2930,30 +2932,54 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
                         link_a.rmdir()
                     else:
                         link_a.unlink()
-                _symlink_or_skip(self, link_a, link_b)
-                _symlink_or_skip(self, link_b, link_a)
+                _symlink_or_skip(
+                    self, link_a, link_b, target_is_directory=target_is_directory
+                )
+                _symlink_or_skip(
+                    self, link_b, link_a, target_is_directory=target_is_directory
+                )
 
             cases = (
-                ("arch-dir", ".architecture", ".architecture"),
-                ("profile", ".architecture/profile.yaml", ".architecture/profile.yaml"),
+                ("arch-dir", ".architecture", ".architecture", True),
+                (
+                    "profile",
+                    ".architecture/profile.yaml",
+                    ".architecture/profile.yaml",
+                    False,
+                ),
                 (
                     "constraints",
                     ".architecture/constraints.md",
                     ".architecture/constraints.md",
+                    False,
                 ),
-                ("reviews-dir", ".architecture/reviews", ".architecture/reviews"),
+                (
+                    "critical-flows",
+                    ".architecture/critical-flows.md",
+                    ".architecture/critical-flows.md",
+                    False,
+                ),
+                (
+                    "risk-acceptances",
+                    ".architecture/risk-acceptances.yaml",
+                    ".architecture/risk-acceptances.yaml",
+                    False,
+                ),
+                ("reviews-dir", ".architecture/reviews", ".architecture/reviews", True),
                 (
                     "policy",
                     ".architecture/gate-policy.yaml",
                     ".architecture/gate-policy.yaml",
+                    False,
                 ),
                 (
                     "review-file",
                     ".architecture/reviews/2026-12-17-loop-verified.yaml",
                     ".architecture/reviews",
+                    False,
                 ),
             )
-            for label, target_rel, expected_subject in cases:
+            for label, target_rel, expected_subject, is_dir_target in cases:
                 with self.subTest(loop_case=label):
                     repo = base / f"repo-{label}"
                     repo.mkdir()
@@ -2978,7 +3004,11 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
                     architecture_tool.init_project(init_args)
                     target_path = repo / target_rel
                     partner_path = target_path.parent / f".loop-partner-{label}"
-                    make_loop(target_path, partner_path)
+                    make_loop(
+                        target_path,
+                        partner_path,
+                        target_is_directory=is_dir_target,
+                    )
 
                     brief = architecture_tool.build_architecture_brief(
                         repo, today=date(2026, 12, 17)
@@ -2990,6 +3020,10 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
                         if g["kind"] == "invalid-artifact"
                     }
                     self.assertIn(expected_subject, invalid_subjects)
+                    self.assertFalse(
+                        any(".loop-partner-" in subj for subj in invalid_subjects),
+                        msg=f"Symlink partner leaked into subjects: {invalid_subjects}",
+                    )
 
                     proc = subprocess.run(
                         [
@@ -3018,6 +3052,92 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
                             if g["kind"] == "invalid-artifact"
                         },
                     )
+
+    def test_brief_preserves_configured_subject_when_resolve_returns_symlink_partner(
+        self,
+    ) -> None:
+        # Cross-platform regression matching Windows Python 3.14 Path.resolve()
+        # stopping on a loop's partner symlink inside root.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp).resolve()
+            _init_git_repo(repo)
+            init_args = architecture_tool.build_parser().parse_args(
+                [
+                    "init-project",
+                    "--repo",
+                    str(repo),
+                    "--name",
+                    "partner-subject",
+                    "--id",
+                    "partner-subject",
+                    "--type",
+                    "backend-api",
+                    "--quality",
+                    "reliability",
+                    "--review",
+                    "project-architecture",
+                ]
+            )
+            architecture_tool.init_project(init_args)
+            arch = repo / ".architecture"
+            partner_constraints = arch / ".partner-constraints-dir"
+            partner_constraints.mkdir()
+            partner_flows = arch / ".partner-flows-dir"
+            partner_flows.mkdir()
+            partner_acceptances = arch / ".partner-acceptances-dir"
+            partner_acceptances.mkdir()
+            partner_reviews = arch / ".partner-reviews-file"
+            partner_reviews.write_text("not a dir\n", encoding="utf-8")
+
+            policy_path = arch / "gate-policy.yaml"
+            policy = architecture_tool.load_yaml(policy_path)
+            policy["risk_acceptances_file"] = ".architecture/risk-acceptances.yaml"
+            architecture_tool.write_yaml(policy_path, policy)
+
+            partner_map = {
+                ".architecture/constraints.md": partner_constraints,
+                ".architecture/critical-flows.md": partner_flows,
+                ".architecture/risk-acceptances.yaml": partner_acceptances,
+                ".architecture/reviews": partner_reviews,
+            }
+            real_resolve_from_root = runtime_workflows.resolve_from_root
+
+            def fake_resolve_from_root(
+                root: Path, configured_path: str, *, allow_outside: bool = False
+            ) -> Path:
+                if configured_path in partner_map:
+                    return partner_map[configured_path]
+                return real_resolve_from_root(
+                    root, configured_path, allow_outside=allow_outside
+                )
+
+            with mock.patch.object(
+                runtime_workflows,
+                "resolve_from_root",
+                side_effect=fake_resolve_from_root,
+            ):
+                brief = architecture_tool.build_architecture_brief(
+                    repo, today=date(2026, 12, 17)
+                )
+
+            invalid_subjects = {
+                g["subject"]
+                for g in brief["unresolved_gaps"]
+                if g["kind"] == "invalid-artifact"
+            }
+            self.assertTrue(set(partner_map).issubset(invalid_subjects))
+            self.assertFalse(
+                any(".partner-" in subj for subj in invalid_subjects),
+                msg=f"Partner path leaked into subjects: {invalid_subjects}",
+            )
+            # Also cover the ValueError fallback when configured_path is outside
+            # the lexical root prefix (for example, an absolute alias path).
+            fallback = runtime_workflows._configured_display_rel(
+                repo,
+                str(repo.parent / "alias-root" / "constraints.md"),
+                arch / "constraints.md",
+            )
+            self.assertEqual(fallback, ".architecture/constraints.md")
 
     def test_brief_dogfood_repository_and_updated_roadmap_contract(self) -> None:
         brief = architecture_tool.build_architecture_brief(ROOT)

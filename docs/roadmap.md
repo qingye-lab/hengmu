@@ -65,7 +65,8 @@ on empirical evidence from earlier phases rather than calendar dates.
 
 ### `v1.4.0` — Behavioral Assurance & Finding Closure
 
-Status: shipped (`2026-12-17`).
+Status: shipped as `v1.4.1` (`2026-12-17`; tag `v1.4.0` was blocked by hosted
+Windows CI prior to GitHub Release publication and superseded by `v1.4.1`).
 
 Delivered:
 

@@ -624,6 +624,19 @@ def _require_contained_file(root: Path, candidate: Path, field: str) -> Path:
     return resolved
 
 
+def _configured_display_rel(
+    root: Path, configured_path: str, resolved_path: Path
+) -> str:
+    """Return the configured repo-relative POSIX path without symlink targets."""
+    raw = Path(configured_path)
+    candidate = raw if raw.is_absolute() else root / raw
+    normalized = Path(os.path.normpath(str(candidate)))
+    try:
+        return normalized.relative_to(root).as_posix()
+    except ValueError:
+        return resolved_path.relative_to(root).as_posix()
+
+
 def build_architecture_brief(
     project_root: Path,
     *,
@@ -771,6 +784,9 @@ def build_architecture_brief(
     constraints_path = arch_dir / "constraints.md"
     critical_flows_path = arch_dir / "critical-flows.md"
     reviews_dir = arch_dir / "reviews"
+    constraints_rel = constraints_path.relative_to(root).as_posix()
+    flows_rel = critical_flows_path.relative_to(root).as_posix()
+    reviews_rel = reviews_dir.relative_to(root).as_posix()
 
     profile_path = arch_dir / "profile.yaml"
     profile_rel = profile_path.relative_to(root).as_posix()
@@ -788,10 +804,19 @@ def build_architecture_brief(
             parsed_constraints_path = resolve_from_root(
                 root, project["constraints_file"]
             )
+            parsed_constraints_rel = _configured_display_rel(
+                root, project["constraints_file"], parsed_constraints_path
+            )
             parsed_critical_flows_path = resolve_from_root(
                 root, project["critical_flows_file"]
             )
+            parsed_flows_rel = _configured_display_rel(
+                root, project["critical_flows_file"], parsed_critical_flows_path
+            )
             parsed_reviews_dir = resolve_from_root(root, project["review_output"])
+            parsed_reviews_rel = _configured_display_rel(
+                root, project["review_output"], parsed_reviews_dir
+            )
             parsed_profile_constraints: list[dict[str, str]] = []
             business_context = project.get("business_context", {})
             if isinstance(business_context, dict):
@@ -834,8 +859,11 @@ def build_architecture_brief(
         else:
             project_meta.update(parsed_meta)
             constraints_path = parsed_constraints_path
+            constraints_rel = parsed_constraints_rel
             critical_flows_path = parsed_critical_flows_path
+            flows_rel = parsed_flows_rel
             reviews_dir = parsed_reviews_dir
+            reviews_rel = parsed_reviews_rel
             hard_constraints.extend(parsed_profile_constraints)
     else:
         unresolved_gaps.append(
@@ -847,7 +875,6 @@ def build_architecture_brief(
             }
         )
 
-    constraints_rel = constraints_path.relative_to(root).as_posix()
     if constraints_path.exists() or constraints_path.is_symlink():
         try:
             safe_constraints_path = _require_contained_file(
@@ -890,7 +917,6 @@ def build_architecture_brief(
             }
         )
 
-    flows_rel = critical_flows_path.relative_to(root).as_posix()
     if critical_flows_path.exists() or critical_flows_path.is_symlink():
         try:
             safe_flows_path = _require_contained_file(
@@ -933,6 +959,7 @@ def build_architecture_brief(
     max_review_age_days: int | None = None
     authorized_decision_makers: set[str] | None = None
     risk_acceptances_path = arch_dir / "risk-acceptances.yaml"
+    acceptances_rel = risk_acceptances_path.relative_to(root).as_posix()
     policy_path = arch_dir / "gate-policy.yaml"
     policy_rel = policy_path.relative_to(root).as_posix()
     if policy_path.exists() or policy_path.is_symlink():
@@ -959,9 +986,15 @@ def build_architecture_brief(
             )
             parsed_max_age = int(block_cfg["max_review_age_days"])
             parsed_risk_acceptances_path = risk_acceptances_path
+            parsed_acceptances_rel = acceptances_rel
             if isinstance(policy.get("risk_acceptances_file"), str):
                 parsed_risk_acceptances_path = resolve_from_root(
                     root, policy["risk_acceptances_file"]
+                )
+                parsed_acceptances_rel = _configured_display_rel(
+                    root,
+                    policy["risk_acceptances_file"],
+                    parsed_risk_acceptances_path,
                 )
             parsed_waivers: list[dict[str, Any]] = []
             parsed_waiver_gaps: list[dict[str, Any]] = []
@@ -1008,6 +1041,7 @@ def build_architecture_brief(
             max_review_age_days = parsed_max_age
             freshness["max_review_age_days"] = parsed_max_age
             risk_acceptances_path = parsed_risk_acceptances_path
+            acceptances_rel = parsed_acceptances_rel
             active_exceptions["waivers"].extend(parsed_waivers)
             unresolved_gaps.extend(parsed_waiver_gaps)
     else:
@@ -1020,7 +1054,6 @@ def build_architecture_brief(
             }
         )
 
-    acceptances_rel = risk_acceptances_path.relative_to(root).as_posix()
     if risk_acceptances_path.exists() or risk_acceptances_path.is_symlink():
         try:
             safe_acceptances_path = _require_contained_file(
@@ -1171,7 +1204,6 @@ def build_architecture_brief(
             }
         )
 
-    reviews_rel = reviews_dir.relative_to(root).as_posix()
     if reviews_dir.exists() or reviews_dir.is_symlink():
         safe_reviews_dir: Path | None = None
         try:
@@ -1215,7 +1247,7 @@ def build_architecture_brief(
                             "missing-artifact" if is_missing else "invalid-artifact"
                         ),
                         "status": "missing" if is_missing else "unknown",
-                        "subject": reviews_dir.relative_to(root).as_posix(),
+                        "subject": reviews_rel,
                         "detail": str(exc),
                     }
                 )
@@ -1575,7 +1607,7 @@ def build_architecture_brief(
             {
                 "kind": "missing-artifact",
                 "status": "missing",
-                "subject": reviews_dir.relative_to(root).as_posix(),
+                "subject": reviews_rel,
                 "detail": "Missing .architecture/reviews directory.",
             }
         )
