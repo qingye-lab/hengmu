@@ -22,6 +22,7 @@ class Finding(TypedDict):
     impact: dict[str, Any]
     verification: NotRequired[FindingVerification]
     fingerprint: NotRequired[str]
+    calibrated_severity: NotRequired[str]
 
 
 class ReviewIdentity(TypedDict):

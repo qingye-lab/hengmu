@@ -1,110 +1,215 @@
 # Hengmu roadmap
 
-This is the repository's canonical forward plan. Architecture Decisions record
-why a durable choice was accepted, the Changelog records shipped behavior, and
-GitHub Issues may track execution only when they link back to this file.
+This is the repository's canonical forward plan. Architecture Decisions in
+[docs/decisions/](decisions/) record why durable choices were accepted,
+[CHANGELOG.md](../CHANGELOG.md) records shipped behavior, and GitHub Issues may
+track execution only when they link back to this file.
 
-## Released baseline
+## Baseline (`v1.3.0`)
 
-- v1.0.3 established full-matrix release gating and portable package smoke
-  evidence on 2026-08-09.
-- v1.0.4 updated GitHub provenance and SPDX SBOM attestation to the verified
-  `actions/attest` 4.2.2 commit on 2026-08-10.
-- The 2026-08-27 quality-baseline repair aligned the Ruff specification and
-  lock and added an Ubuntu Python 3.12 CI lane. It changes development evidence
-  only and does not independently justify a release.
-- v1.1.0 was tagged on 2026-08-27 but remained unpublished because GitHub
-  skipped the reusable release job after the successful summary gate.
-- v1.1.1 was tagged on 2026-08-28 but remained unpublished. Its tag workflow
-  retained an exact six-asset draft, then failed because the post-upload lookup
-  used GitHub's published-only tag endpoint, which does not return drafts.
-- v1.1.2 was published as immutable on 2026-08-29T02:49:40Z after authenticated
-  draft discovery, exact-six inventory verification, attestations, and the
-  separate administrator publication phase completed.
-- v1.1.3 was published as immutable on 2026-08-29T06:19:03Z after the patched
-  GitHub CLI publication preflight, hosted pull-request/main/tag `Quality gate`
-  runs, exact-six asset and attestation verification, and current-host smoke
-  completed.
+Through `v1.0.x`–`v1.2.1`, Hengmu established its local-first trust kernel,
+strict Python 3.11–3.14 quality gates (68% runtime branch coverage, 90%
+changed-line coverage, strict mypy, Ruff, exact hashed dependency locks, SPDX
+2.3 SBOMs, and GitHub attestations), and the 211-entry ten-pack Markdown
+Knowledge tree (`content_version` `2.1.0`).
 
-## v1.1 engineering trust
+`v1.3.0` (merged to `main` in PR #53 on 2026-12-16 and consolidated into
+`v1.4.0` prior to tag publication) consolidated the runtime and dogfood
+baseline that all subsequent work builds on:
 
-Status: complete through the immutable v1.1.3 publication.
+- **Modular 11-module runtime**: split implementation into
+  `resources/scripts/hengmu_runtime/` (`__init__`, `benchmark`, `cli`,
+  `control_plane`, `decisions`, `foundation`, `gate`, `providers`, `reviews`,
+  `selector_provenance`, `workflows`) behind the compatibility facade
+  `resources/scripts/architecture_tool.py`, preserving all CLI paths, exit
+  codes (`0`/`1`/`2`), and readable historical schemas.
+- **Hardened evidence verification**: rejects inconsistent candidate identities,
+  incomplete workflow Rule Packs, circular verification chains, failing or
+  malformed structured provider outputs, offset-naive review timestamps, and
+  unsafe `git cat-file --batch` framing; `seal-review` writes atomically and
+  refuses to overwrite committed or existing destinations.
+- **Full dogfood self-audit**: verifies Hengmu's own repository across all 31
+  rules in 3 Rule Packs (`project-core`, `plugin-platform`,
+  `test-automation-platform`) and all 6 declared critical flows, backed by
+  content-addressed YAML/schema caching, batched Git blob reads, and
+  deduplicated CI quality lanes.
+- **Multi-file realistic benchmark and selector provenance**: adds a
+  repository-only cross-file benchmark (`benchmarks/realistic/suite.yaml`) and
+  opt-in Git input verification against `resources/selector-source.json`.
+- **Dual-format portable builds and daily ergonomics**: reproduces native
+  `codex` and portable `agent-plugins` ZIPs with SHA-256 checksums, SPDX 2.3
+  SBOMs, and extracted smoke tests, alongside `doctor`, `init-design-brief`,
+  `seal-review`, `render-report`, and `summarize-selection`.
 
-Required outcomes:
+## Product boundary with Rootloom
 
-- maintain at least 68% branch-aware coverage of `resources/scripts`, plus 90%
-  coverage of non-deleted Python lines changed under `resources/scripts` and
-  maintainer `scripts` by a pull request;
-- run strict mypy checking for `resources/scripts` and `scripts` without broad
-  suppressions while retaining JSON Schema as the runtime authority;
-- support CPython 3.11 through 3.14 with eight hosted endpoint/intermediate
-  lanes and one stable event-aware `Quality gate` result;
-- keep dependency audit authoritative in the Ubuntu Python 3.14 lane;
-- prepare exactly two ZIPs, two checksums, and two SPDX 2.3 SBOMs in a resumable
-  draft through the tag workflow, without publishing; and
-- publish only through a separate local administrator phase whose first remote
-  administration check fails closed unless the read-only repository
-  immutable-releases endpoint returns a well-formed `enabled: true`;
-- verify published immutable assets and attestations without modifying a
-  published Release.
+Hengmu and Rootloom operate as decoupled, complementary tools with one explicit
+file-level handoff contract:
 
-The v1.1.1 patch repaired tag-job orchestration and successfully retained its
-exact six-asset draft, but the publisher then treated GitHub's documented 404
-for an authenticated draft on `/releases/tags/{tag}` as absence. v1.1.2 keeps
-that endpoint as the published fast path and, only after a 404, completely
-paginates authenticated Releases, requires one exact tag match, and reads the
-numeric Release ID as the authoritative draft, immutable, and asset state.
-The retained v1.1.1 tag and draft are not moved, published, or mutated.
-v1.1.3 adds a fail-closed GitHub CLI version check to the separately authorized
-publication phase: local asset enumeration still happens first, while every
-remote administration, Release lookup, publication, and verification call is
-blocked unless a stable GitHub CLI version at or above 2.93.0 is identified.
+- **Hengmu owns durable post-merge governance**: architecture invariants,
+  hard constraints, critical flows, accepted Architecture Decisions, expiring
+  exceptions (waivers, baselines, risk acceptances), independent verification,
+  and deterministic quality gates that must continue to hold *after* changes
+  merge across commits.
+- **Rootloom owns single-change execution**: task-level planning, diff-scoped
+  implementation, and per-change code review inside active coding sessions.
+- **Handoff relies strictly on `.architecture/brief.md`**: Hengmu exports a
+  compact, read-only constraint brief via `architecture_tool.py brief` so
+  Rootloom or any coding agent can read durable architectural boundaries with
+  zero CLI runtime coupling. Neither tool embeds the other's orchestration loop.
 
-The v1.1.3 pull-request, main, and tag workflows passed the stable summary
-gate; its exact-six draft, attestations, immutable publication, and current-host
-installation, routing, and Knowledge replay were independently verified.
-Repository rulesets and immutable-release settings remain separately observed
-remote administration; the tag workflow neither enables the setting nor
-publishes.
+## Phased forward plan
 
-## v1.2 AI Knowledge 2026
+Each phase below has an independent acceptance gate. Later phases remain gated
+on empirical evidence from earlier phases rather than calendar dates.
 
-Status: source implementation in progress; release gates remain pending.
+### `v1.4.0` — Behavioral Assurance & Finding Closure
 
-Add versioned, freshness-bound Knowledge for MCP, A2A, Agent Skills,
-OpenTelemetry GenAI, agent evaluation design, and secure agent-tool runtimes.
-Use official specifications or primary research, add deterministic selection
-and exclusion cases, and make no model-quality or legal-compliance claim.
-Public Skills, Rule Packs, Evidence Providers, runtime network behavior, and
-artifact schemas remain unchanged.
+Status: shipped (`2026-12-17`).
 
-## v1.3 behavioral assurance
+Delivered:
 
-Status: planned; blocked on v1.2.
+- **Three-arm dual-model ablation & realistic evidence**: executed the paired
+  evaluation declared in
+  [benchmarks/ablation/slim-arm-context-manifest.yaml](../benchmarks/ablation/slim-arm-context-manifest.yaml)
+  comparing bare model (`base`), the preserved compressed Skill arm pinned at
+  tag `archive/hengmu-slim-compressed-arm` (`compressed`), and synthesized
+  `v1.4` `full` across `gpt-6.3-astra` and `claude-sonnet-5-5` (180 adversarial
+  trials + 18 realistic multi-file trials; see
+  [1.4.0 dual-model report](../benchmarks/reports/1.4.0-dual-model-ablation-and-realistic.md)
+  and [docs/evaluation.md](evaluation.md)), recording zero false positives and
+  zero over-design on the healthy fixtures alongside explicit remaining recall
+  and severity-calibration gaps.
+- **Data-driven Skill synthesis**: cut body prose across the four benchmarked
+  Skills by 37.0% vs `v1.3.0` (`33,039 -> 20,813` chars) while preserving
+  byte-identical routing frontmatter, reference contracts, role separation,
+  severity calibration, and required `case-study.*` Knowledge citation
+  discipline.
+- **Backward-compatible cross-commit Finding tracking**: preserved all existing
+  `v1.x` `finding_fingerprint` digests, historical reviews, waivers, baselines,
+  and risk acceptances bit-for-bit while adding a pure deterministic
+  `stable_finding_key` (excluding `severity`, `commit`, and `blob_sha`),
+  optional `calibrated_severity` gating with fail-closed escalation checks,
+  and `review-diff` cross-commit correlation.
+- **Read-only constraint brief foundation**: shipped `architecture_tool.py brief`
+  (Markdown and JSON output with atomic write guards) ahead of `v1.5.0`
+  `.architecture/brief.md` standardization.
 
-Extend the existing benchmark contract and runner with model/harness identity,
-configuration hashes, trial status and failure taxonomy, confidence intervals,
-and tokens-per-solved. Preserve schemas 1.1 through 1.5 as readable history.
-Run a bounded two-model canary before any full model-behavior evidence and fail
-closed when either named model is unavailable.
+Remaining carry-over into `v1.5.0+`:
 
-## v1.4 modular runtime
+- automated remediation-status back-links across reviews and further pruning of
+  unbenchmarked Knowledge prose guided by follow-up empirical runs.
 
-Status: planned; blocked on v1.1 quality foundations and v1.3 evidence.
+### `v1.5.0` — Frictionless Governance & Brief Handoff
 
-Characterize the 31-command CLI before extracting foundation, benchmark,
-knowledge, evidence, reviews, decisions, control-plane, gate, and CLI modules.
-Keep `resources/scripts/architecture_tool.py` as the compatibility facade and
-preserve command paths, parameters, help, output, exit codes, hashes, schemas,
-V4/V5 policy, archived evidence semantics, and both portable package paths.
+Status: planned; gated on `v1.4.0` evidence.
 
-## Conditional work
+Goals:
 
-- Add an opt-in host lifecycle adapter only when a named host requires it for a
-  public Hengmu outcome and supplies versioned test evidence.
-- Add a new public Skill or Rule Pack only after deterministic activation and
-  benchmark evidence demonstrates a distinct unmet user goal or invariant.
-- Keep hosted dashboards, automatic product-code mutation, automatic risk
-  approval, custom signing keys, and a multi-tenant SaaS control plane outside
-  the current local-first product boundary unless a new accepted decision
-  changes that constraint.
+- **Zero-pollution read-only review default**: make exploratory and casual
+  audits non-mutating by default so running an audit never writes unexpected
+  files into a repository unless Governed/Enforced persistence is explicitly
+  requested (evolving [docs/governance-modes.md](governance-modes.md) cleanly).
+- **Active vs. archive governance separation**: separate active control-plane
+  artifacts from immutable historical review/evidence archives while preserving
+  `validate-history-anchors` integrity and full historical auditability.
+- **`.architecture/brief.md` constraint brief handoff**: standardize read-only
+  brief generation (`architecture_tool.py brief --project <dir>`) exporting
+  `schema_version`, `repository_head`, `latest_review_commit`, `freshness`,
+  `active_decisions`, `hard_constraints`, `critical_flows`,
+  `active_exceptions`, and `unresolved_gaps` with zero silent constraint loss
+  and explicit `unknown`/`missing` evidence labeling for Rootloom and any
+  coding agent.
+
+Independent acceptance gate:
+
+- verified zero-side-effect default inspection path on uninitialized
+  repositories;
+- backward-compatible active/archive resolution for existing `.architecture/`
+  trees;
+- end-to-end validation of `.architecture/brief.md` consumption without CLI
+  dependency on the consumer side.
+
+### `v1.6.0` — Executable Architecture Contracts Pilot
+
+Status: planned; gated on `v1.5.0`.
+
+Goals:
+
+- **Decision ↔ Contract ↔ Checker binding**: connect accepted Architecture
+  Decisions to declarative contract bindings backed by **existing external
+  checkers** (for example `import-linter`, `dependency-cruiser`, or `semgrep`)
+  invoked through Hengmu's non-shell Evidence Provider contract. Hengmu will
+  **not** build or maintain a custom general-purpose multi-language parser.
+- **Three high-determinism pilot rule categories**:
+  1. module dependency direction and layer boundaries;
+  2. controlled egress across external/trust boundaries (network, storage,
+     secrets, and tool execution exits);
+  3. public contract compatibility (exported schemas, CLI/API contracts, and
+     versioned interfaces).
+
+Independent acceptance gate:
+
+- deterministic contract-to-checker execution verified on real repositories for
+  all three pilot categories;
+- structured provider output validation remains fail-closed with zero custom
+  language parser sprawl.
+
+### `v2.0.0` (Conditional Trigger) — Breaking Schema & Contract Major
+
+Status: conditional; not scheduled speculatively.
+
+Trigger conditions (all must hold):
+
+- executable architecture contracts from `v1.6.0` have operated stably in at
+  least two real projects; and
+- schema or contract evolution genuinely requires an incompatible breaking
+  change that cannot be expressed as a compatible `1.x` addition (see
+  [docs/compatibility.md](compatibility.md)).
+
+Required deliverables if triggered: automated migration tooling, explicit
+coexistence period for `1.x` history, and documented artifact-level rollback.
+
+### `v2.1.0` (Conditional Trigger) — Trusted Incremental Reuse
+
+Status: conditional; gated on shadow-mode proof.
+
+Hengmu currently enforces a strict safety boundary in
+`resources/scripts/hengmu_runtime/reviews.py` (`plan_review_execution`): prior
+verified assessments are context-only and never pass a current review without
+explicit reassessment. Incremental reuse of prior rule or critical-flow
+assessments may be enabled **only after** shadow-mode execution compared
+against full reviews demonstrates **zero missed critical or high-severity
+findings** across representative change sets.
+
+## Long-horizon conditional pool (not near-term goals)
+
+The following items are explicitly deferred outside near-term milestones and
+require concrete external demand plus an accepted Architecture Decision before
+implementation:
+
+- **`v2.2` Multi-agent collaboration**: Hengmu supplies durable constraint
+  briefs and deterministic verification/gate primitives only; multi-agent
+  scheduling and orchestration remain the responsibility of the host client or
+  an external Agent Orchestration Runtime (AOR).
+- **`v2.3` Production outcome attribution**: deferred; near-term Decisions
+  record expected benefits and revisit conditions only as structured ADR fields
+  rather than introducing runtime telemetry pipelines.
+- **`v2.4` Cross-repository portfolio intelligence**: conditional on sustained
+  multi-repository governance usage beyond current `.architecture-portfolio/`
+  snapshot aggregation.
+- **`v3.0` Open protocol / MCP server**: conditional strictly on demonstrated
+  real external ecosystem consumers that cannot be served by local files and
+  the portable CLI.
+
+## Local-first guardrails
+
+Unless superseded by a new accepted Architecture Decision, Hengmu keeps the
+following outside its product boundary (consistent with
+[docs/assurance-model.md](assurance-model.md)):
+
+- hosted dashboards, mandatory network access, telemetry streams, or
+  multi-tenant SaaS control planes;
+- automatic mutation of audited product code;
+- autonomous approval of risk acceptances, waivers, or release gates;
+- unverified model output acting as a deterministic build gate.

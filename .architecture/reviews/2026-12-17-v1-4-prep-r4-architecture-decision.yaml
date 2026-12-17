@@ -1,0 +1,423 @@
+schema_version: '1.2'
+decision:
+  id: ADR-HENGMU-V1-4-PREP-2026-12-001
+  source_review: hengmu-20261217-v1-4-prep-r4-project-verified
+  source_review_sha256: 876f48ad915e1110844c3f9a75fcbee40d4e1785f69177e9324b6f20e1c98077
+  decided_at: '2026-12-17T02:42:40.545705+00:00'
+  decision_makers:
+  - architecture-owner
+  status: accepted
+  supersedes: ADR-HENGMU-V1-3-0-2026-12-002
+  knowledge_selection_path: .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-decision-knowledge-selection.yaml
+  knowledge_selection_sha256: 27c8da0ad8c63ebfe9173a9e38557846882f37c588dc038797ca371825631e7a
+problem:
+  quality_attributes:
+  - maintainability
+  - deterministic-enforcement
+  - compatibility
+  constraints:
+  - Keep finding.schema.json strictly backward-compatible across 1.0/1.1/1.2 reviews
+    and preserve v1.x finding_fingerprint digests and historical waivers/baselines/risk
+    acceptances for same-tier and downward recalibrations.
+  - Fail closed whenever upward calibrated_severity escalation exceeds an exception
+    bound only to a lower raw severity, and validate raw finding.severity before calibrated_severity.
+  - Keep the brief CLI read-only by default (stdout-only) with strict root containment,
+    fail-closed ADR authority on corrupt/escaping gate-policy.yaml, cross-platform
+    case-insensitive plus samefile protection over all canonical governance paths
+    and profile-declared paths, unconditional symlink and directory output refusal,
+    and CLI exit code 2 on OSError/IsADirectoryError.
+  - Keep shipped plugin archives bounded to COMMON_RUNTIME_FILES, resources/, and
+    skills/ without leaking benchmarks/ablation/slim-arm/** or docs/roadmap.md, while
+    keeping test-results dependency_inputs closed over all test-asserted files.
+  - Require an independent V2 verification pass and clean deterministic test evidence
+    before accepting public-contract or schema migration changes.
+  finding_ids: []
+  assumptions:
+  - Consumers upgrade architecture_tool.py, hengmu_runtime/, and resources/schemas/finding.schema.json
+    together within a release package.
+  - Three-arm ablation execution will run against benchmarks/ablation/slim-arm-context-manifest.yaml
+    in a subsequent evaluation cycle without altering runtime plugin packaging.
+  known_facts:
+  - Across commits 06c2253, 4ca6fc7, 64cc202, 52fbc64, and a2209ab, Hengmu added optional
+    calibrated_severity in finding.schema.json, raw-first effective_finding_severity,
+    upward escalation fail-closed gating, cross-commit stable_finding_key correlation,
+    the hardened read-only brief CLI, expanded test-results dependency closure, aligned
+    docs/roadmap.md, and the verbatim slim-arm context manifest.
+  - Independent adversarial verification at a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    executed 93 isolated probes across case-insensitive governance write guards, hardlinks,
+    in-repo directory symlinks, .architecture -> REAL-ARCH symlinks, default_outputs
+    symlink boundaries, directory/non-directory-parent/symlink-loop OSError paths,
+    and non-UTF-8 graceful degradation, confirming zero remaining defects across all
+    31 rules and 6 critical flows.
+  - The deterministic test-results evidence run test-results-20261217t022701795615z-a2209abf479a.yaml
+    recorded 288 passing tests and 196 passing subtests (484 JUnit testcases, 0 failures/errors/skipped)
+    on a clean working tree at a2209ab, with 75% runtime branch coverage (>= 68% floor)
+    and 97% changed-line coverage (>= 90% floor).
+  - Decision knowledge selection .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-decision-knowledge-selection.yaml
+    and compact context .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-decision-knowledge-context.yaml
+    bind the verified project profile and repository facts with 11 selected entries
+    and zero drifted Selector inputs.
+  - On 2026-12-17, the user acting as architecture-owner explicitly authorized accepting
+    this public-contract and compatible-migration decision for branch feat/v1.4-roadmap-and-brief-prep
+    once independent V2 verification confirmed zero unresolved defects.
+  unknowns:
+  - Hosted multi-OS GitHub Actions results on Ubuntu, macOS, and Windows runners will
+    be observed only after push.
+  - Live three-arm LLM ablation metrics for benchmarks/ablation/slim-arm-context-manifest.yaml
+    remain pending actual benchmark execution.
+knowledge_snapshot:
+- id: domain.plugin-platform
+  version: 1.0.0
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+- id: domain.test-automation-platform
+  version: 1.0.0
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+- id: foundation.evolutionary-architecture
+  version: 1.0.0
+  sha256: b9b125fa34bdeb346145f926210f7052d60d8f3b5f4e225cf1aa0fdb6a7888e5
+- id: foundation.proportional-design
+  version: 1.0.0
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+- id: foundation.quality-attributes
+  version: 1.0.0
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+- id: foundation.technology-selection
+  version: 1.0.0
+  sha256: ce43c17d29cc79ad65c0f1a551a938f3fec642d1e75070b98d4aa3336ddf882d
+- id: foundation.tradeoff-analysis
+  version: 1.0.0
+  sha256: 058c9756ba4d9306f42e0fb49365aff3564f3545e103c05812040ce2c9f8b9d5
+- id: decision.local-first-vs-server-first
+  version: 2.0.0
+  sha256: e240200929e13e48276dc33d036e5f2547c00911b712a9a45fe2f2a0012540c8
+- id: pattern.materialized-view
+  version: 2.0.0
+  sha256: 4a50e9b46004f2eb68e8b5123da1d77653aea169f3fa6870447a374d30d57fdf
+- id: decision.optimistic-vs-pessimistic-update
+  version: 2.0.0
+  sha256: 935e92047bb3a9ce3b4ba8484b5cecc28c5c981a1c61453aff31bb892854ff64
+- id: decision.state-management
+  version: 2.0.0
+  sha256: 486710b4fc5f052821b04c3706c133dac7cd25f6965b8fcf23d9faf2764baa66
+options:
+- id: keep-current
+  title: Accept the verified additive v1.4 preparation contracts, hardened brief workflow,
+    and materialized slim-arm manifest
+  complexity_tier: keep-current
+  architecture_styles: []
+  patterns:
+  - pattern.materialized-view
+  technologies: []
+  benefits:
+  - Introduces additive calibrated_severity and cross-commit stable_finding_key tracking
+    without breaking any legacy 1.0/1.1/1.2 review, finding_fingerprint digest, or
+    historical exception.
+  - Closes upward calibrated_severity escalation bypasses in gate_from_config while
+    preserving same-tier and downward recalibration compatibility.
+  - Provides a zero-side-effect, root-contained, case-insensitive-guarded, OSError-safe
+    read-only brief export ready for file-level handoff to coding agents.
+  - Materializes benchmarks/ablation/slim-arm-context-manifest.yaml verbatim from
+    archive/hengmu-slim-compressed-arm while excluding ablation files from shipped
+    plugin archives and covering them in test-results dependency_inputs.
+  liabilities:
+  - Maintains case-insensitive plus samefile path guards and explicit OSError wrapping
+    inside workflows.py, foundation.py, and reviews.py.
+  - Requires operators upgrading to v1.4-prep to keep finding.schema.json and hengmu_runtime/
+    synchronized.
+  assumptions:
+  - Regression suites in tests/test_v14_roadmap_and_brief_prep.py and tests/test_behavior_benchmark.py
+    remain enforced in CI.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: improves
+    rationale: Cross-commit stable_finding_key correlation, read-only constraint briefs,
+      and cleanly factored containment/OSError guards simplify daily governance and
+      agent handoff.
+  - attribute: deterministic-enforcement
+    effect: improves
+    rationale: Upward calibrated_severity escalation fails closed, corrupt/escaping
+      gate-policy.yaml fails closed on ADR trust, and filesystem edge cases map consistently
+      to exit code 2 or explicit invalid-artifact gaps.
+  - attribute: compatibility
+    effect: neutral
+    rationale: calibrated_severity is purely additive in finding.schema.json, all
+      nine Skills and existing CLI contracts remain intact, and historical reviews
+      validate with unchanged fingerprints.
+  business_fit: Directly prepares Hengmu for v1.4 tracking, Rootloom file-level brief
+    handoff, and reproducible three-arm ablation without breaking v1.x consumers.
+  team_fit: Uses pure Python stdlib and existing schema/Git validation primitives
+    with zero new runtime dependencies.
+  evolution_fit: Preserves local-first file contracts and defers breaking 2.0 schema
+    changes until real pilot evidence requires them.
+  implementation_complexity: low
+  operational_complexity: low
+  migration_risk: low
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: 2
+    quality_fit: 2
+    team_fit: 2
+    implementation: 2
+    operations: 2
+    migration: 2
+    reversibility: 2
+    cost: 2
+    maturity: 2
+    lock_in: 2
+    evolution: 2
+  rejected_reasons: []
+- id: breaking-schema-2-0-and-brief-service
+  title: Jump immediately to breaking Finding schema 2.0 and a dedicated brief MCP/daemon
+    service
+  complexity_tier: high
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Could fold calibrated_severity and stable_finding_key into mandatory top-level
+    fields and serve live brief queries over a persistent protocol.
+  liabilities:
+  - Breaks compatibility with all historical 1.0/1.1/1.2 reviews and requires immediate
+    migration tooling before v1.6 contract pilots exist.
+  - Violates Hengmu's local-first file-handoff guardrail by introducing daemon/server
+    operational complexity before external demand is proven.
+  assumptions:
+  - All consumers are willing to absorb a breaking schema upgrade and run a background
+    service today.
+  quality_attribute_effects:
+  - attribute: maintainability
+    effect: degrades
+    rationale: Adding protocol servers and premature migration code expands surface
+      area unnecessarily.
+  - attribute: deterministic-enforcement
+    effect: neutral
+    rationale: Does not strengthen deterministic verification beyond file-backed checks.
+  - attribute: compatibility
+    effect: degrades
+    rationale: Breaks existing v1.x review artifacts and finding_fingerprint stability
+      without a proven trigger.
+  business_fit: Premature relative to docs/roadmap.md conditional triggers for v2.0
+    and v3.0.
+  team_fit: Adds disproportionate operational and migration burden for a single-maintainer
+    offline plugin.
+  evolution_fit: Locks in breaking formats before v1.4/v1.5/v1.6 empirical data is
+    gathered.
+  implementation_complexity: high
+  operational_complexity: high
+  migration_risk: high
+  reversibility: difficult
+  cost: high
+  technical_maturity: emerging
+  lock_in: medium
+  tradeoff_scores:
+    business_fit: -1
+    quality_fit: -1
+    team_fit: -2
+    implementation: -2
+    operations: -2
+    migration: -2
+    reversibility: -2
+    cost: -2
+    maturity: 0
+    lock_in: -1
+    evolution: -1
+  rejected_reasons:
+  - Premature breaking change violates docs/roadmap.md v2.0/v3.0 conditional triggers
+    and adds unnecessary operational complexity over simple additive v1.x contracts.
+- id: relax-escalation-and-write-guards
+  title: Allow escalated calibrated_severity to inherit lower-severity waivers and
+    use exact-case brief write checks
+  complexity_tier: low
+  architecture_styles: []
+  patterns: []
+  technologies: []
+  benefits:
+  - Removes roughly 100 lines of escalation and case-insensitive path-guard code.
+  liabilities:
+  - Allows an escalated critical/high finding to be silently suppressed by a stale
+    waiver or risk acceptance approved only for a lower raw severity.
+  - Allows mixed-case or symlinked brief --output paths to overwrite canonical governance
+    artifacts on macOS/Windows filesystems and leaks unhandled OSError tracebacks.
+  assumptions:
+  - Operators never recalibrate severities upward and never invoke brief on case-insensitive
+    filesystems.
+  quality_attribute_effects:
+  - attribute: deterministic-enforcement
+    effect: degrades
+    rationale: Directly weakens fail-closed gating and canonical governance artifact
+      integrity.
+  - attribute: compatibility
+    effect: degrades
+    rationale: Breaks cross-platform macOS/Windows safety and documented CLI exit
+      code 2 contracts.
+  - attribute: maintainability
+    effect: degrades
+    rationale: Silent bypasses and unhandled tracebacks increase audit and triage
+      risk.
+  business_fit: Unacceptable for an enforced deterministic architecture governance
+    tool.
+  team_fit: Violates Hengmu security and trust-kernel redlines.
+  evolution_fit: Undermines trust in v1.4 calibration and brief handoff workflows.
+  implementation_complexity: low
+  operational_complexity: medium
+  migration_risk: high
+  reversibility: easy
+  cost: low
+  technical_maturity: mature
+  lock_in: none
+  tradeoff_scores:
+    business_fit: -2
+    quality_fit: -2
+    team_fit: -2
+    implementation: 1
+    operations: -2
+    migration: -2
+    reversibility: 2
+    cost: 1
+    maturity: -1
+    lock_in: 2
+    evolution: -2
+  rejected_reasons:
+  - Hard-eliminated because it weakens deterministic fail-closed gating and allows
+    canonical governance overwrite on case-insensitive filesystems.
+selected_option: keep-current
+rationale: Adopt the verified Hengmu v1.4 roadmap preparation changes at commit a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+  under the explicit 2026-12-17 authorization of the user (architecture-owner). Adding
+  optional calibrated_severity to resources/schemas/finding.schema.json with raw-first
+  validation and fail-closed upward escalation gating, adding deterministic cross-commit
+  stable_finding_key correlation, shipping the read-only brief command with full symlink,
+  case-insensitive, samefile, fail-closed ADR trust, and OSError/IsADirectoryError
+  protections, expanding test-results dependency_inputs, and materializing benchmarks/ablation/slim-arm-context-manifest.yaml
+  preserves 100% v1.x schema and fingerprint compatibility while closing every defect
+  surfaced across adversarial rounds r1 through r4.
+revisit_triggers:
+- Reopen immediately if any cross-platform CI lane (Ubuntu, macOS, Windows) surfaces
+  a path-containment, case-sensitivity, encoding, or OSError exit-code discrepancy.
+- Reopen if calibrated_severity escalation semantics or brief output format need a
+  breaking schema change beyond additive v1.x evolution.
+- Reopen after live three-arm ablation execution if benchmark evidence motivates structural
+  changes to Skill or Knowledge disclosure contracts.
+acceptance_evidence:
+- Explicit user (architecture-owner) authorization on 2026-12-17 approving acceptance
+  of the public-contract and compatible-migration decision for feat/v1.4-roadmap-and-brief-prep
+  upon passing independent V2 verification.
+- Independent V2 verification review 2026-12-17-v1-4-prep-r4-project-verified.yaml
+  (SHA-256 876f48ad915e1110844c3f9a75fcbee40d4e1785f69177e9324b6f20e1c98077) at commit
+  a2209abf479a8eb47cab1289198f39a5fc9bc9bc confirming 0 remaining defects across all
+  31 rules, 6 critical flows, and 93 isolated adversarial probes.
+- Clean deterministic test evidence .architecture/evidence/test-results-20261217t022701795615z-a2209abf479a.yaml
+  (SHA-256 f1325c968f10abeec10c52e9584709ad4c9e6ae9712c6f7525b559e197098f47) with
+  288 tests and 196 subtests (484 JUnit cases, 0 failures/errors/skipped), 75% runtime
+  branch coverage (>= 68%), and 97% changed-line coverage (>= 90%).
+- Decision knowledge selection .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-decision-knowledge-selection.yaml
+  (SHA-256 27c8da0ad8c63ebfe9173a9e38557846882f37c588dc038797ca371825631e7a) and compact
+  context .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-decision-knowledge-context.yaml
+  validated against project profile and Selector source anchor.
+hard_eliminations:
+- option_id: relax-escalation-and-write-guards
+  rule: Repository governance redlines prohibit weakening fail-closed quality gates,
+    schema checks, or canonical governance artifact integrity.
+  evidence:
+  - .architecture/constraints.md requires fail-closed deterministic enforcement and
+    canonical governance artifact protection.
+  - tests/test_v14_roadmap_and_brief_prep.py verifies upward calibrated_severity escalation
+    blocking, cross-platform case-insensitive governance write refusal, and OSError
+    exit code 2 mapping.
+migration:
+  affected_paths:
+  - .architecture/evidence-providers.yaml
+  - .architecture/evidence/test-results-20261217t022701795615z-a2209abf479a.result
+  - .architecture/evidence/test-results-20261217t022701795615z-a2209abf479a.stderr
+  - .architecture/evidence/test-results-20261217t022701795615z-a2209abf479a.stdout
+  - .architecture/evidence/test-results-20261217t022701795615z-a2209abf479a.yaml
+  - .architecture/reviews/2026-12-17-v1-4-prep-r4-architecture-decision.md
+  - .architecture/reviews/2026-12-17-v1-4-prep-r4-architecture-decision.yaml
+  - .architecture/reviews/2026-12-17-v1-4-prep-r4-project-candidates.yaml
+  - .architecture/reviews/2026-12-17-v1-4-prep-r4-project-report.md
+  - .architecture/reviews/2026-12-17-v1-4-prep-r4-project-verified.yaml
+  - .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-decision-knowledge-context.yaml
+  - .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-decision-knowledge-selection.yaml
+  - .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-knowledge-context.yaml
+  - .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-knowledge-selection.yaml
+  - .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-profile.yaml
+  - .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-repository-facts.yaml
+  - .codex-plugin/plugin.json
+  - .github/workflows/ci.yml
+  - .github/workflows/knowledge-freshness.yml
+  - .github/workflows/pages.yml
+  - .github/workflows/release.yml
+  - benchmarks/ablation/slim-arm-context-manifest.yaml
+  - benchmarks/ablation/slim-arm/resources/references/audit-run.md
+  - benchmarks/ablation/slim-arm/resources/references/knowledge-contract.md
+  - benchmarks/ablation/slim-arm/resources/references/review-contract.md
+  - benchmarks/ablation/slim-arm/skills/ai-agent-architecture-audit/SKILL.md
+  - benchmarks/ablation/slim-arm/skills/architecture-finding-verifier/SKILL.md
+  - benchmarks/ablation/slim-arm/skills/architecture-solution-advisor/SKILL.md
+  - benchmarks/ablation/slim-arm/skills/architecture-solution-advisor/references/decision-artifact-workflow.md
+  - benchmarks/ablation/slim-arm/skills/project-architecture-audit/SKILL.md
+  - docs/roadmap.md
+  - plugin.json
+  - resources/schemas/finding.schema.json
+  - resources/scripts/architecture_tool.py
+  - resources/scripts/artifact_types.py
+  - resources/scripts/fingerprint_artifact.py
+  - resources/scripts/hengmu_runtime/__init__.py
+  - resources/scripts/hengmu_runtime/benchmark.py
+  - resources/scripts/hengmu_runtime/cli.py
+  - resources/scripts/hengmu_runtime/control_plane.py
+  - resources/scripts/hengmu_runtime/decisions.py
+  - resources/scripts/hengmu_runtime/foundation.py
+  - resources/scripts/hengmu_runtime/gate.py
+  - resources/scripts/hengmu_runtime/providers.py
+  - resources/scripts/hengmu_runtime/reviews.py
+  - resources/scripts/hengmu_runtime/selector_provenance.py
+  - resources/scripts/hengmu_runtime/workflows.py
+  - resources/scripts/inspect_repository.py
+  - resources/scripts/knowledge_model.py
+  - resources/scripts/select_knowledge.py
+  - resources/templates/critical-flows.md
+  - resources/templates/knowledge-selection.yaml
+  - resources/templates/review.yaml
+  - scripts/validate_repository.py
+  - skills/ai-agent-architecture-audit/SKILL.md
+  - skills/architecture-finding-verifier/SKILL.md
+  - skills/architecture-solution-advisor/SKILL.md
+  - skills/mobile-architecture-audit/SKILL.md
+  - skills/project-architecture-audit/SKILL.md
+  - tests/test_behavior_benchmark.py
+  - tests/test_codex_benchmark_adapter.py
+  - tests/test_v14_roadmap_and_brief_prep.py
+  slices:
+  - 'Additive schema evolution: add optional calibrated_severity (same five-level
+    enum) to resources/schemas/finding.schema.json while keeping raw severity required
+    and leaving historical finding_fingerprint digests and 1.0/1.1/1.2 reviews valid
+    without rewrite.'
+  - 'Runtime tracking and escalation gating: expose effective_finding_severity and
+    stable_finding_key behind resources/scripts/architecture_tool.py, block upward
+    calibrated_severity escalation from inheriting lower-severity waivers/baselines/risk
+    acceptances, and preserve same-tier and downward exception compatibility.'
+  - 'Read-only brief export and OSError hardening: ship architecture_tool.py brief
+    defaulting to stdout with zero filesystem mutation, enforce root containment,
+    fail-closed ADR authorization, case-insensitive + samefile governance protection,
+    unconditional symlink/directory refusal, and CLI exit code 2 on OSError/IsADirectoryError.'
+  - 'Benchmark & evidence closure: materialize benchmarks/ablation/slim-arm-context-manifest.yaml
+    and benchmarks/ablation/slim-arm/** verbatim from tag archive/hengmu-slim-compressed-arm,
+    keep them excluded from shipped plugin archives in scripts/package_plugin.py,
+    and include them in test-results dependency_inputs.'
+  - Preserve Git commit ancestry on merge so validate-history-anchors continues to
+    resolve Selector and reviewed commits.
+  rollback: Revert the v1.4-prep commits (06c2253..a2209ab) or reinstall the prior
+    complete package; because calibrated_severity is optional and historical artifacts
+    are never rewritten, rollback requires no data migration. Never mutate or delete
+    committed reviews, evidence runs, or release tags.
+  validation:
+  - Require validate-review, validate-coverage, verify-evidence, validate-decision,
+    and validate-evidence-run --require-passed to exit 0 on the r4 governance artifacts.
+  - Require doctor, gate --stage contract, gate --stage finding, gate --stage change,
+    gate --stage change --base-ref main, validate-history-anchors, and scripts/validate_repository.py
+    to exit 0 on the clean post-commit worktree.
+  - Require pytest (288 tests / 196 subtests), ruff, strict mypy, >= 68% runtime branch
+    coverage, and >= 90% changed-line coverage on all CI lanes after push.

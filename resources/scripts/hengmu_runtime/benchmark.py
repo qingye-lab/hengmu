@@ -486,10 +486,23 @@ def validate_benchmark_provenance(
         raise ArchitectureError("Benchmark provenance has duplicate tool IDs")
     if "benchmark-runner" not in tool_ids:
         raise ArchitectureError("Benchmark provenance is missing benchmark-runner")
-    if "codex-benchmark-adapter" not in tool_ids:
+    allowed_adapter_paths = {
+        "codex-benchmark-adapter": "scripts/codex_benchmark_adapter.py",
+        "claude-benchmark-adapter": "scripts/claude_benchmark_adapter.py",
+    }
+    adapter_tools = [item for item in tools if item["id"] in allowed_adapter_paths]
+    if not adapter_tools:
         raise ArchitectureError(
-            "Benchmark provenance is missing codex-benchmark-adapter"
+            "Benchmark provenance is missing a recognized benchmark adapter "
+            "(codex-benchmark-adapter or claude-benchmark-adapter)"
         )
+    for item in adapter_tools:
+        expected_path = allowed_adapter_paths[item["id"]]
+        if item["path"] != expected_path:
+            raise ArchitectureError(
+                f"Benchmark provenance adapter path mismatch for {item['id']}: "
+                f"{item['path']}"
+            )
     for item in tools:
         actual = sha256_bytes(git_blob_bytes(root, commit, item["path"]))
         if actual != item["sha256"]:

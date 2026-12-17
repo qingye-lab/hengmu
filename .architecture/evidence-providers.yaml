@@ -69,9 +69,18 @@ providers:
     dependency_inputs:
       - .architecture/evidence-providers.yaml
       - .architecture/gate-policy.yaml
+      - .codex-plugin/plugin.json
+      - benchmarks/ablation/context-manifest.yaml
+      - benchmarks/ablation/skills/**
+      - benchmarks/ablation/slim-arm-context-manifest.yaml
+      - benchmarks/ablation/slim-arm/**
+      - benchmarks/ablation/tool-description.md
+      - benchmarks/ground-truth.yaml
       - benchmarks/realistic/suite.yaml
       - benchmarks/fixtures-realistic/**/*.py
       - benchmarks/fixtures-realistic/**/*.md
+      - docs/roadmap.md
+      - plugin.json
       - pyproject.toml
       - requirements-dev.lock
       - resources/**/*.json
@@ -80,6 +89,7 @@ providers:
       - resources/**/*.yaml
       - resources/**/*.yml
       - scripts/**/*.py
+      - skills/**
       - tests/**/*.py
     cache_mode: isolated
   - id: opentelemetry

@@ -5,128 +5,83 @@ description: Compare, design, specify, or constrain an architecture for a verifi
 
 # Advise an architecture solution
 
-Produce the least-complex target that satisfies the evidence, quality scenarios,
-accountable constraints, and operating reality. Keep the decision proposed until
-an authorized decision maker accepts it.
+Produce the least-complex target architecture that satisfies the evidence,
+quality scenarios, accountable constraints, and operating reality, as a
+**proposed** decision. Never produce an implementation plan or code change;
+acceptance is a separate authority transition.
 
-## Establish the source and design mode
+## Contract
 
 Read `../../resources/references/review-contract.md`,
-`../../resources/references/solution-decision-contract.md`, the project Profile,
-constraints, critical flows, and
-`references/decision-artifact-workflow.md` completely before creating artifacts.
+`../../resources/references/solution-decision-contract.md`,
+`references/decision-artifact-workflow.md`, and the Profile, constraints, and
+critical flows. Choose one source mode:
 
-Choose exactly one source mode:
+- **Remediation:** verified Review; only confirmed unresolved Findings.
+- **Legacy open Greenfield:** approved Design Brief 1.0 -> Decision 1.3.
+- **Current Greenfield:** approved Design Brief 1.1 (`open` or `constrained`) ->
+  Decision 1.4. The Brief is the design question, not proof. Never fabricate a
+  Review or Finding list. Constrained work stays here.
 
-- **Remediation:** bind a verified Review and its repository facts, critical-flow
-  coverage, and Knowledge selection. Include only confirmed unresolved Findings.
-- **Legacy open Greenfield:** continue to read an approved Design Brief 1.0 and
-  its Decision 1.3 chain. Do not manufacture a Review or Finding list.
-- **Current Greenfield target:** bind an approved Design Brief 1.1. Honor its
-  explicit `open` or `constrained` design mode; constrained mode binds every
-  declared constraint record. Treat the Brief as the design question, not as
-  independent proof.
+Stop if remediation has no confirmed unresolved Findings, Greenfield lacks an
+approved Brief or measurable scenario, or no owner exists. Never invent scale,
+budget, team capability, compliance, or migration needs. Without a Brief,
+challenge constraints/scenarios and scaffold a `draft` Brief via
+`architecture_tool.py init-design-brief` for approval first.
 
-Stop when remediation has no confirmed unresolved Finding, Greenfield has no
-approved brief or measurable scenario, or the decision owner is missing. Do not
-invent scale, budget, team capability, compliance, migration requirements, or
-observations. When a Greenfield user has no Brief yet, you may interactively
-challenge their constraints and quality scenarios and scaffold a `draft` Brief
-with `architecture_tool.py init-design-brief` so an authorized decision maker
-can review and approve it before producing a proposed Decision.
+## Constraints are inputs to challenge
 
-Use the open mode when the brief asks what architecture should satisfy its
-scenarios without typed constraints. Use the constrained mode when it declares
-required, preferred, or prohibited constraints and asks for a compliant target.
-A constrained request is still advisor work; do not route it to a new Skill.
+Record kind, disposition, target, scope, authority, rationale, and review
+trigger. **`required`**: challenge authority, ambiguity, conflict, feasibility,
+and hidden consequences; generate only compliant variants, stopping on conflict
+rather than weakening. **`preferred`**: weighted; may lose to quality, safety,
+cost, or compatibility trade-offs (record why). **`prohibited`**: hard-eliminate
+with the exact reason outside the scorecard. Keep fact, inference, assumption,
+unknown, and constraint assessment apart; a "must" in prose, detected
+dependency, or Knowledge entry is not observed fact.
 
-## Normalize and challenge constraints
+## Compare, cite Knowledge, and decide
 
-Record each constraint with its kind, disposition, target, scope, accountable
-authority, rationale, and review trigger:
+Create a decision-specific Knowledge selection (per the workflow reference),
+validate its compact context, and bind IDs, versions, and SHA-256 (default to
+Golden Knowledge; Standard only for contract dependencies, explicit includes,
+maintainer mode, or exact detected domains without Golden replacements). Read
+selected entries for options in play across `decision-guides/`,
+`architecture-styles/`, `patterns/`, `technology-profiles/`, `anti-patterns/`,
+and `case-studies/`.
 
-- **required:** challenge conflicts, ambiguity, infeasibility, and hidden
-  consequences. Keep a required constraint only when the authority and evidence
-  survive that challenge. Produce variants that comply with every surviving hard
-  requirement; if none exists, stop with the conflict instead of weakening it.
-- **preferred:** compare it as a weighted preference. It may lose to a quality,
-  safety, cost, or compatibility trade-off; record why.
-- **prohibited:** hard-eliminate an option that violates the prohibition and
-  record the exact reason. Do not score it as a merely weak alternative.
+Whenever the comparison relies on entries in the declared or selected Knowledge
+set, record **every** applicable canonical Knowledge ID — including `style.*`,
+`decision.*`, **and** matching `case-study.*` entries — that grounds the chosen
+option or explains why rejected alternatives lose. Do not omit matching
+`case-study.*` entries that directly support keeping a simpler, proportional
+design.
 
-Inputs, owner assertions, and Knowledge guidance do not prove that a constraint
-is feasible or that a selected architecture works. Distinguish fact, inference,
-assumption, unknown, and constraint assessment in the artifact. Never turn a
-technology name, detected dependency, preference, or “must” in prose into an
-observed fact.
+Restate measurable quality scenarios (source, stimulus, environment, response,
+measure). Compare at least `keep-current`/smallest local fix, smallest
+compatible structural improvement, and a materially viable alternative when
+evidenced, on fit, quality, team, runtime burden, compatibility,
+migration/rollback, operational burden, cost, reversibility, and lock-in. Reject
+microservices, durable workflow, event sourcing, offline-first, or multi-agent
+designs unless their independent invariant is evidenced. Say why every rejected
+option loses.
 
-## Select Knowledge and compare options
-
-Create a decision-specific Knowledge selection and read every selected Markdown
-entry completely after its compact context validates. Bind selected IDs,
-versions, and SHA-256 values. Default discretionary context to Golden Knowledge;
-use Standard entries only for required contract dependencies, explicit includes,
-maintainer mode, or an exact detected domain without a declared Golden
-replacement.
-
-Restate quality-attribute scenarios with source, stimulus, environment, owning
-unit, response, and measure. Map current and proposed runtime units, deployment
-units, data owners, interfaces, trust boundaries, critical flows, and operations
-from evidence and the Brief. Compare at least:
-
-1. keep-current or the smallest local correction;
-2. the smallest compatible structural improvement; and
-3. a materially viable alternative when current evidence supports one.
-
-Compare business fit, quality effects, team fit, runtime and deployment burden,
-data and interface compatibility, migration and rollback, operations, cost,
-maturity, reversibility, and lock-in. Reject broad microservices, durable
-workflow, event sourcing, offline-first, or multi-agent designs when their
-independent invariant is not evidenced. Explain why every non-selected option
-loses, including hard eliminations.
-
-## Technology evolution is a narrow lens, not trend recommendations
+## Technology evolution: a narrow lens, not trend recommendations
 
 Use `technology-evolution` only when the user explicitly asks about an emerging
-technology, upgrade, or replacement and a valid Remediation or Greenfield source
-context exists. Require the companion assessment's measured gap, current
-official evidence for volatile claims, compatibility, migration, operational and
-team fit, lock-in, rollback, bounded shadow or pilot evidence, or an explicit
-keep-current disposition, and measurable
-revisit triggers. A newer release, popularity, vendor claim, benchmark, or
-Knowledge capability statement is not project fit. Do not put version pins in an
-artifact from memory; record a version only when it is bound to current official
-evidence or repository evidence.
+technology, upgrade, or replacement inside a valid source mode. Require a
+measured gap, current official evidence for volatile claims, compatibility,
+migration, operational and team fit, lock-in, rollback, bounded shadow or pilot
+evidence (or an explicit `keep-current` disposition), and measurable revisit
+triggers. Novelty, popularity, vendor claims, benchmarks, and Knowledge
+capability statements are not project fit; never pin versions from memory.
 
-## Produce the decision and target architecture
+## Output
 
-Write the bound Architecture Decision YAML and companion Markdown under the
-configured review directory. Preserve Decision 1.3 for existing Brief 1.0
-chains. Use Decision 1.4 for new Brief 1.1 targets in either open or constrained
-mode. Validate the exact source, selection, and evidence hashes.
-
-Every 1.4 Decision must include a target architecture with:
-
-- runtime units with responsibilities, accountable owners, deployment-unit
-  references, and Knowledge-bound technology IDs;
-- deployment units with environment, owner, rollout, mixed-version, and on-call
-  behavior;
-- data ownership with stable ID, owning runtime unit, store, lifecycle,
-  consistency, and recovery;
-- interfaces and external systems with stable endpoints, contracts,
-  compatibility, evolution, and trust-boundary references;
-- structured trust boundaries covering identities, permissions, secrets,
-  untrusted inputs, and controls;
-- an exact binding from every Brief critical flow to runtime units, including
-  failure outcome, recovery, and measure;
-- operational deployment, observability, recovery, capacity, backup/restore,
-  on-call, and incident controls;
-- one assessment for every required, preferred, and prohibited constraint; and
-- the exact Knowledge selection and hashes used to reason about the target.
-
-Keep `problem.finding_ids` empty for all Greenfield decisions. Do not implement
-the target or create a remediation plan in this workflow. Use the remediation
-planner only after the decision is accepted.
-
-Use the commands and binding procedures in
-`references/decision-artifact-workflow.md` to validate the result.
+Write Decision YAML (`status: proposed`) and Markdown under the review
+directory, validated with `validate-decision` per the workflow reference.
+Preserve Decision 1.3 for Brief 1.0 chains; Decision 1.4 binds runtime and
+deployment units, data ownership, interfaces/external systems, trust boundaries,
+per-critical-flow bindings, operations, per-constraint assessments, and the
+exact Knowledge snapshot. Greenfield keeps `problem.finding_ids` empty; run
+`architecture-remediation-planner` only after acceptance.

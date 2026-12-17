@@ -5,110 +5,83 @@ description: Independently verifies candidate architecture findings against curr
 
 # Verify architecture findings
 
-Act as a skeptical second pass. The objective is not to defend the audit; it is to determine which claims survive direct inspection.
+Act as a skeptical second pass: decide which candidate claims survive direct
+inspection. Never defend the audit, overwrite the candidate artifact, propose
+remediation, or modify product code.
 
-## Load the contract
+## Contract
 
-Read these files completely:
+Read `../../resources/references/review-contract.md` and
+`../../resources/references/evidence-provider-contract.md`. Load the candidate
+review, Profile, constraints, policy, and Evidence Providers. For Review 1.2,
+verify bound repository-facts and knowledge-selection artifacts first.
 
-- `../../resources/references/review-contract.md`;
-- `../../resources/references/evidence-provider-contract.md`.
+## Procedure
 
-Load the candidate review and the repository Profile, constraints, policy, and
-configured Evidence Providers when present. For Review 1.2, also load and
-verify the bound repository-facts and knowledge-selection artifacts before
-inspecting any conclusion.
-
-## Verification procedure
-
-1. Record the candidate review ID, reviewed commit, current commit, scope, and evidence freshness.
-   Generate repository, Profile, Rule Pack, candidate, and Finding bindings:
+1. Record candidate review ID, reviewed/current commits, scope, and freshness;
+   generate bindings:
 
    ```bash
-   python3 ../../resources/scripts/architecture_tool.py review-bindings \
-     --project <repo> --candidate <candidate-review.yaml>
+   T=../../resources/scripts/architecture_tool.py
+   python3 $T review-bindings --project <repo> --candidate <candidate-review.yaml>
    ```
-2. If the code has moved, relocate evidence by symbol and history. Mark the finding `needs-evidence` when it cannot be tied to current code.
-3. For every candidate, read the cited source and the smallest sufficient set of callers, callees, schemas, tests, configuration, history, or runtime evidence.
-4. State the claimed invariant and attempt the strongest counter-hypothesis.
-5. Confirm that the evidence proves an architecture relationship or failure mode rather than a stylistic preference.
-6. Check the owning boundary, affected components, severity, confidence, and rule ID.
-   Recalibrate severity/confidence and relocate or refine evidence bindings
-   (using verbatim source symbols) when direct inspection requires it, while
-   preserving the candidate's owning subject, finding kind, rule ID, and
-   invariant. Recompute the evidence and finding fingerprints (or run
-   `seal-review`) and preserve the candidate's facts, inferences, unknowns,
-   applicability, Rule Pack version, and selected Knowledge bindings unless new
-   evidence explicitly changes them.
-7. Merge genuine duplicates while retaining all original IDs and contributing reviewers.
-8. Assign the honest verification level:
-   - `V0`: same-run self-check;
-   - `V1`: fresh context with the same model;
-   - `V2`: different model or independent agent;
-   - `V3`: human review;
-   - `V4`: human review plus deterministic evidence;
-   - `V5`: controlled, signed approval and audit chain.
-   V3–V5 require a human verifier. V4–V5 require a passed deterministic
-   Evidence Provider run. V5 additionally requires a detached SSH signature
-   whose identity is authorized by project policy.
-9. Set exactly one status:
-   - `confirmed`: direct evidence supports the claim and impact;
-   - `rejected`: evidence contradicts the claim or shows an intentional, safe pattern;
-   - `needs-evidence`: the claim remains plausible but cannot be proved.
 
-Do not use cross-reviewer agreement as proof; treat it only as a reason to inspect more carefully.
+2. Relocate moved evidence by symbol and history; else mark `needs-evidence`.
+3. Read each candidate's cited source and minimum callers, callees, schemas,
+   tests, config, or history. State the claimed invariant, attack it with the
+   strongest counter-hypothesis, and confirm an architecture failure mode, not
+   style. Recheck owning boundary, severity, confidence, and rule ID; refine
+   bindings (verbatim symbols) while preserving subject, kind, rule ID,
+   invariant, facts, inferences, unknowns, Rule Pack version, and Knowledge
+   bindings unless new evidence changes them.
+4. Merge genuine duplicates by invariant, keeping all original IDs.
+5. Set one status: `confirmed` (direct evidence supports claim and impact),
+   `rejected` (contradicted or intentional and safe), or `needs-evidence`.
+6. Assign honest level: `V0` self-check; `V1` fresh context, same model; `V2`
+   different model/agent; `V3` human; `V4` human + passed deterministic Evidence
+   Provider run; `V5` + policy-authorized detached SSH signature. V3–V5 require
+   a human verifier. Enforce role separation; never fix overlaps by editing
+   identity.
 
-## Mandatory false-positive checks
+## Severity recalibration and false-positive checks
 
-Reject or downgrade claims supported only by:
+Executable code, schemas, migrations, and tests override documentation or design
+claims:
 
-- line count, file count, import count, fan-out, or cyclomatic complexity;
-- names such as `utils`, `manager`, `service`, or `singleton`;
-- use of SQLite, PostgreSQL, Redis, Neo4j, a global instance, or a framework;
-- theoretical scale, security, or availability requirements absent from the profile;
-- a document that contradicts current executable behavior;
-- a missing pattern that is not applicable to the system.
+- **Keep or elevate to `critical`** when code directly proves an immediate
+  runtime safety, financial, or security hazard without containment — especially
+  when code contradicts docs/claims on a safety-critical invariant (e.g.,
+  missing idempotency on money-moving or state-mutating retries despite
+  documented guarantees, bypassed authorization, or irreversible data
+  loss/corruption).
+- **Downgrade to `high` (or lower)** when inspection shows a structural defect —
+  cross-boundary ownership (`PROJECT.OWNERSHIP.001`), missing transaction
+  atomicity without an already-proved catastrophic exploit
+  (`PROJECT.TRANSACTION.001`), or unexploited shared-persistence/component
+  coupling — with material but bounded or recoverable impact.
 
-Metrics and conventions may locate evidence, but cannot be the evidence.
+Reviewer agreement raises priority, never proves a claim. Reject or downgrade
+claims resting only on metrics (lines, files, imports, fan-out, complexity),
+names (`utils`, `manager`, `service`, `singleton`), technology choices alone
+(SQLite, PostgreSQL, Redis, Neo4j, a framework), theoretical scale/security
+needs absent from the Profile, prose contradicted by safe executable code, or a
+non-applicable pattern.
 
 ## Output
 
-Never overwrite the candidate artifact. Write:
-
-- `.architecture/reviews/<timestamp>-<kind>-verified.yaml` and
-  `.architecture/reviews/<timestamp>-<kind>-report.md`, or
-- `.architecture-portfolio/reviews/<timestamp>-portfolio-verified.yaml` and
-  `.architecture-portfolio/reviews/<timestamp>-portfolio-report.md`.
-
-Retain rejected and needs-evidence items in YAML, but include only confirmed
-risks and strengths in the human report. Record the verification rationale,
-level, structured verifier identity, run ID, time, candidate hash, and
-calculated Finding fingerprint for every verified item. Set
-`coverage_complete: true` only after every loaded Rule Pack rule appears
-exactly once and every declared critical flow is assessed or explicitly
-not-applicable. A verified 1.2 Review may not leave a critical flow
-`not_assessed`.
-
-Preserve the source review structure defined by
-`../../resources/templates/review.yaml` or
-`../../resources/templates/portfolio-review.yaml`.
-
-Seal deterministic hashes, Git blob SHAs, fingerprints, and summary counts, then validate the result:
+Write `.architecture/reviews/<timestamp>-<kind>-verified.yaml` and
+`...-report.md` (portfolio: `.architecture-portfolio/reviews/<timestamp>-portfolio-verified.yaml`
+and `...-report.md`), matching `../../resources/templates/review.yaml` or
+`../../resources/templates/portfolio-review.yaml`. Keep `rejected` and
+`needs-evidence` in YAML; list only confirmed items in Markdown. Record
+rationale, level, verifier identity, run ID, time, candidate hash, and
+fingerprint per item. Set `coverage_complete: true` only when every Rule Pack
+rule appears once and no 1.2 critical flow remains `not_assessed`.
 
 ```bash
-python3 ../../resources/scripts/architecture_tool.py seal-review \
-  --project <repo> --review <verified-review.yaml> --in-place
-python3 ../../resources/scripts/architecture_tool.py validate-review \
-  <verified-review.yaml> --project <repo>
-python3 ../../resources/scripts/architecture_tool.py validate-coverage \
-  --project <repo> --review <verified-review.yaml>
-python3 ../../resources/scripts/architecture_tool.py verify-evidence \
-  --repo <repo> --review <verified-review.yaml>
-python3 ../../resources/scripts/architecture_tool.py verify-review-signature \
-  --project <repo> --review <verified-review.yaml>
+python3 $T seal-review --project <repo> --review <verified.yaml> --in-place
+python3 $T validate-review <verified.yaml> --project <repo>
+python3 $T validate-coverage --project <repo> --review <verified.yaml>
+python3 $T verify-evidence --repo <repo> --review <verified.yaml>
+python3 $T verify-review-signature --project <repo> --review <verified.yaml>  # when policy/level requires
 ```
-
-Run the signature command when policy or verification level requires it.
-Respect policy role separation: an unauthorized or overlapping verifier cannot
-be repaired by changing the artifact identity. Do not propose remediation or
-modify product code.

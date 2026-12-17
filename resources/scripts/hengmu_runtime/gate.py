@@ -27,6 +27,7 @@ from hengmu_runtime.foundation import (
     _validate_file,
     active_until,
     current_git_commit,
+    effective_finding_severity,
     ensure_unique_entries,
     git_changed_paths,
     git_is_ancestor,
@@ -38,6 +39,7 @@ from hengmu_runtime.foundation import (
     repository_identities_match,
     require_within_root,
     resolve_from_root,
+    resolve_path,
     validate_profile_review_requirements,
 )
 from hengmu_runtime.providers import validate_evidence_run
@@ -775,7 +777,12 @@ def gate_from_config(
     for finding in review["findings"] if "finding" in selected_stages else []:
         if finding["kind"] != "risk":
             continue
-        if finding["severity"] not in block["severities"]:
+        raw_severity = finding["severity"]
+        effective_severity = effective_finding_severity(finding)
+        severity_escalated = (
+            SEVERITY_ORDER[effective_severity] > SEVERITY_ORDER[raw_severity]
+        )
+        if effective_severity not in block["severities"]:
             continue
         if finding["status"] not in block["statuses"]:
             continue
@@ -789,7 +796,7 @@ def gate_from_config(
                 blocking.append(
                     {
                         "id": finding_id,
-                        "severity": finding["severity"],
+                        "severity": effective_severity,
                         "title": finding["title"],
                         "reason": "unverified finding matches blocking thresholds",
                     }
@@ -805,7 +812,7 @@ def gate_from_config(
             block.get("minimum_verification_level", "V0"),
             block.get("verification_levels", {})
             .get("by_severity", {})
-            .get(finding["severity"], "V0"),
+            .get(effective_severity, "V0"),
         ]
         if finding["status"] == "accepted-risk":
             required_levels.append(
@@ -826,7 +833,7 @@ def gate_from_config(
             blocking.append(
                 {
                     "id": finding_id,
-                    "severity": finding["severity"],
+                    "severity": effective_severity,
                     "title": finding["title"],
                     "reason": (
                         f"verification level {verification_level} is below "
@@ -840,7 +847,7 @@ def gate_from_config(
             blocking.append(
                 {
                     "id": finding_id,
-                    "severity": finding["severity"],
+                    "severity": effective_severity,
                     "title": finding["title"],
                     "reason": f"verifier {verifier_identity!r} is not authorized",
                 }
@@ -850,43 +857,64 @@ def gate_from_config(
         fingerprint = finding["fingerprint"]
         if finding["status"] == "accepted-risk":
             acceptance = active_acceptances.get(finding_id)
-            if (
-                acceptance
+            acceptance_matched = (
+                acceptance is not None
                 and acceptance["finding_fingerprint"] == fingerprint
                 and acceptance["accepted_by"] in policy["roles"]["risk_acceptors"]
                 and acceptance["approved_by"] in policy["roles"]["policy_owners"]
-            ):
+            )
+            if acceptance_matched and not severity_escalated:
                 accepted_risks.append(finding_id)
                 continue
+            reason = (
+                (
+                    f"calibrated_severity escalation ({raw_severity} -> "
+                    f"{effective_severity}) cannot inherit risk acceptance bound "
+                    f"to lower raw severity {raw_severity}"
+                )
+                if acceptance_matched and severity_escalated
+                else "accepted-risk has no matching authorized acceptance"
+            )
             blocking.append(
                 {
                     "id": finding_id,
-                    "severity": finding["severity"],
+                    "severity": effective_severity,
                     "title": finding["title"],
-                    "reason": "accepted-risk has no matching authorized acceptance",
+                    "reason": reason,
                 }
             )
             continue
 
-        if (
+        baseline_matched = (
             finding_id in active_baseline
             and active_baseline[finding_id].get("finding_fingerprint") == fingerprint
-        ):
-            baselined.append(finding_id)
-        elif (
+        )
+        waiver_matched = (
             finding_id in active_waivers
             and active_waivers[finding_id].get("finding_fingerprint") == fingerprint
             and active_waivers[finding_id].get("approved_by")
             in policy["roles"]["policy_owners"]
-        ):
+        )
+        if baseline_matched and not severity_escalated:
+            baselined.append(finding_id)
+        elif waiver_matched and not severity_escalated:
             waived.append(finding_id)
         else:
+            reason = (
+                (
+                    f"calibrated_severity escalation ({raw_severity} -> "
+                    f"{effective_severity}) cannot inherit exception bound to "
+                    f"lower raw severity {raw_severity}"
+                )
+                if severity_escalated and (baseline_matched or waiver_matched)
+                else "confirmed finding matches blocking thresholds"
+            )
             blocking.append(
                 {
                     "id": finding_id,
-                    "severity": finding["severity"],
+                    "severity": effective_severity,
                     "title": finding["title"],
-                    "reason": "confirmed finding matches blocking thresholds",
+                    "reason": reason,
                 }
             )
 
@@ -1050,7 +1078,7 @@ def gate_project(
     mode: str = "all",
     base_commit: str | None = None,
 ) -> dict[str, Any]:
-    project_root = project_root.resolve()
+    project_root = resolve_path(project_root, "project root")
     return gate_from_config(
         project_root,
         project_root / ".architecture",

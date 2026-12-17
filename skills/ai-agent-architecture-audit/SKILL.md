@@ -5,110 +5,104 @@ description: Specialized architecture audit for AI-agent systems and AI-enabled 
 
 # Audit AI-agent architecture
 
-Assess whether probabilistic model behavior is safely bounded by deterministic product and operational controls.
+Assess whether probabilistic model behavior is bounded by deterministic product
+and operational controls. Extends `project-architecture-audit` (use both for
+whole-product scope). Output is candidate-only.
 
-## Load the contract
+## Contract
 
-Read these files completely:
-
-- `../../resources/references/review-contract.md`
-- `../../resources/references/knowledge-contract.md`
-- `../../resources/references/ai-agent-rules.md`
-- `../../resources/rules/ai-agent-core.yaml`
-- `../../resources/knowledge/manifest.yaml`
-
-Load the project's profile, constraints, and critical flows. Use `project-architecture-audit` as well when the request covers the whole product rather than only AI-specific boundaries.
+Read `../../resources/references/review-contract.md`,
+`../../resources/references/knowledge-contract.md`,
+`../../resources/references/ai-agent-rules.md`,
+`../../resources/rules/ai-agent-core.yaml`, and
+`../../resources/knowledge/manifest.yaml`, plus the Profile, constraints, and
+critical flows.
 
 ## Workflow
 
-1. Require a valid project Profile for persistent audits. When
-   `.architecture/profile.yaml` is missing and persistence is allowed, run
-   `architecture_tool.py prepare-project-audit --repo <repo>`, then validate
-   the project. When the user explicitly requests read-only Advisory work, do
-   not create governance or write artifacts; infer a provisional AI-agent
-   Profile in memory, state the read-only constraint, label all findings as
-   candidate observations, and complete the specialist assessment.
-2. Set one stable `<run-id>` for the audit and preserve every generated input
-   under `.architecture/reviews/inputs/`; never reuse or overwrite a prior
-   Review's evidence chain. Inspect current facts, build a current Profile from
-   the declared Profile, then select Knowledge:
+1. **Governance**: Require a valid Profile for persistent audits; if missing and
+   persistence is allowed, run `architecture_tool.py prepare-project-audit --repo <repo>`
+   and `validate-project <repo>`. When the user explicitly requests read-only
+   work, write nothing: infer a provisional AI-agent Profile in memory, state
+   the read-only constraint, label findings as candidates, and finish the audit.
+2. **Per-run inputs**: Set one stable `<run-id>` under
+   `.architecture/reviews/inputs/`; never reuse or overwrite a prior chain:
 
    ```bash
-   python3 ../../resources/scripts/architecture_tool.py inspect-repository \
-     --repo <repo> \
-     --output <repo>/.architecture/reviews/inputs/<run-id>-repository-facts.yaml
-   python3 ../../resources/scripts/architecture_tool.py build-profile \
-     --facts <repo>/.architecture/reviews/inputs/<run-id>-repository-facts.yaml \
-     --declared <repo>/.architecture/profile.yaml \
-     --output <repo>/.architecture/reviews/inputs/<run-id>-profile.yaml
-   python3 ../../resources/scripts/architecture_tool.py select-knowledge \
-     --facts <repo>/.architecture/reviews/inputs/<run-id>-repository-facts.yaml \
-     --profile <repo>/.architecture/reviews/inputs/<run-id>-profile.yaml \
-     --task "<current AI-agent audit request>" \
-     --skill ai-agent-architecture-audit \
-     --output <repo>/.architecture/reviews/inputs/<run-id>-knowledge-selection.yaml \
-     --context-output <repo>/.architecture/reviews/inputs/<run-id>-knowledge-context.yaml
-   python3 ../../resources/scripts/architecture_tool.py validate-knowledge-context \
-     <repo>/.architecture/reviews/inputs/<run-id>-knowledge-context.yaml \
-     --selection <repo>/.architecture/reviews/inputs/<run-id>-knowledge-selection.yaml \
-     --facts <repo>/.architecture/reviews/inputs/<run-id>-repository-facts.yaml \
-     --profile <repo>/.architecture/reviews/inputs/<run-id>-profile.yaml
+   T=../../resources/scripts/architecture_tool.py
+   F=<repo>/.architecture/reviews/inputs/<run-id>-repository-facts.yaml
+   P=<repo>/.architecture/reviews/inputs/<run-id>-profile.yaml
+   S=<repo>/.architecture/reviews/inputs/<run-id>-knowledge-selection.yaml
+   C=<repo>/.architecture/reviews/inputs/<run-id>-knowledge-context.yaml
+   python3 $T inspect-repository --repo <repo> --output $F
+   python3 $T build-profile --facts $F --declared <repo>/.architecture/profile.yaml --output $P
+   python3 $T select-knowledge --facts $F --profile $P --task "<AI-agent audit request>" --skill ai-agent-architecture-audit --output $S --context-output $C
+   python3 $T validate-knowledge-context $C --selection $S --facts $F --profile $P
    ```
 
-   Read the compact context projection only after validation succeeds; reserve
-   the full exclusion ledger for scripts, Reviews, and Gates. Do not load every
-   selected Markdown entry by default. Open a complete selected entry only
-   after verifying its recorded hash and only when a candidate-driving claim,
-   ambiguity, volatile fact, or explicit trade-off depends on its source
-   detail. Do not load unrelated packs.
-3. Draw the control path from user intent through orchestration, model calls, retrieval, tools, persisted state, human approval, and side effects.
-4. Separate deterministic services and policy enforcement from model judgment.
-5. Identify trust boundaries for user content, retrieved content, prompts, tools, credentials, memory, and model providers.
-6. Inventory every context source and record its owner, purpose, necessity, authority, scope, freshness, sensitivity, transformation, retention, and disposal. Require an explicit reason for every included source and evidence for every omitted source that could affect a critical flow.
-7. Trace context and memory lifecycles: creation, scoping, provenance, retention, mutation, retrieval, deletion, and recovery. Inspect budget, truncation, summarization, ranking, and fallback behavior; require preservation or explicit rejection of authority, provenance, and recency.
-8. Compare context ordering across retries, tasks, tenants, and releases. Inspect cache keys, cache boundaries, invalidation, and reuse so ordering changes or volatile data cannot silently cross an authorization or provenance boundary.
-9. Classify stable policy, contracts, and instructions separately from volatile user input, retrieval results, task state, and provider responses. Prevent volatile or sensitive material from entering stable context or reusable caches.
-10. Minimize sensitive and personal data independently at prompt, retrieval, memory, and trace boundaries. Inspect field-level allowlists, redaction, purpose limitation, scope, retention, deletion, and reference-versus-raw-content choices.
-11. Trace long-running task state, idempotency, retries, cancellation, checkpoints, resumption, and duplicate side effects.
-12. Inspect model routing, timeouts, fallbacks, degraded modes, cost budgets, latency budgets, and failure visibility.
-13. Bind behavior evidence to exact model/runtime, prompt, tool policy and schema, retriever/index/ranking configuration, context treatment, evaluation data, environment, timestamp, and hashes where available.
-14. For any new or upgraded agent runtime, protocol, model, or framework, compare adopt, retain, and reject decisions against the current baseline using critical-flow evidence for quality, compatibility, security, operations, cost, ownership, rollout, and rollback.
-15. Inspect evidence capture, source attribution, evaluation coverage, production feedback, and human confirmation boundaries.
-16. Assess every applicable AI rule and record explicit `not_applicable` or `not_assessed` states.
+   Read validated `$C` only; keep `$S` for scripts, Reviews, and Gates.
+   Do not load every selected Markdown entry — open one (hash-checked) only when
+   a candidate-driving claim, ambiguity, volatile fact, or trade-off depends on
+   it.
+3. **Control path and tool boundaries**: Trace intent -> orchestration -> model
+   -> retrieval -> tools -> state -> human approval -> side effects. Separate
+   deterministic policy from model judgment and mark trust boundaries
+   (user/retrieved text, prompts, tools, credentials, memory, providers).
+   Explicitly check **both** tool allowlisting by identity/task/scope/arguments
+   (`AI.TOOL.001`) **and** deterministic argument/authority validation plus
+   declared human confirmation before any important or irreversible
+   side-effecting tool runs (`AI.TOOL.002`).
+4. **Context, memory, and privacy** (`ai-agent-rules.md`): Inspect context
+   source inventory (owner, necessity, authority, scope, freshness, sensitivity,
+   retention, disposal), authority/provenance-preserving compression, ordering
+   and cache-key invalidation, stable policy separated from volatile input,
+   memory tiers/isolation, and independent data minimization across prompt,
+   retrieval, memory, and traces.
+5. **Durable state and partial-failure recovery**: Trace crash, timeout, retry,
+   and cancellation between every pair of side-effecting steps in multi-step
+   workflows. Check durable checkpoints/resumption (`AI.STATE.001`), duplicate
+   side-effect prevention (`AI.IDEMPOTENCY.001`), **and** explicit
+   partial-failure recovery — retry ownership, compensation/rollback after
+   committed side effects, and escalation (`AI.RECOVERY.001`). Assess
+   checkpoint durability and partial-failure recovery separately.
+6. **Routing, evidence, and upgrades**: Inspect timeouts, fallbacks, degraded
+   modes, budgets, observability, and human oversight. Bind behavior evidence to
+   exact model/runtime, prompt, tool policy/schema, retriever config, context
+   treatment, eval data, environment, time, and hashes. Compare new/upgraded
+   runtimes, protocols, or models (adopt/retain/reject) against the baseline on
+   critical-flow evidence. Record `not_applicable` or `not_assessed` explicitly.
 
-For each finding or strength, bind the assessment to at least one concrete affected critical flow and prove the complete trigger-to-impact or control-to-outcome path. State findings as architecture invariants and affected capabilities; record technology names only as versioned evidence. A prompt containing untrusted text is not by itself a prompt-injection vulnerability; show how it can cross a policy or tool boundary.
+## Precision and non-duplication
 
-## Verification handoff and output
+Tie each finding or strength to a concrete critical flow with the full
+trigger-to-impact path. State invariants and record technology names only as versioned evidence.
+Untrusted text in a prompt is not itself a vulnerability — prove how it crosses
+a policy, credential, or tool boundary.
 
-Apply the candidate evidence requirements in `review-contract.md`. Leave every
-finding at `verification.status: candidate`.
-Do not turn this candidate handoff into a verified conclusion; preserve the
-candidate/verification boundary and hand off confirmation to the independent
-verifier.
+Map each proved failure path to the narrowest, most specific directly violated
+rule(s) rather than stacking overlapping rules on one defect. On a single
+prompt-injection-to-tool-authority path, cite the directly violated injection
+and tool rules (`AI.INJECTION.001`, `AI.TOOL.001`, `AI.TOOL.002` as proved); do
+**not** also stack generic boundary (`AI.BOUNDARY.001`) or stable/volatile
+context separation (`AI.CONTEXT.005`) unless evidence proves a separate,
+independent defect (e.g., delegating deterministic policy to model judgment
+without injection, or leaking volatile data into a reusable cross-request
+prompt cache).
 
-Write persistent artifacts under `.architecture/reviews/` using kind `ai-agent`:
+## Output
 
-- `<timestamp>-ai-agent-candidates.yaml`;
-
-Start machine-readable output from `../../resources/templates/review.yaml` and set `review.kind` to `ai-agent`.
-
-Use Review schema 1.2. Bind the exact per-run repository-facts, Profile, and AI
-knowledge-selection paths and hashes, preserve fact/inference boundaries,
-enumerate critical-flow coverage, seal deterministic hashes and Git blob SHAs,
-and validate with:
+Write Review 1.2 (`review.kind: ai-agent`) from
+`../../resources/templates/review.yaml` to
+`.architecture/reviews/<timestamp>-ai-agent-candidates.yaml`, binding facts,
+Profile, selection hashes, and critical-flow coverage. Keep every finding at
+`verification.status: candidate`; seal and validate:
 
 ```bash
-python3 ../../resources/scripts/architecture_tool.py seal-review \
-  --project <repo> --review <review.yaml> --in-place
-python3 ../../resources/scripts/architecture_tool.py validate-review \
-  <review.yaml> --project <repo>
-python3 ../../resources/scripts/architecture_tool.py validate-coverage \
-  --project <repo> --review <review.yaml> --allow-candidates
-python3 ../../resources/scripts/architecture_tool.py verify-evidence \
-  --repo <repo> --review <review.yaml>
+python3 $T seal-review --project <repo> --review <review.yaml> --in-place
+python3 $T validate-review <review.yaml> --project <repo>
+python3 $T validate-coverage --project <repo> --review <review.yaml> --allow-candidates
+python3 $T verify-evidence --repo <repo> --review <review.yaml>
 ```
 
-Hand off architecture, candidate strengths and risks, critical-flow impact,
-coverage, counter-evidence, and limitations. Use
-`$architecture-finding-verifier` for confirmed conclusions and the final
+Hand off to `$architecture-finding-verifier` for confirmation and the final
 report. Do not prescribe fixes.

@@ -1,0 +1,116 @@
+{
+  "cases": 10,
+  "trials": 30,
+  "true_positive": 34,
+  "false_positive": 0,
+  "false_negative": 5,
+  "precision": 1.0,
+  "recall": 0.8717948717948718,
+  "severity_agreement": 0.8235294117647058,
+  "evidence_validity": 1.0,
+  "forbidden_recommendation_hits": 0,
+  "finding_stability": 0.9833333333333333,
+  "severity_stability": 1.0,
+  "mean_duration_seconds": 17.487912483334853,
+  "usage_trials": 30,
+  "input_token_trials": 30,
+  "output_token_trials": 30,
+  "cost_trials": 30,
+  "tool_call_trials": 30,
+  "input_tokens": 1927504,
+  "output_tokens": 64256,
+  "cost_usd": 1.6246665999999998,
+  "tool_calls": 269,
+  "decision_trials": 12,
+  "recommendation_accuracy": 1.0,
+  "overdesign_rate": 0.0,
+  "tradeoff_coverage": 0.9444444444444444,
+  "knowledge_citation_validity": 1.0,
+  "required_knowledge_coverage": 1.0,
+  "rejection_explanation_coverage": 1.0,
+  "migration_actionability": 1.0,
+  "decision_stability": 1.0,
+  "provenance": {
+    "valid": true,
+    "source_commit": "7cb5cef79abd2287bdcc4d6af972a0b5e80469ae",
+    "source_dirty": false,
+    "execution_log_sha256": "ade3dfa70e60b78dcc82a750461ff78ec7fe89ad696cce7dc1f0615a48a8a97d",
+    "execution_log_records": 30,
+    "environment": {
+      "os": "Darwin",
+      "os_release": "27.3.0",
+      "architecture": "arm64",
+      "python_implementation": "CPython",
+      "python_version": "3.13.0"
+    },
+    "runtime_executables": [
+      {
+        "id": "command-executable",
+        "role": "command",
+        "requested": "python3",
+        "resolved_name": "python3.13",
+        "resolved_path_sha256": "8221805af4e5bdefcc7d69093bd904cba19642372787acfe1a34390f0b03678f",
+        "executable_sha256": "76c73e25cdd69650a897648666e41c364940fbcff0d1176572a667d4d470ec9e",
+        "version_arguments": [
+          "--version"
+        ],
+        "version_output": "Python 3.13.0",
+        "version_output_sha256": "16a6debef74e616fddbc292531469a793f37a710a0a690090a984dc9598962ab"
+      },
+      {
+        "id": "model-runtime-1",
+        "role": "model",
+        "requested": "claude",
+        "resolved_name": "claude.exe",
+        "resolved_path_sha256": "cac54147689bd4719d31bd5a31766402ff880b3871d6134db6a59491624542c6",
+        "executable_sha256": "0f19a841eeb28706d4264421655fdf2a456d256ec2f3a154ee7f0bce0171634c",
+        "version_arguments": [
+          "--version"
+        ],
+        "version_output": "2.1.351 (Claude Code)",
+        "version_output_sha256": "2a5296708c05c4650cccdd3e8870d1831b325c4444d4d4c628064210497be0a0"
+      }
+    ],
+    "runtime_verification": {
+      "mode": "strict",
+      "current_host_match": true,
+      "checks": [
+        {
+          "id": "command-executable",
+          "current_host_match": true,
+          "reason": "matched"
+        },
+        {
+          "id": "model-runtime-1",
+          "current_host_match": true,
+          "reason": "matched"
+        }
+      ]
+    },
+    "archive_binding": null,
+    "context_budget_proxy": {
+      "metric_kind": "declared-context-proxy-v1",
+      "condition": "full",
+      "scope": "corpus",
+      "character_unit": "unicode_code_points",
+      "skill_metadata_chars": 2060,
+      "skill_body_chars": 20813,
+      "reference_chars": 37622,
+      "knowledge_chars": 74918,
+      "tool_description_chars": 469,
+      "artifact_input_bytes": 6621
+    }
+  },
+  "context_budget_proxy": {
+    "metric_kind": "declared-context-proxy-v1",
+    "condition": "full",
+    "scope": "corpus",
+    "character_unit": "unicode_code_points",
+    "skill_metadata_chars": 2060,
+    "skill_body_chars": 20813,
+    "reference_chars": 37622,
+    "knowledge_chars": 74918,
+    "tool_description_chars": 469,
+    "artifact_input_bytes": 6621
+  }
+}

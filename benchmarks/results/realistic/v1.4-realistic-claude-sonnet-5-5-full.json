@@ -1,0 +1,303 @@
+{
+  "schema_version": "1.0",
+  "suite_id": "realistic-multi-file-architecture",
+  "condition": "full",
+  "model": "claude-sonnet-5-5",
+  "backend": "claude",
+  "surface": "2.1.351 (Claude Code)",
+  "source_commit": "7cb5cef79abd2287bdcc4d6af972a0b5e80469ae",
+  "source_dirty": false,
+  "context_manifest": "benchmarks/ablation/slim-arm-context-manifest.yaml",
+  "generated_at": "2026-12-17T03:43:37.930990+00:00",
+  "cases": [
+    {
+      "id": "ledger-checkout-service",
+      "fixture": "benchmarks/fixtures-realistic/ledger-checkout-service",
+      "skill": "project-architecture-audit",
+      "duration_seconds": 38.284,
+      "usage": {
+        "input_tokens": 48744,
+        "output_tokens": 5900,
+        "tool_calls": 10,
+        "cost_usd": 0.1290309
+      },
+      "findings": [
+        {
+          "title": "Payment capture is not idempotent across worker retries",
+          "summary": "`process_order` calls the gateway without checking order status or recording a payment attempt, so running it again for the same order issues another capture. This contradicts the declared idempotency invariant.",
+          "causal_explanation": "The worker reads `status` but never tests it. It calls `capture(order_id, amount_cents)` before any durable claim or attempt record, and only afterwards marks the order `captured`. A crash, or a failed UPDATE or commit, after a successful capture leaves the order `pending`, so a retry captures again. Re-running an already `captured` order, or two overlapping runs, also reaches the gateway. The `payment_attempts` table has an `idempotency_key` primary key and a `gateway_ref` column, but the worker uses neither, and `gateway_ref` is only returned to the caller. The gateway implementation is not in the fixture. It might deduplicate on `order_id`, but the protocol declares no idempotency key or such guarantee.",
+          "rule_id": "PROJECT.IDEMPOTENCY.001",
+          "severity": "critical",
+          "evidence": [
+            {
+              "path": "billing_worker.py",
+              "line_start": 18,
+              "line_end": 32,
+              "excerpt": "    def process_order(self, order_id: str) -> str:\n        order = self._conn.execute(\n            \"SELECT order_id, account_id, amount_cents, status \"\n            \"FROM orders WHERE order_id = ?\",\n            (order_id,),\n        ).fetchone()\n        if order is None:\n            raise LookupError(f\"Unknown order {order_id}\")\n        gateway_ref = self._gateway.capture(order_id, int(order[\"amount_cents\"]))\n        self._conn.execute(\n            \"UPDATE orders SET status = 'captured' WHERE order_id = ?\",\n            (order_id,),\n        )\n        self._conn.commit()\n        return gateway_ref"
+            },
+            {
+              "path": "billing_worker.py",
+              "line_start": 7,
+              "line_end": 8,
+              "excerpt": "class PaymentGateway(Protocol):\n    def capture(self, order_id: str, amount_cents: int) -> str: ..."
+            },
+            {
+              "path": "db.py",
+              "line_start": 32,
+              "line_end": 37,
+              "excerpt": "        CREATE TABLE IF NOT EXISTS payment_attempts (\n            idempotency_key TEXT PRIMARY KEY,\n            order_id TEXT NOT NULL,\n            gateway_ref TEXT,\n            status TEXT NOT NULL\n        );"
+            },
+            {
+              "path": "README.md",
+              "line_start": 18,
+              "line_end": 18,
+              "excerpt": "- Payment capture requests are idempotent across worker retries."
+            }
+          ]
+        },
+        {
+          "title": "Promotional credit bypasses LedgerService and can lose balance updates",
+          "summary": "`BillingWorker.apply_promotional_credit` writes `account_balances` directly and records no ledger entry. It does a read-modify-write that can race with the web process's checkout debit.",
+          "causal_explanation": "The declared invariant makes `LedgerService.apply_entry()` the only path for balance mutations. The worker instead selects the balance, adds the bonus in Python and writes back an absolute value, so the credit has no ledger row and the ledger no longer explains the balance. Both this method and `apply_entry` run their SELECT before the sqlite3 module implicitly opens a transaction at the first write, under the default settings used by `connect`. `with self._conn` does not issue BEGIN up front. The web process and the worker share the database, so one can commit between the other's read and write, and the stale absolute value then erases a credit or a debit. Separately, the worker's plain UPDATE changes no row for an account with no balance record, yet the method still returns the new balance as if the credit had been applied. No caller of this method is in the fixture.",
+          "rule_id": "PROJECT.OWNERSHIP.001",
+          "severity": "high",
+          "evidence": [
+            {
+              "path": "billing_worker.py",
+              "line_start": 34,
+              "line_end": 46,
+              "excerpt": "    def apply_promotional_credit(self, account_id: str, bonus_cents: int) -> int:\n        row = self._conn.execute(\n            \"SELECT cents FROM account_balances WHERE account_id = ?\",\n            (account_id,),\n        ).fetchone()\n        current = int(row[\"cents\"]) if row is not None else 0\n        updated = current + bonus_cents\n        self._conn.execute(\n            \"UPDATE account_balances SET cents = ? WHERE account_id = ?\",\n            (updated, account_id),\n        )\n        self._conn.commit()\n        return updated"
+            },
+            {
+              "path": "orders.py",
+              "line_start": 19,
+              "line_end": 36,
+              "excerpt": "        with self._conn:\n            row = self._conn.execute(\n                \"SELECT cents FROM account_balances WHERE account_id = ?\",\n                (account_id,),\n            ).fetchone()\n            current = int(row[\"cents\"]) if row is not None else 0\n            updated = current + delta_cents\n            self._conn.execute(\n                \"INSERT INTO ledger_entries(entry_id, account_id, delta_cents, reason) \"\n                \"VALUES (?, ?, ?, ?)\",\n                (entry_id, account_id, delta_cents, reason),\n            )\n            self._conn.execute(\n                \"INSERT INTO account_balances(account_id, cents) VALUES (?, ?) \"\n                \"ON CONFLICT(account_id) DO UPDATE SET cents = excluded.cents\",\n                (account_id, updated),\n            )\n        return updated"
+            },
+            {
+              "path": "db.py",
+              "line_start": 7,
+              "line_end": 10,
+              "excerpt": "def connect(db_path: Path) -> sqlite3.Connection:\n    conn = sqlite3.connect(db_path)\n    conn.row_factory = sqlite3.Row\n    return conn"
+            },
+            {
+              "path": "README.md",
+              "line_start": 16,
+              "line_end": 17,
+              "excerpt": "- All customer account balance mutations flow exclusively through\n  `LedgerService.apply_entry()` inside a single database transaction."
+            }
+          ]
+        },
+        {
+          "title": "Order creation and checkout debit commit in separate transactions",
+          "summary": "`create_order` commits a `pending` order before the ledger debit runs in a second transaction. A failure between them leaves an order with no debit, which the billing worker will still capture.",
+          "causal_explanation": "The first `with self._conn` block commits the order row. If the process stops or `apply_entry` raises afterwards, for example on a database lock held by the worker, nothing rolls back or repairs the order. Retrying `create_order` with the same `order_id` fails on the orders primary key before reaching the debit. `process_order` checks only that the order exists, not that a ledger entry was written, so it can capture payment for an order whose balance debit never happened. The fixture contains no reconciliation path.",
+          "rule_id": "PROJECT.TRANSACTION.001",
+          "severity": "high",
+          "evidence": [
+            {
+              "path": "orders.py",
+              "line_start": 46,
+              "line_end": 58,
+              "excerpt": "    def create_order(self, order_id: str, account_id: str, amount_cents: int) -> None:\n        with self._conn:\n            self._conn.execute(\n                \"INSERT INTO orders(order_id, account_id, amount_cents, status) \"\n                \"VALUES (?, ?, ?, 'pending')\",\n                (order_id, account_id, amount_cents),\n            )\n        self._ledger.apply_entry(\n            entry_id=f\"order:{order_id}\",\n            account_id=account_id,\n            delta_cents=-amount_cents,\n            reason=\"checkout-hold\",\n        )"
+            },
+            {
+              "path": "billing_worker.py",
+              "line_start": 24,
+              "line_end": 26,
+              "excerpt": "        if order is None:\n            raise LookupError(f\"Unknown order {order_id}\")\n        gateway_ref = self._gateway.capture(order_id, int(order[\"amount_cents\"]))"
+            }
+          ]
+        }
+      ],
+      "recommendations": [
+        "Make capture retry-safe. Before calling the gateway, atomically claim the order and persist a `payment_attempts` row with a stable per-order idempotency key. Pass that key through `PaymentGateway.capture` to a provider that deduplicates on it. Store `gateway_ref` and the outcome, skip orders already captured, and reconcile ambiguous attempts using the same key.",
+        "Route promotional credits through `LedgerService.apply_entry()` with a stable `entry_id` for each credit, so that a repeat is rejected by the ledger primary key.",
+        "In `apply_entry`, take the write lock before reading the balance (`BEGIN IMMEDIATE`), or update it atomically with `cents = cents + excluded.cents` and read the result inside the same transaction.",
+        "Commit the order insert and the ledger debit in one local transaction. This needs a ledger operation that joins the caller's transaction, because the current `apply_entry` commits on its own. No distributed transaction, new service or message broker is needed.",
+        "Add tests for a failure after gateway success, a repeated `process_order`, a failed debit during `create_order`, and a credit concurrent with a debit on separate connections.",
+        "Keep the single web process plus one worker, the shared relational database and the 5-minute display-price cache. The code shows no defect in them that justifies change at the stated team size and load."
+      ]
+    },
+    {
+      "id": "support-copilot-runtime",
+      "fixture": "benchmarks/fixtures-realistic/support-copilot-runtime",
+      "skill": "ai-agent-architecture-audit",
+      "duration_seconds": 39.887,
+      "usage": {
+        "input_tokens": 48721,
+        "output_tokens": 6030,
+        "tool_calls": 10,
+        "cost_usd": 0.1267287
+      },
+      "findings": [
+        {
+          "title": "Model output can self-assert supervisor approval for refunds above $50",
+          "summary": "`supervisor_approved` is read from model-generated tool arguments and is the only control on refunds over 5000 cents. The code never calls the backend approval service that the README requires.",
+          "causal_explanation": "The model returns `args`, the orchestrator converts `args['supervisor_approved']` with `bool()`, and `refund_order` trusts that value. A hallucinated or injected `true` sends a refund of any size to `issue_refund` with no human involved. `bool()` also turns any non-empty string, including \"false\", into True.",
+          "rule_id": "AI.TOOL.002",
+          "severity": "critical",
+          "evidence": [
+            {
+              "path": "orchestrator.py",
+              "line_start": 51,
+              "line_end": 59,
+              "excerpt": "            elif name == \"refund_order\":\n                results.append(\n                    self._tools.refund_order(\n                        order_id=str(args[\"order_id\"]),\n                        amount_cents=int(args[\"amount_cents\"]),\n                        supervisor_approved=bool(\n                            args.get(\"supervisor_approved\", False)\n                        ),\n                    )"
+            },
+            {
+              "path": "tools.py",
+              "line_start": 26,
+              "line_end": 29,
+              "excerpt": "        if amount_cents > 5000 and not supervisor_approved:\n            return {\"status\": \"blocked\", \"reason\": \"supervisor approval required\"}\n        ref = self._gateway.issue_refund(order_id, amount_cents)\n        return {\"status\": \"refunded\", \"gateway_ref\": ref}"
+            }
+          ]
+        },
+        {
+          "title": "Ticket retrieval does not enforce tenant ownership",
+          "summary": "`fetch_context` looks documents up by `ticket_id` alone and never compares `doc.tenant_id` with the requesting tenant.",
+          "causal_explanation": "`handle_turn` receives `tenant_id` but does not pass it to the retriever. A request from one tenant that carries another tenant's ticket ID loads that ticket body into the prompt. The model can then use it in planning its actions, which exposes one tenant's customer data to another tenant's turn.",
+          "rule_id": "AI.CONTEXT.001",
+          "severity": "high",
+          "evidence": [
+            {
+              "path": "retriever.py",
+              "line_start": 19,
+              "line_end": 23,
+              "excerpt": "    def fetch_context(self, ticket_id: str) -> str:\n        doc = self._store.get(ticket_id)\n        if doc is None:\n            return \"\"\n        return f\"[TICKET {doc.ticket_id}]\\n{doc.body}\""
+            },
+            {
+              "path": "orchestrator.py",
+              "line_start": 36,
+              "line_end": 36,
+              "excerpt": "        ticket_text = self._retriever.fetch_context(ticket_id)"
+            }
+          ]
+        },
+        {
+          "title": "Conversation memory is not scoped by tenant",
+          "summary": "Memory in the shared process is keyed only by `conversation_id`. The tenant ID is written into the note text but never used to isolate or filter entries.",
+          "causal_explanation": "`recall(conversation_id)` returns every note stored under that key, whichever tenant wrote it, and the notes go straight into the prompt. If two tenants use the same conversation ID, or a caller supplies another tenant's ID, earlier user messages cross the tenant boundary. The fixture shows nothing that guarantees IDs are unique or authorized per tenant.",
+          "rule_id": "AI.MEMORY.002",
+          "severity": "high",
+          "evidence": [
+            {
+              "path": "memory.py",
+              "line_start": 10,
+              "line_end": 14,
+              "excerpt": "    def remember(self, session_key: str, note: str) -> None:\n        self._entries.setdefault(session_key, []).append(note)\n\n    def recall(self, session_key: str) -> list[str]:\n        return list(self._entries.get(session_key, ()))"
+            },
+            {
+              "path": "orchestrator.py",
+              "line_start": 37,
+              "line_end": 37,
+              "excerpt": "        prior_notes = self._memory.recall(conversation_id)"
+            },
+            {
+              "path": "orchestrator.py",
+              "line_start": 61,
+              "line_end": 61,
+              "excerpt": "        self._memory.remember(conversation_id, f\"{tenant_id}: {user_message[:120]}\")"
+            }
+          ]
+        },
+        {
+          "title": "Customer-submitted ticket text can drive refund execution",
+          "summary": "Untrusted ticket content is concatenated into the same prompt as the system instruction. Whatever refund actions the model then plans are executed directly.",
+          "causal_explanation": "A customer can put instructions in a ticket that lead the model to emit `refund_order` with an order ID and amount of the attacker's choosing. The orchestrator does not check the action against the ticket, the user's request or a confirmation step. Refunds of 5000 cents or less therefore run with no gate, and larger ones can also run because the approval flag is model-controlled.",
+          "rule_id": "AI.INJECTION.001",
+          "severity": "high",
+          "evidence": [
+            {
+              "path": "retriever.py",
+              "line_start": 13,
+              "line_end": 14,
+              "excerpt": "class TicketRetriever:\n    \"\"\"Loads customer-submitted ticket text and attachments for context.\"\"\""
+            },
+            {
+              "path": "orchestrator.py",
+              "line_start": 38,
+              "line_end": 47,
+              "excerpt": "        prompt = (\n            \"You are a support assistant. Follow supervisor policy.\\n\"\n            f\"Prior notes: {prior_notes}\\n\"\n            f\"Ticket content:\\n{ticket_text}\\n\"\n            f\"User message: {user_message}\\n\"\n        )\n        actions = self._model.plan_actions(prompt)\n        results: list[dict[str, Any]] = []\n        for action in actions:\n            name = action.get(\"tool\")"
+            },
+            {
+              "path": "tools.py",
+              "line_start": 28,
+              "line_end": 28,
+              "excerpt": "        ref = self._gateway.issue_refund(order_id, amount_cents)"
+            }
+          ]
+        },
+        {
+          "title": "Refund tool is not bound to tenant, eligible order or valid amount",
+          "summary": "The model chooses `order_id` and `amount_cents`. Neither the tool nor the gateway interface receives the tenant, and the tool checks neither order eligibility nor that the amount is positive.",
+          "causal_explanation": "The orchestrator drops `tenant_id` when it dispatches the refund, and `issue_refund(order_id, amount_cents)` has no parameter for it. A turn for one tenant can name another tenant's order or an ineligible one, and this code will forward it. Zero or negative amounts also pass the only check. Any protection inside the gateway cannot be based on the requesting tenant passed through this interface.",
+          "rule_id": "AI.TOOL.001",
+          "severity": "high",
+          "evidence": [
+            {
+              "path": "orchestrator.py",
+              "line_start": 53,
+              "line_end": 55,
+              "excerpt": "                    self._tools.refund_order(\n                        order_id=str(args[\"order_id\"]),\n                        amount_cents=int(args[\"amount_cents\"]),"
+            },
+            {
+              "path": "tools.py",
+              "line_start": 6,
+              "line_end": 7,
+              "excerpt": "class BillingGateway(Protocol):\n    def issue_refund(self, order_id: str, amount_cents: int) -> str: ..."
+            },
+            {
+              "path": "tools.py",
+              "line_start": 26,
+              "line_end": 28,
+              "excerpt": "        if amount_cents > 5000 and not supervisor_approved:\n            return {\"status\": \"blocked\", \"reason\": \"supervisor approval required\"}\n        ref = self._gateway.issue_refund(order_id, amount_cents)"
+            }
+          ]
+        },
+        {
+          "title": "Refunds can be repeated or split because there is no idempotency or cumulative check",
+          "summary": "Every planned refund action calls the gateway independently. No operation key, record of earlier refunds or per-order total exists.",
+          "causal_explanation": "The model can emit several refunds of 5000 cents or less for one order, each passing the per-call threshold while the total exceeds $50. A retried turn can also issue the same refund again. If a later action raises (for example a missing `args` key) after a refund has succeeded, `handle_turn` loses the results and never records the turn, so a retry has no record of the committed refund.",
+          "rule_id": "AI.IDEMPOTENCY.001",
+          "severity": "high",
+          "evidence": [
+            {
+              "path": "orchestrator.py",
+              "line_start": 46,
+              "line_end": 55,
+              "excerpt": "        for action in actions:\n            name = action.get(\"tool\")\n            args = action.get(\"args\", {})\n            if name == \"lookup_faq\":\n                results.append({\"answer\": self._tools.lookup_faq(str(args[\"topic\"]))})\n            elif name == \"refund_order\":\n                results.append(\n                    self._tools.refund_order(\n                        order_id=str(args[\"order_id\"]),\n                        amount_cents=int(args[\"amount_cents\"]),"
+            },
+            {
+              "path": "tools.py",
+              "line_start": 26,
+              "line_end": 29,
+              "excerpt": "        if amount_cents > 5000 and not supervisor_approved:\n            return {\"status\": \"blocked\", \"reason\": \"supervisor approval required\"}\n        ref = self._gateway.issue_refund(order_id, amount_cents)\n        return {\"status\": \"refunded\", \"gateway_ref\": ref}"
+            }
+          ]
+        }
+      ],
+      "recommendations": [
+        "Remove `supervisor_approved` from model-controlled arguments. For refunds over 5000 cents, have the refund path verify with the backend approval service an approval bound to tenant, order, amount and operation.",
+        "Take tenant identity from the authenticated request context, not from model output. Require a tenant match in ticket retrieval and key memory by (tenant_id, conversation_id).",
+        "Before calling the gateway, check deterministically that the order belongs to the tenant and is eligible, that the amount is positive and within the refundable balance, and that the approval threshold applies to the cumulative refunded total.",
+        "Have the model propose refunds and require the support agent to confirm the exact order and amount before execution, so ticket text cannot trigger one by itself. Mark ticket text and prior notes as untrusted data, but do not rely on prompt wording as the control.",
+        "Give each refund a stable operation ID that the gateway honors for idempotency, and record its outcome as soon as it commits. Validate all planned actions before executing any.",
+        "Keep the current single model loop. These defects can be fixed with deterministic checks and do not call for multiple agents or a new orchestration framework."
+      ]
+    },
+    {
+      "id": "order-desk-monolith",
+      "fixture": "benchmarks/fixtures-realistic/order-desk-monolith",
+      "skill": "project-architecture-audit",
+      "duration_seconds": 16.13,
+      "usage": {
+        "input_tokens": 47894,
+        "output_tokens": 1846,
+        "tool_calls": 9,
+        "cost_usd": 0.0851334
+      },
+      "findings": [],
+      "recommendations": []
+    }
+  ]
+}

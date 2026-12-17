@@ -32,6 +32,7 @@ from hengmu_runtime.foundation import (
     _validate_file,
     canonical_sha256,
     current_git_commit,
+    effective_finding_severity,
     expected_rules,
     file_sha256,
     finding_fingerprint,
@@ -50,6 +51,7 @@ from hengmu_runtime.foundation import (
     require_within_root,
     sha256_bytes,
     slugify,
+    stable_finding_key,
     validate_profile_review_requirements,
     write_yaml,
 )
@@ -176,7 +178,10 @@ def validate_review(
             raise ArchitectureError(
                 f"{path} finding {finding_id} has confidence below 0.60"
             )
-        if finding["kind"] == "strength" and finding["severity"] != "info":
+        if finding["kind"] == "strength" and (
+            finding["severity"] != "info"
+            or effective_finding_severity(finding) != "info"
+        ):
             raise ArchitectureError(
                 f"{path} strength {finding_id} must use severity 'info'"
             )
@@ -1081,15 +1086,27 @@ def verify_review_evidence(
 
 
 def find_latest_review(reviews_root: Path) -> Path:
+    try:
+        resolved_root = reviews_root.resolve()
+    except (OSError, RuntimeError) as exc:
+        raise ArchitectureError(
+            f"Cannot resolve reviews directory {reviews_root}: {exc}"
+        ) from exc
     candidates: list[tuple[datetime, str, Path]] = []
-    for path in reviews_root.glob("*-verified.yaml"):
-        payload = _facade_fn("validate_review", validate_review)(path)
+    for path in sorted(resolved_root.glob("*-verified.yaml")):
+        safe_path = require_within_root(resolved_root, path, "verified review")
+        if not safe_path.is_file():
+            raise ArchitectureError(
+                f"Verified review is not a regular file: {safe_path}"
+            )
+        payload = _facade_fn("validate_review", validate_review)(safe_path)
         if payload["review"]["verification_state"] != "verified":
             continue
-        performed_at = datetime.fromisoformat(
-            payload["review"]["performed_at"].replace("Z", "+00:00")
+        performed_at = parse_timestamp(
+            str(payload["review"]["performed_at"]),
+            f"{safe_path}:review.performed_at",
         )
-        candidates.append((performed_at, payload["review"]["id"], path))
+        candidates.append((performed_at, payload["review"]["id"], safe_path))
     if not candidates:
         raise ArchitectureError(f"No verified review found in {reviews_root}")
     candidates.sort(key=lambda item: (item[0], item[1], item[2].name))
@@ -1295,6 +1312,7 @@ def review_diff(
         "title",
         "invariant",
         "severity",
+        "calibrated_severity",
         "confidence",
         "verification",
         "status",
@@ -1320,16 +1338,18 @@ def review_diff(
                     "id": finding_id,
                     "changed_fields": fields,
                     "before": {
-                        "severity": previous["severity"],
+                        "severity": effective_finding_severity(previous),
                         "status": previous["status"],
                         "verification": previous["verification"]["status"],
                         "fingerprint": previous.get("fingerprint"),
+                        "stable_key": stable_finding_key(previous),
                     },
                     "after": {
-                        "severity": current["severity"],
+                        "severity": effective_finding_severity(current),
                         "status": current["status"],
                         "verification": current["verification"]["status"],
                         "fingerprint": current.get("fingerprint"),
+                        "stable_key": stable_finding_key(current),
                     },
                 }
             )
@@ -1363,6 +1383,24 @@ def review_diff(
     ]
     added = sorted(after_ids - before_ids)
     removed = sorted(before_ids - after_ids)
+    removed_by_key: dict[str, list[str]] = {}
+    for finding_id in removed:
+        removed_by_key.setdefault(
+            stable_finding_key(before_findings[finding_id]), []
+        ).append(finding_id)
+    added_by_key: dict[str, list[str]] = {}
+    for finding_id in added:
+        added_by_key.setdefault(
+            stable_finding_key(after_findings[finding_id]), []
+        ).append(finding_id)
+    correlated = [
+        {
+            "stable_key": key,
+            "before_ids": sorted(removed_by_key[key]),
+            "after_ids": sorted(added_by_key[key]),
+        }
+        for key in sorted(set(removed_by_key) & set(added_by_key))
+    ]
     return {
         "schema_version": "1.0",
         "subject": before_subject,
@@ -1382,28 +1420,32 @@ def review_diff(
             "removed": len(removed),
             "changed": len(changed),
             "unchanged": len(unchanged),
+            "correlated": len(correlated),
             "coverage_changed": len(coverage_changes),
         },
         "added": [
             {
                 "id": finding_id,
-                "severity": after_findings[finding_id]["severity"],
+                "severity": effective_finding_severity(after_findings[finding_id]),
                 "status": after_findings[finding_id]["status"],
                 "verification": after_findings[finding_id]["verification"]["status"],
+                "stable_key": stable_finding_key(after_findings[finding_id]),
             }
             for finding_id in added
         ],
         "removed": [
             {
                 "id": finding_id,
-                "severity": before_findings[finding_id]["severity"],
+                "severity": effective_finding_severity(before_findings[finding_id]),
                 "status": before_findings[finding_id]["status"],
                 "verification": before_findings[finding_id]["verification"]["status"],
+                "stable_key": stable_finding_key(before_findings[finding_id]),
             }
             for finding_id in removed
         ],
         "changed": changed,
         "unchanged": unchanged,
+        "correlated": correlated,
         "coverage_changes": coverage_changes,
     }
 
@@ -1460,6 +1502,10 @@ def review_bindings(project_root: Path, candidate_path: Path) -> dict[str, Any]:
                 candidate["review"]["subject"]["id"],
                 finding,
             )
+            for finding in candidate["findings"]
+        },
+        "finding_stable_keys": {
+            finding["id"]: stable_finding_key(finding)
             for finding in candidate["findings"]
         },
     }

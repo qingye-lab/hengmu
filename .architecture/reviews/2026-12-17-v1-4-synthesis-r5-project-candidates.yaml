@@ -1,0 +1,1093 @@
+schema_version: '1.2'
+review:
+  id: hengmu-20261217-v1-4-synthesis-r5-project-candidates
+  kind: project
+  workflow: project-architecture
+  subject:
+    id: hengmu
+    name: Hengmu
+    repository: .
+  performed_at: '2026-12-17T04:33:00+00:00'
+  commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+  scope:
+  - .
+  verification_state: candidates
+  reviewers:
+  - architecture-auditor
+  profile: .architecture/reviews/inputs/2026-12-17-v1-4-synthesis-r5-profile.yaml
+  repository_identity: hengmu
+  profile_sha256: 3cee6b9b572c43a8589d219157c24f88708c70358ecc9e529634a0deb89edb3a
+  dirty_tree: false
+  rule_packs:
+  - id: plugin-platform
+    version: 1.0.0
+    sha256: 7ae17488df7a78ce1b857d3f842bd51b87de4ec30576fbe250cfa991472b3700
+  - id: project-core
+    version: 1.0.0
+    sha256: b211d548ad5fe367b9dab8416051c43f3a206da81bd2a8e7596cd788ed3f100c
+  - id: test-automation-platform
+    version: 1.0.0
+    sha256: 23efb3c02cd9e4e2ec2cb83d1505b30dd780aff2a9ac7157506b361cb783c5aa
+  scope_manifest:
+  - .
+summary:
+  architecture: 'Hengmu at 9fec3ef preserves its 11-module offline Python governance
+    runtime behind resources/scripts/architecture_tool.py and its nine public Skills
+    while delivering the v1.4 Skill synthesis, dual-model evaluation suite, and r5
+    remediation fixes across commits 5fcf41e, 0679d15, 1ff7afe, 7cb5cef, 829a14a,
+    7d6398a, and 9fec3ef: synthesized versions of the four benchmarked SKILL.md files
+    (project-architecture-audit, ai-agent-architecture-audit, architecture-finding-verifier,
+    architecture-solution-advisor) cutting Skill body prose by 37.0% (33,039 -> 20,813
+    chars) with byte-identical frontmatter, preserved references/CLI commands, progressive
+    disclosure, role separation, explicit high-vs-critical severity calibration, case-study.*
+    citation anchors, AI.TOOL.002/AI.RECOVERY.001 checks, non-duplication guidance,
+    and zero Ground-Truth leakage; Codex JSONL telemetry and deduplicated tool-call
+    extraction plus bounded-retry usage merging in scripts/codex_benchmark_adapter.py;
+    read-only Claude Code benchmark adapter with minimal anti-leak --add-dir directory
+    isolation, meta-schema sanitization, stream-json parsing, and bounded evidence
+    correction in scripts/claude_benchmark_adapter.py; a dual-backend realistic multi-file
+    benchmark runner in scripts/run_realistic_benchmark.py; multi-adapter allowlist
+    and canonical path binding in resources/scripts/hengmu_runtime/benchmark.py; repository
+    validator script registration in scripts/validate_repository.py; AST-based transitive
+    sibling Python import discovery (_discover_sibling_python_imports) in scripts/run_behavior_benchmark.py
+    ensuring imported helper modules such as scripts/codex_benchmark_adapter.py are
+    hashed in provenance.tools and included in dirty-tree tracked_paths (closing prior
+    candidate HENGMU-R5-CAND-001); and reconciled dual-model ablation and realistic
+    multi-file reports matching deterministic *-score.json projections across every
+    cell (closing prior candidate HENGMU-R5-CAND-002). The deterministic test-results
+    provider on clean HEAD 9fec3ef passed 303 tests and 196 subtests (499 JUnit testcases,
+    0 failures/errors/skipped), alongside passing ruff, strict mypy (39 source files),
+    validate_repository, and archived provenance verification on all 9 v1.4 adversarial
+    runs plus exact re-scoring on all 6 realistic runs. This full source-level assessment
+    across all 31 rules, 6 critical flows, and 10 selected knowledge entries found
+    no remaining candidate defect supported by the inspected evidence. This is not
+    a verification verdict.'
+  raw_findings: 0
+  confirmed: 0
+  rejected: 0
+  needs_evidence: 0
+coverage:
+- rule_id: PROJECT.BOUNDARY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/architecture_tool.py
+    line_start: 24
+    line_end: 213
+    observation: Compatibility facade continues to expose the 11 hengmu_runtime modules
+      and CLI commands cleanly without coupling to offline benchmark runner scripts.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 532244083f363ff79b3901efa927d31f3a934a12
+  - path: skills/project-architecture-audit/SKILL.md
+    line_start: 1
+    line_end: 38
+    observation: Synthesized audit Skill preserves candidate-only diagnosis, persistent
+      vs advisory mode separation, and progressive disclosure boundaries without assuming
+      verification or remediation authority.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: e733243a5c46848711bd9fd5b7817e1cb861172c
+  - path: skills/architecture-finding-verifier/SKILL.md
+    line_start: 1
+    line_end: 45
+    observation: Synthesized verifier Skill retains strict second-pass verification
+      boundaries without overwriting candidate artifacts, prescribing fixes, or editing
+      product code.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0a84734a5772dd651867792f17ad6bf9b7e3a92a
+- rule_id: PROJECT.DEPENDENCY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/benchmark.py
+    line_start: 483
+    line_end: 513
+    observation: Stable runtime benchmark provenance validation depends only on Git
+      blob verification and static adapter path allowlists without importing volatile
+      CLI adapter scripts from scripts/.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 040992c52b287535c2349467f587d68ff1594d34
+  - path: scripts/run_behavior_benchmark.py
+    line_start: 412
+    line_end: 450
+    observation: _discover_sibling_python_imports performs pure static AST traversal
+      (without importing/executing code) with root-containment checks so transitive
+      sibling helper dependencies are deterministically bound in provenance.tools
+      and dirty-tree tracking.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 76562451e36c0d716ff137d4a6763a8afce94683
+  - path: scripts/run_realistic_benchmark.py
+    line_start: 21
+    line_end: 37
+    observation: Realistic benchmark runner sits outside the runtime package in scripts/
+      and composes the Codex/Claude adapters and deterministic scorer cleanly without
+      coupling back into hengmu_runtime/.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: c76057ce4fa4d27ab4f004db3c6665ad540068dd
+- rule_id: PROJECT.COHESION.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/claude_benchmark_adapter.py
+    line_start: 65
+    line_end: 272
+    observation: Claude-specific --add-dir isolation, meta-schema sanitization, CLI
+      command construction, and stream-json parsing are cohesively isolated inside
+      claude_benchmark_adapter.py.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: ca6f43c398847437dae5a779ff5e706598719afc
+  - path: scripts/codex_benchmark_adapter.py
+    line_start: 261
+    line_end: 346
+    observation: Codex JSONL token and deduplicated tool-call extraction plus bounded-retry
+      usage merging are factored into focused pure helpers.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 56d1dd27e329981b0c2c9645a7f1b9032e671361
+  - path: scripts/run_realistic_benchmark.py
+    line_start: 132
+    line_end: 484
+    observation: Realistic multi-file execution, prompt rendering, evidence validation,
+      and suite scoring remain cleanly separated from the adversarial runner.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: c76057ce4fa4d27ab4f004db3c6665ad540068dd
+- rule_id: PROJECT.FRONTEND.001
+  finding_ids: []
+  status: not_applicable
+  reason: The static documentation site does not own business rules or run a governance
+    backend. The authoritative surface under review is the local CLI and benchmark
+    tooling.
+- rule_id: PROJECT.DATA.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/schemas/finding.schema.json
+    line_start: 47
+    line_end: 53
+    observation: Finding schema retains optional calibrated_severity with strict enum
+      validation and additionalProperties false.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: b6fcd19777b35f3688974660444123dc01232ae0
+  - path: scripts/run_realistic_benchmark.py
+    line_start: 39
+    line_end: 94
+    observation: REALISTIC_OBSERVATION_SCHEMA enforces closed-object schema validation
+      with strict required fields, severity enum, and positive line bounds on model
+      observations.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: c76057ce4fa4d27ab4f004db3c6665ad540068dd
+  - path: resources/scripts/hengmu_runtime/benchmark.py
+    line_start: 483
+    line_end: 513
+    observation: Benchmark provenance validation enforces unique tool IDs, canonical
+      adapter paths, and Git blob SHA-256 bindings.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 040992c52b287535c2349467f587d68ff1594d34
+- rule_id: PROJECT.OWNERSHIP.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: skills/architecture-finding-verifier/SKILL.md
+    line_start: 70
+    line_end: 87
+    observation: Synthesized verifier Skill preserves separate candidate and verified
+      artifact ownership and prohibits overwriting candidate reviews.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0a84734a5772dd651867792f17ad6bf9b7e3a92a
+  - path: skills/architecture-solution-advisor/SKILL.md
+    line_start: 79
+    line_end: 87
+    observation: Synthesized solution-advisor Skill keeps proposed Decision authorship
+      separate from acceptance authority and forbids remediation planning or code
+      edits.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 586e1a79b57ee244eef2461822de2774054825e0
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 1737
+    line_end: 1898
+    observation: Canonical governance write protection in write_architecture_brief
+      remains intact and unmodified since r4 verification.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+- rule_id: PROJECT.CONTRACT.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: skills/project-architecture-audit/SKILL.md
+    line_start: 1
+    line_end: 128
+    observation: Frontmatter, all declared reference paths, all CLI commands, progressive
+      disclosure, Review 1.2 bindings, and role separation remain intact after v1.4
+      synthesis.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: e733243a5c46848711bd9fd5b7817e1cb861172c
+  - path: skills/ai-agent-architecture-audit/SKILL.md
+    line_start: 1
+    line_end: 108
+    observation: Frontmatter, AI-agent references, per-run input contract, tool/recovery
+      checks, and non-duplication rules remain intact with zero Ground-Truth leakage.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 393e5b101b43b03ed964d3b5fa21e0342ad3076d
+  - path: skills/architecture-solution-advisor/SKILL.md
+    line_start: 1
+    line_end: 87
+    observation: Frontmatter, source modes, constraint-challenging rules, Knowledge
+      snapshot/citation requirements, and Decision 1.3/1.4 output contracts remain
+      intact.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 586e1a79b57ee244eef2461822de2774054825e0
+  - path: scripts/validate_repository.py
+    line_start: 90
+    line_end: 108
+    observation: Repository validator registers scripts/claude_benchmark_adapter.py
+      and scripts/run_realistic_benchmark.py in the repository contract check set
+      and passes all 9 Skills, 45 eval cases, 28 schemas, and 20 templates.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 31379ae8fa06153fbc91121a4c3dcdc1ef880c14
+- rule_id: PROJECT.TRANSACTION.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/reviews.py
+    line_start: 1778
+    line_end: 1815
+    observation: seal_review stages, validates, verifies Git evidence, and atomically
+      replaces the target review while cleaning up temporary files in finally.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: a5cee74d88a11981696ad3324181f14205733fcd
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 1881
+    line_end: 1898
+    observation: Atomic brief output staging and temp-file cleanup remain intact.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+- rule_id: PROJECT.IDEMPOTENCY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/codex_benchmark_adapter.py
+    line_start: 358
+    line_end: 377
+    observation: Codex benchmark invocations run in ephemeral read-only sandboxes
+      with --ignore-user-config and --ignore-rules, mutating no repository or fixture
+      state.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 56d1dd27e329981b0c2c9645a7f1b9032e671361
+  - path: scripts/claude_benchmark_adapter.py
+    line_start: 119
+    line_end: 139
+    observation: Claude benchmark invocations enforce --no-session-persistence, --restricted,
+      --strict-mcp-config, and read-only tools (Read,Glob,Grep), ensuring repeatable
+      zero-side-effect trials.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: ca6f43c398847437dae5a779ff5e706598719afc
+- rule_id: PROJECT.RELIABILITY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/codex_benchmark_adapter.py
+    line_start: 348
+    line_end: 396
+    observation: execute_codex bounds subprocess execution with explicit timeout,
+      checks non-zero exit codes, validates structured JSON output existence/type,
+      and tolerates non-JSON lines during JSONL telemetry parsing.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 56d1dd27e329981b0c2c9645a7f1b9032e671361
+  - path: scripts/claude_benchmark_adapter.py
+    line_start: 142
+    line_end: 271
+    observation: parse_claude_stream_json and execute_claude bound execution with
+      timeout, raise explicit RuntimeError on non-zero exit, missing result event,
+      is_error, or non-object structured output, and bound evidence correction retries
+      to 2 attempts.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: ca6f43c398847437dae5a779ff5e706598719afc
+  - path: scripts/run_behavior_benchmark.py
+    line_start: 412
+    line_end: 450
+    observation: _discover_sibling_python_imports guards against import cycles via
+      seen-set BFS, handles OSError/SyntaxError/UnicodeDecodeError gracefully, and
+      enforces deterministic sorted traversal.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 76562451e36c0d716ff137d4a6763a8afce94683
+  - path: scripts/run_realistic_benchmark.py
+    line_start: 374
+    line_end: 414
+    observation: run_realistic_case bounds evidence correction to at most 2 attempts
+      inside an isolated temporary directory and delegates final scoring to score_realistic_benchmark
+      so unverified findings are penalized deterministically.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: c76057ce4fa4d27ab4f004db3c6665ad540068dd
+- rule_id: PROJECT.STATE.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/reviews.py
+    line_start: 803
+    line_end: 893
+    observation: Candidate-to-verified review state transitions remain unchanged and
+      bound to exact candidate hashes and finding fingerprints.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: a5cee74d88a11981696ad3324181f14205733fcd
+  - path: skills/architecture-finding-verifier/SKILL.md
+    line_start: 38
+    line_end: 45
+    observation: Synthesized verifier Skill preserves explicit confirmed/rejected/needs-evidence
+      terminal states, V0-V5 verification levels, and role separation rules.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0a84734a5772dd651867792f17ad6bf9b7e3a92a
+- rule_id: PROJECT.SECURITY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/claude_benchmark_adapter.py
+    line_start: 65
+    line_end: 139
+    observation: build_add_dirs restricts Claude filesystem read access solely to
+      the fixture directory in base mode and minimal declared parent directories in
+      compressed/full modes (never repo root, benchmarks/, or benchmarks/realistic/),
+      paired with --restricted, --strict-mcp-config, Read/Glob/Grep tools only, and
+      -- prompt separator.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: ca6f43c398847437dae5a779ff5e706598719afc
+  - path: scripts/run_behavior_benchmark.py
+    line_start: 412
+    line_end: 450
+    observation: _discover_sibling_python_imports enforces relative_to_root containment
+      before admitting any imported sibling module into provenance.tools and never
+      executes untrusted code during AST inspection.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 76562451e36c0d716ff137d4a6763a8afce94683
+  - path: scripts/run_realistic_benchmark.py
+    line_start: 96
+    line_end: 112
+    observation: load_suite and run_realistic_case enforce within(root, ...) containment
+      on suite paths, context manifests, fixture directories, and Skill paths, and
+      never inject ground-truth expected_instances, benign_traps, or forbidden_recommendations
+      into model prompts.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: c76057ce4fa4d27ab4f004db3c6665ad540068dd
+  - path: resources/scripts/hengmu_runtime/benchmark.py
+    line_start: 483
+    line_end: 513
+    observation: validate_benchmark_provenance enforces an explicit adapter allowlist
+      and canonical path binding (codex-benchmark-adapter and claude-benchmark-adapter),
+      failing closed on spoofed paths or unrecognized adapters.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 040992c52b287535c2349467f587d68ff1594d34
+- rule_id: PROJECT.PRIVACY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/run_test_evidence.py
+    line_start: 11
+    line_end: 35
+    observation: Deterministic test wrapper strips local hostname attributes from
+      JUnit XML prior to evidence hashing.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 95614f71080159b8a3248f6c2cbabcf1cf256737
+  - path: benchmarks/reports/1.4.0-dual-model-ablation-and-realistic.md
+    line_start: 1
+    line_end: 145
+    observation: Published dual-model report and realistic JSON results contain zero
+      user home directories, hostnames, API keys, or credentials (pre-existing run_behavior_benchmark.py
+      absolute checkout paths in adversarial .yaml/.log.jsonl command vectors are
+      noted under limitations).
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0776d32af3a2c8cc3280d7e382da6e9582b47954
+- rule_id: PROJECT.OBSERVABILITY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/codex_benchmark_adapter.py
+    line_start: 274
+    line_end: 345
+    observation: Codex adapter captures real per-trial input_tokens, output_tokens,
+      and deduplicated tool_calls from --json JSONL output and accumulates telemetry
+      across bounded correction retries.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 56d1dd27e329981b0c2c9645a7f1b9032e671361
+  - path: scripts/claude_benchmark_adapter.py
+    line_start: 142
+    line_end: 238
+    observation: Claude adapter captures input_tokens (including cache creation/read
+      tokens), output_tokens, total_cost_usd, and deduplicated tool_calls (excluding
+      StructuredOutput) from stream-json output.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: ca6f43c398847437dae5a779ff5e706598719afc
+  - path: scripts/run_realistic_benchmark.py
+    line_start: 448
+    line_end: 477
+    observation: Realistic runner records schema_version, suite_id, condition, model,
+      backend, surface version, source_commit, source_dirty, relative context_manifest,
+      UTC timestamp, per-case duration, and usage telemetry.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: c76057ce4fa4d27ab4f004db3c6665ad540068dd
+- rule_id: PROJECT.CONFIG.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: .architecture/gate-policy.yaml
+    line_start: 67
+    line_end: 107
+    observation: Gate policy classifies skills/** and resources/scripts/hengmu_runtime/**
+      under critical, public-contract, and security paths, enforcing fresh review
+      and decision checks on the v1.4 synthesis changes.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 5f35bc0969971cfe3089eff0034fcb8b27bfbbc7
+  - path: scripts/claude_benchmark_adapter.py
+    line_start: 100
+    line_end: 139
+    observation: Claude CLI configuration uses explicit deterministic flags (--restricted,
+      --strict-mcp-config, --no-session-persistence, --permission-prompts none) with
+      safe non-mutating defaults and no secret logging.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: ca6f43c398847437dae5a779ff5e706598719afc
+- rule_id: PROJECT.PERFORMANCE.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: benchmarks/reports/1.4.0-dual-model-ablation-and-realistic.md
+    line_start: 34
+    line_end: 82
+    observation: v1.4 Skill synthesis reduced Skill body prose by 37.0% (33,039 ->
+      20,813 chars) while reducing gpt-6.3-astra mean trial duration (33.35s -> 29.91s)
+      and tool calls (64 vs 74 slim-arm) with real token/tool-call telemetry across
+      all 180 adversarial trials.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0776d32af3a2c8cc3280d7e382da6e9582b47954
+  - path: resources/scripts/hengmu_runtime/foundation.py
+    line_start: 181
+    line_end: 251
+    observation: Runtime YAML caching and batched Git blob loading remain intact with
+      the full 303-test / 196-subtest suite finishing in 35.03s.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 276ad49ceadc848bca55b7848b6b245ed0dcf72a
+- rule_id: PROJECT.TEST.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: tests/test_codex_benchmark_adapter.py
+    line_start: 241
+    line_end: 532
+    observation: Unit tests verify Codex JSONL usage parsing, tool-call deduplication,
+      usage merging across bounded retries, and error handling.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 6cd404215dbd52934a391436516d4f486dd33b00
+  - path: tests/test_claude_benchmark_adapter.py
+    line_start: 22
+    line_end: 468
+    observation: Unit tests verify Claude stream-json parsing, anti-leak --add-dir
+      isolation across base/compressed/full treatments, meta-schema stripping, error
+      handling, and usage accumulation across bounded retries.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 6d1f1981e0cb2af5cbf8f893e0e4fee322deb254
+  - path: tests/test_realistic_benchmark.py
+    line_start: 259
+    line_end: 662
+    observation: Runner tests verify prompt anti-leakage across all 3 conditions,
+      case selection, Codex bounded retry with merged usage, and Claude base --add-dir
+      isolation plus multi-file scoring.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 498938f4bec610239bc4bbd00e8d16c9928e9ac9
+  - path: tests/test_behavior_benchmark.py
+    line_start: 802
+    line_end: 932
+    observation: Provenance tests verify transitive inclusion of both claude-benchmark-adapter
+      and imported codex-benchmark-adapter in provenance.tools as well as fail-closed
+      rejection of spoofed adapter paths and missing recognized adapters.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: f52f3d35ee75f1d98f8311cbebc7ace3e5d11af3
+- rule_id: PROJECT.DEPLOY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/package_plugin.py
+    line_start: 38
+    line_end: 47
+    observation: Runtime package allowlist keeps scripts/claude_benchmark_adapter.py,
+      scripts/run_realistic_benchmark.py, benchmarks/results/**, and benchmarks/reports/**
+      out of shipped archives while bundling updated skills/ and hengmu_runtime/benchmark.py.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 2f9a23f6aea9d2b2fa157f1833e18c4ee93b3640
+  - path: .github/workflows/ci.yml
+    line_start: 55
+    line_end: 130
+    observation: CI workflows enforce ruff, strict mypy, validate_repository, 68%
+      runtime branch coverage, 90% changed-line coverage, and layered architecture
+      change gates.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 031171b2764484633b30b090b9ebf38f84defd67
+- rule_id: PROJECT.CHANGE.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/benchmark.py
+    line_start: 489
+    line_end: 507
+    observation: Multi-adapter provenance check is strictly backward-compatible with
+      all preserved codex-benchmark-adapter and archived claude-benchmark-adapter
+      runs while enforcing canonical adapter path binding.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 040992c52b287535c2349467f587d68ff1594d34
+  - path: skills/project-architecture-audit/SKILL.md
+    line_start: 1
+    line_end: 5
+    observation: All four synthesized Skills retain byte-identical YAML frontmatter
+      names and trigger descriptions, preserving public Skill routing compatibility.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: e733243a5c46848711bd9fd5b7817e1cb861172c
+- rule_id: PROJECT.DEBT.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/claude_benchmark_adapter.py
+    line_start: 15
+    line_end: 30
+    observation: Reuses shared manifest, prompt, evidence, and usage helpers from
+      codex_benchmark_adapter.py rather than duplicating them, with transitive sibling
+      import provenance now closed in run_behavior_benchmark.py.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: ca6f43c398847437dae5a779ff5e706598719afc
+  - path: scripts/run_realistic_benchmark.py
+    line_start: 21
+    line_end: 38
+    observation: Reuses execute_codex, execute_claude, build_add_dirs, merge_usage,
+      and score_realistic_benchmark cleanly without introducing new runtime dependencies.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: c76057ce4fa4d27ab4f004db3c6665ad540068dd
+- rule_id: PROJECT.DESIGN.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: skills/project-architecture-audit/SKILL.md
+    line_start: 84
+    line_end: 108
+    observation: v1.4 synthesis trims repetitive prose while keeping concise, high-signal
+      severity calibration and progressive-disclosure anchors grounded in empirical
+      ablation data rather than speculative abstractions.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: e733243a5c46848711bd9fd5b7817e1cb861172c
+  - path: scripts/run_behavior_benchmark.py
+    line_start: 412
+    line_end: 450
+    observation: Transitive sibling import discovery uses stdlib ast in 39 lines with
+      zero external dependencies or over-engineered plugin graphs.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 76562451e36c0d716ff137d4a6763a8afce94683
+- rule_id: PLUGIN.MANIFEST.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: .codex-plugin/plugin.json
+    line_start: 1
+    line_end: 32
+    observation: Native 1.3.0 manifest retains plugin identity, ./skills/ entry point,
+      and capabilities unchanged.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 5ab17a3bd2cdf9b82846110d5b77b4431afacc7c
+  - path: plugin.json
+    line_start: 1
+    line_end: 25
+    observation: Portable manifest remains identity-aligned with .codex-plugin/plugin.json
+      and passes validate_repository.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 1099ce905884cd1cdc41f84e0b2fb02b3c52b523
+- rule_id: PLUGIN.AUTHORITY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: skills/architecture-finding-verifier/SKILL.md
+    line_start: 6
+    line_end: 45
+    observation: Synthesized verifier Skill maintains strict separation from audit,
+      routing, solution-advisor, and remediation authority with no expanded host capabilities.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0a84734a5772dd651867792f17ad6bf9b7e3a92a
+  - path: skills/architecture-solution-advisor/SKILL.md
+    line_start: 6
+    line_end: 31
+    observation: Synthesized solution-advisor Skill restricts output to proposed decisions
+      and keeps acceptance as a separate authority transition.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 586e1a79b57ee244eef2461822de2774054825e0
+- rule_id: PLUGIN.ISOLATION.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 635
+    line_end: 706
+    observation: Evidence provider execution maintains isolated temporary caches,
+      allowlisted environment variables, and bounded timeouts without network credentials.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+  - path: scripts/claude_benchmark_adapter.py
+    line_start: 119
+    line_end: 139
+    observation: Offline Claude benchmark execution enforces --restricted, --strict-mcp-config,
+      Read/Glob/Grep only, and minimal --add-dir directory isolation.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: ca6f43c398847437dae5a779ff5e706598719afc
+- rule_id: PLUGIN.LIFECYCLE.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/package_plugin.py
+    line_start: 168
+    line_end: 219
+    observation: Dual-format packaging continues to build deterministic archives containing
+      only COMMON_RUNTIME_FILES, resources/, and skills/ (351 Codex / 342 portable
+      files, 0 benchmark/script leaks).
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 2f9a23f6aea9d2b2fa157f1833e18c4ee93b3640
+  - path: scripts/publish_release.py
+    line_start: 174
+    line_end: 263
+    observation: Release draft preparation and immutable publication stages remain
+      intact and separated.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 8af34086bba8805cb7748f00ba20e3d99878412d
+- rule_id: PLUGIN.SUPPLYCHAIN.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: .github/workflows/release.yml
+    line_start: 121
+    line_end: 166
+    observation: Release workflow continues to verify package checksums, generate
+      license-complete SPDX SBOMs, and attach GitHub provenance attestations without
+      auto-publishing.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: f5a67f31621a07c9d6956179aab285ba1f182dca
+  - path: tests/test_supply_chain.py
+    line_start: 211
+    line_end: 288
+    observation: Supply-chain integrity tests continue to pass in the 303-test suite.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: c189fcaefd62fcc8f9c3311fd522fe040a8e26b7
+- rule_id: TESTPLATFORM.RUN.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 635
+    line_end: 706
+    observation: Evidence provider runs bind immutable run IDs, commit before/after,
+      dirty-tree flags before/after, timeouts, and terminal exit status.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+  - path: scripts/run_realistic_benchmark.py
+    line_start: 371
+    line_end: 477
+    observation: Realistic benchmark runs record explicit model, backend, condition,
+      surface, commit, dirty-tree flag, manifest, duration, and bounded retry outcomes.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: c76057ce4fa4d27ab4f004db3c6665ad540068dd
+- rule_id: TESTPLATFORM.ISOLATION.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/claude_benchmark_adapter.py
+    line_start: 65
+    line_end: 139
+    observation: Claude benchmark runs isolate model reads via minimal --add-dir directories
+      (0 ground-truth/suite leaks verified across all 24 treatments in both ablation
+      manifests), --restricted, --strict-mcp-config, and Read/Glob/Grep tools only.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: ca6f43c398847437dae5a779ff5e706598719afc
+  - path: scripts/codex_benchmark_adapter.py
+    line_start: 218
+    line_end: 243
+    observation: evidence_errors rejects absolute paths, parent traversals, symlink
+      escapes outside the fixture root, invalid line ranges, and non-verbatim excerpts.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 56d1dd27e329981b0c2c9645a7f1b9032e671361
+  - path: scripts/run_realistic_benchmark.py
+    line_start: 228
+    line_end: 271
+    observation: realistic_evidence_errors delegates to score_realistic_benchmark.resolve_evidence
+      to reject out-of-fixture paths, symlinks escaping fixture root, and non-verbatim
+      excerpts.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: c76057ce4fa4d27ab4f004db3c6665ad540068dd
+- rule_id: TESTPLATFORM.EVIDENCE.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: .architecture/evidence-providers.yaml
+    line_start: 60
+    line_end: 95
+    observation: test-results dependency_inputs covers scripts/**/*.py, skills/**,
+      resources/**/*.py, tests/**/*.py, benchmarks/ablation/**, and benchmarks/realistic/suite.yaml
+      so the clean 9fec3ef evidence run binds all changed code and tests.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 2332cbe6041eb4e4bd4fe08528c65a059adee0bc
+  - path: scripts/run_behavior_benchmark.py
+    line_start: 412
+    line_end: 515
+    observation: _discover_sibling_python_imports transitively adds sibling imported
+      Python modules (including codex_benchmark_adapter.py imported by claude_benchmark_adapter.py)
+      into provenance.tools and dirty-tree tracked_paths, closing prior candidate
+      HENGMU-R5-CAND-001.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 76562451e36c0d716ff137d4a6763a8afce94683
+  - path: resources/scripts/hengmu_runtime/benchmark.py
+    line_start: 483
+    line_end: 513
+    observation: Multi-adapter provenance checks accept codex-benchmark-adapter and
+      claude-benchmark-adapter with strict canonical path and Git blob SHA-256 verification;
+      all 9 preserved v1.4 adversarial runs pass archived provenance verification
+      at 9fec3ef.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 040992c52b287535c2349467f587d68ff1594d34
+  - path: benchmarks/reports/1.4.0-dual-model-ablation-and-realistic.md
+    line_start: 60
+    line_end: 82
+    observation: Line 72 (Forbidden recommendation hits = 1 for Claude compressed)
+      and line 76 (Decision stability = 0.833 for Claude base) are reconciled in 9fec3ef
+      so every table cell matches deterministic *-score.json projections exactly,
+      closing prior candidate HENGMU-R5-CAND-002.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0776d32af3a2c8cc3280d7e382da6e9582b47954
+- rule_id: TESTPLATFORM.SCHEDULE.001
+  finding_ids: []
+  status: not_applicable
+  reason: One project-local bounded subprocess runs at a time per invocation. No distributed
+    tenant queue, capacity allocator, or worker lease exists.
+- rule_id: TESTPLATFORM.FLAKE.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/run_test_evidence.py
+    line_start: 11
+    line_end: 35
+    observation: Evidence runner executes pytest once with zero hidden retries and
+      propagates exact exit status.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 95614f71080159b8a3248f6c2cbabcf1cf256737
+  - path: scripts/codex_benchmark_adapter.py
+    line_start: 477
+    line_end: 512
+    observation: Evidence-format correction retry is strictly bounded to one retry
+      (2 attempts total) and accumulates usage transparently across attempts without
+      hiding repeated failures.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 56d1dd27e329981b0c2c9645a7f1b9032e671361
+  - path: scripts/claude_benchmark_adapter.py
+    line_start: 357
+    line_end: 391
+    observation: Claude adapter similarly bounds evidence correction to one retry,
+      merges usage across both attempts, and raises RuntimeError if invalid evidence
+      persists.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: ca6f43c398847437dae5a779ff5e706598719afc
+findings: []
+evidence_sources:
+- .architecture/constraints.md
+- .architecture/critical-flows.md
+- .architecture/evidence-providers.yaml
+- .architecture/evidence/test-results-20261217t043158316826z-9fec3ef630a9.yaml
+- .architecture/gate-policy.yaml
+- .architecture/profile.yaml
+- .architecture/reviews/inputs/2026-12-17-v1-4-synthesis-r5-knowledge-context.yaml
+- .architecture/reviews/inputs/2026-12-17-v1-4-synthesis-r5-knowledge-selection.yaml
+- .architecture/reviews/inputs/2026-12-17-v1-4-synthesis-r5-profile.yaml
+- .architecture/reviews/inputs/2026-12-17-v1-4-synthesis-r5-repository-facts.yaml
+- .codex-plugin/plugin.json
+- .github/workflows/ci.yml
+- .github/workflows/release.yml
+- benchmarks/ablation/context-manifest.yaml
+- benchmarks/ablation/slim-arm-context-manifest.yaml
+- benchmarks/ground-truth.yaml
+- benchmarks/realistic/suite.yaml
+- benchmarks/reports/1.4.0-dual-model-ablation-and-realistic.md
+- benchmarks/reports/1.4.0-gpt-6.3-astra-slim-arm-ablation.md
+- benchmarks/results/README.md
+- benchmarks/results/v1.4-synth-claude-sonnet-5-5-base-score.json
+- benchmarks/results/v1.4-synth-claude-sonnet-5-5-compressed-score.json
+- benchmarks/results/v1.4-synth-claude-sonnet-5-5-full.yaml
+- plugin.json
+- resources/schemas/finding.schema.json
+- resources/scripts/architecture_tool.py
+- resources/scripts/hengmu_runtime/benchmark.py
+- resources/scripts/hengmu_runtime/foundation.py
+- resources/scripts/hengmu_runtime/providers.py
+- resources/scripts/hengmu_runtime/reviews.py
+- resources/scripts/hengmu_runtime/workflows.py
+- scripts/claude_benchmark_adapter.py
+- scripts/codex_benchmark_adapter.py
+- scripts/package_plugin.py
+- scripts/publish_release.py
+- scripts/run_behavior_benchmark.py
+- scripts/run_realistic_benchmark.py
+- scripts/run_test_evidence.py
+- scripts/score_realistic_benchmark.py
+- scripts/validate_repository.py
+- skills/ai-agent-architecture-audit/SKILL.md
+- skills/architecture-finding-verifier/SKILL.md
+- skills/architecture-solution-advisor/SKILL.md
+- skills/project-architecture-audit/SKILL.md
+- tests/test_behavior_benchmark.py
+- tests/test_claude_benchmark_adapter.py
+- tests/test_codex_benchmark_adapter.py
+- tests/test_realistic_benchmark.py
+- tests/test_supply_chain.py
+limitations:
+- All 31 rules across all three Rule Packs and all 6 critical flows were reassessed
+  directly at 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9 after remediation of the two
+  candidate findings surfaced on 7d6398a (HENGMU-R5-CAND-001 transitive sibling import
+  provenance closure and HENGMU-R5-CAND-002 dual-model report baseline table transcription).
+- The deterministic test-results provider executed 303 tests and 196 subtests (499
+  JUnit testcases, 0 failures/errors/skipped) on macOS with Python 3.13.0, alongside
+  ruff, strict mypy (39 source files), and validate_repository.
+- Preserved v1.4 adversarial .yaml and .log.jsonl runs record absolute checkout paths
+  in command argument vectors because scripts/run_behavior_benchmark.py expands resolved
+  {fixture} and {context_manifest} paths for command_sha256 binding (unchanged since
+  v1.0.3); no user home directories, hostnames, or credentials appear in the new v1.4
+  files, and realistic JSON runs plus reports contain zero local paths.
+- Hosted multi-OS GitHub Actions lanes (Ubuntu, macOS, Windows) and tag release attestations
+  have not yet executed for commits 5fcf41e..9fec3ef.
+coverage_complete: true
+repository_facts:
+  path: .architecture/reviews/inputs/2026-12-17-v1-4-synthesis-r5-repository-facts.yaml
+  sha256: c58ebb48002f50e246938c97d32467c25c498e0e13d6b6a09f7d5cae349add2e
+knowledge_selection:
+  path: .architecture/reviews/inputs/2026-12-17-v1-4-synthesis-r5-knowledge-selection.yaml
+  sha256: 926351fba8158f0bd7e80638eb923195f1fb538f1709bcc0f858ffef71eadf45
+selected_knowledge:
+- id: foundation.data-ownership
+  version: 1.0.0
+  sha256: 260f240ec9782f5a42a68481652912532cfcd6a0b07fdc5366d44388cc3d0204
+- id: foundation.evidence-reasoning
+  version: 1.0.0
+  sha256: e3c370e04b8a9be5e64ea0d107281043652b1cdba3393fb61b57efd77262650f
+- id: foundation.proportional-design
+  version: 1.0.0
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+- id: foundation.quality-attributes
+  version: 1.0.0
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+- id: foundation.system-boundaries
+  version: 1.0.0
+  sha256: a326964ec74303e0f08f3e7207e4836a0ff04c93c7f8516e6190b47925ec06db
+- id: domain.plugin-platform
+  version: 1.0.0
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+- id: domain.test-automation-platform
+  version: 1.0.0
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+- id: anti-pattern.repository-layer-everywhere
+  version: 1.0.0
+  sha256: c65cada6a3d9a4ae49cc8e8b2856eab654e0b667395af696273eca1abdba6ee1
+- id: style.clean-architecture
+  version: 1.0.0
+  sha256: 14452abbc18d59b3316f442ad2d49edac7e06f4277606fb3d5c9c5b7c552e2aa
+- id: technology.import-linter
+  version: 1.0.0
+  sha256: 1b0c9a01f30048a03bbb40f97efe7882b9000ecf61fddbef33c64612310c0b68
+critical_flow_coverage:
+- id: plugin-discovery-and-skill-execution
+  status: assessed
+  reason: Both native and portable manifests remain identity-aligned and point to
+    the same nine public Skills; all four v1.4 synthesized Skills preserve byte-identical
+    frontmatter, all reference paths, all CLI commands, progressive disclosure, role
+    separation, and 45/45 eval contract checks with zero Ground-Truth leakage.
+  evidence:
+  - path: .codex-plugin/plugin.json
+    line_start: 1
+    line_end: 32
+    observation: Native 1.3.0 manifest retains plugin identity, ./skills/ entry point,
+      and declared capabilities.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 5ab17a3bd2cdf9b82846110d5b77b4431afacc7c
+  - path: plugin.json
+    line_start: 1
+    line_end: 25
+    observation: Portable manifest remains identity-aligned with the native manifest.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 1099ce905884cd1cdc41f84e0b2fb02b3c52b523
+  - path: skills/project-architecture-audit/SKILL.md
+    line_start: 1
+    line_end: 128
+    observation: Synthesized audit Skill preserves frontmatter, references, CLI commands,
+      progressive disclosure, and explicit severity calibration without Ground-Truth
+      leakage.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: e733243a5c46848711bd9fd5b7817e1cb861172c
+  - path: skills/ai-agent-architecture-audit/SKILL.md
+    line_start: 1
+    line_end: 108
+    observation: Synthesized AI-agent audit Skill preserves references, per-run inputs,
+      tool/recovery checks, and non-duplication rules.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 393e5b101b43b03ed964d3b5fa21e0342ad3076d
+  - path: skills/architecture-finding-verifier/SKILL.md
+    line_start: 1
+    line_end: 87
+    observation: Synthesized verifier Skill preserves independent verification, V0-V5
+      authority rules, and severity recalibration criteria.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0a84734a5772dd651867792f17ad6bf9b7e3a92a
+  - path: skills/architecture-solution-advisor/SKILL.md
+    line_start: 1
+    line_end: 87
+    observation: Synthesized advisor Skill preserves source modes, constraint challenging,
+      case-study.* citation requirements, and proposed-only Decision output.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 586e1a79b57ee244eef2461822de2774054825e0
+- id: finding-verification-and-policy-enforcement
+  status: assessed
+  reason: Core trust kernel (gate.py, reviews.py, providers.py, workflows.py, foundation.py,
+    finding.schema.json) is unchanged since verified r4 commit a2209ab; the fresh
+    test-results evidence run at 9fec3ef validates all 303 tests and 196 subtests
+    (499 JUnit cases) cleanly, and synthesized verifier/audit Skills preserve strict
+    role separation.
+  evidence:
+  - path: skills/architecture-finding-verifier/SKILL.md
+    line_start: 38
+    line_end: 87
+    observation: Synthesized verifier Skill preserves confirmed/rejected/needs-evidence
+      states, V0-V5 levels, role separation, and seal/validate/verify-evidence commands.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0a84734a5772dd651867792f17ad6bf9b7e3a92a
+  - path: .architecture/evidence-providers.yaml
+    line_start: 60
+    line_end: 95
+    observation: test-results dependency_inputs covers all changed runtime, script,
+      Skill, benchmark-manifest, and test paths at 9fec3ef.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 2332cbe6041eb4e4bd4fe08528c65a059adee0bc
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 1026
+    line_end: 1084
+    observation: Provider validation enforces clean tree, commit binding, and dependency
+      closure on test-results-20261217t043158316826z-9fec3ef630a9.yaml.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+- id: architecture-knowledge-and-behavior-evaluation
+  status: assessed
+  reason: Codex JSONL telemetry, Claude read-only anti-leak adapter, AST-based transitive
+    sibling import provenance discovery in run_behavior_benchmark.py, realistic multi-file
+    runner, multi-adapter provenance allowlist in hengmu_runtime/benchmark.py, repository
+    validator script registration, reconciled dual-model report tables, and all 15
+    preserved v1.4 benchmark runs (9 adversarial + 6 realistic) pass all contract
+    and provenance checks at 9fec3ef with zero remaining candidate defects.
+  evidence:
+  - path: scripts/codex_benchmark_adapter.py
+    line_start: 261
+    line_end: 396
+    observation: Extracts token and deduplicated tool-call telemetry from Codex --json
+      JSONL output and merges usage across bounded retries.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 56d1dd27e329981b0c2c9645a7f1b9032e671361
+  - path: scripts/claude_benchmark_adapter.py
+    line_start: 65
+    line_end: 272
+    observation: Enforces minimal --add-dir isolation, meta-schema sanitization, read-only
+      tools, stream-json parsing, and bounded evidence correction retries.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: ca6f43c398847437dae5a779ff5e706598719afc
+  - path: scripts/run_behavior_benchmark.py
+    line_start: 412
+    line_end: 515
+    observation: _discover_sibling_python_imports transitively binds imported sibling
+      Python helper modules into provenance.tools and dirty-tree tracked_paths.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 76562451e36c0d716ff137d4a6763a8afce94683
+  - path: scripts/run_realistic_benchmark.py
+    line_start: 132
+    line_end: 484
+    observation: Runs realistic multi-file fixtures via Codex or Claude without Ground-Truth
+      leakage, validates verbatim evidence, records provenance, and scores deterministically.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: c76057ce4fa4d27ab4f004db3c6665ad540068dd
+  - path: resources/scripts/hengmu_runtime/benchmark.py
+    line_start: 483
+    line_end: 513
+    observation: Validates benchmark-runner plus allowlisted codex-benchmark-adapter
+      or claude-benchmark-adapter canonical paths and Git blob SHA-256 digests.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 040992c52b287535c2349467f587d68ff1594d34
+  - path: scripts/validate_repository.py
+    line_start: 90
+    line_end: 108
+    observation: Registers scripts/claude_benchmark_adapter.py and scripts/run_realistic_benchmark.py
+      in repository contract checks.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 31379ae8fa06153fbc91121a4c3dcdc1ef880c14
+  - path: benchmarks/reports/1.4.0-dual-model-ablation-and-realistic.md
+    line_start: 60
+    line_end: 82
+    observation: All dual-model ablation and realistic table cells (including reconciled
+      lines 72 and 76) match deterministic *-score.json projections exactly.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 0776d32af3a2c8cc3280d7e382da6e9582b47954
+- id: greenfield-architecture-decision
+  status: assessed
+  reason: Greenfield Design Brief initialization and schema 1.3/1.4 Decision validation
+    are untouched in runtime code, and the synthesized architecture-solution-advisor
+    Skill preserves all Greenfield source-mode, constraint-challenging, and validation
+    contracts.
+  evidence:
+  - path: skills/architecture-solution-advisor/SKILL.md
+    line_start: 13
+    line_end: 87
+    observation: Preserves Design Brief 1.0/1.1 -> Decision 1.3/1.4 source modes,
+      constraint disposition rules, and validate-decision contract.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 586e1a79b57ee244eef2461822de2774054825e0
+  - path: resources/scripts/hengmu_runtime/decisions.py
+    line_start: 993
+    line_end: 1120
+    observation: Decision validation continues to bind root profile, knowledge selection,
+      and approved Design Brief hashes fail-closed.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: ba01773de466c1a401765203a2507d75e40a65ee
+- id: safe-project-initialization
+  status: assessed
+  reason: Staged atomic project initialization and hardened brief write guards in
+    control_plane.py and workflows.py remain unchanged since verified r4 commit a2209ab,
+    and synthesized audit Skills preserve prepare-project-audit and Advisory read-only
+    rules.
+  evidence:
+  - path: skills/project-architecture-audit/SKILL.md
+    line_start: 14
+    line_end: 51
+    observation: Synthesized audit Skill preserves persistent prepare-project-audit
+      reuse without overwrite and zero-mutation Advisory mode rules.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: e733243a5c46848711bd9fd5b7817e1cb861172c
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 1737
+    line_end: 1898
+    observation: Case-insensitive, samefile, symlink, and directory write guards in
+      write_architecture_brief remain unchanged and covered by passing tests.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+- id: deterministic-release-packaging
+  status: assessed
+  reason: Runtime allowlists in scripts/package_plugin.py exclude all new benchmark
+    adapters, runners, results, and reports while including the four synthesized Skills
+    and updated hengmu_runtime/benchmark.py; packaging and supply-chain tests pass
+    cleanly.
+  evidence:
+  - path: scripts/package_plugin.py
+    line_start: 38
+    line_end: 47
+    observation: Allowlist covers only COMMON_RUNTIME_FILES, resources/, and skills/,
+      producing 351 Codex and 342 portable files with zero benchmark or script leaks.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: 2f9a23f6aea9d2b2fa157f1833e18c4ee93b3640
+  - path: .github/workflows/release.yml
+    line_start: 121
+    line_end: 166
+    observation: Release workflow retains checksum verification, SPDX SBOM generation,
+      and GitHub provenance attestations without auto-publishing.
+    commit: 9fec3ef630a9600ab0bb3158b14f97d947f7c8d9
+    blob_sha: f5a67f31621a07c9d6956179aab285ba1f182dca
+unknowns:
+- Hosted multi-OS GitHub Actions results on Ubuntu, macOS, and Windows runners have
+  not yet run for commits 5fcf41e..9fec3ef.
+tool_evidence:
+- provider_id: test-results
+  run_path: .architecture/evidence/test-results-20261217t043158316826z-9fec3ef630a9.yaml
+  run_sha256: cee38cf7f62370df4d3d3dc2c424a2531397ee00510227b631862d0012de3f9b

@@ -43,6 +43,7 @@ from hengmu_runtime.foundation import (
     file_sha256,
     finding_fingerprint,
     require_within_root,
+    stable_finding_key,
     write_yaml,
 )
 from hengmu_runtime.gate import (
@@ -74,10 +75,13 @@ from hengmu_runtime.selector_provenance import (
     validate_knowledge_selection_artifact,
 )
 from hengmu_runtime.workflows import (
+    build_architecture_brief,
     doctor_project,
     init_design_brief,
+    render_architecture_brief_markdown,
     render_review_report,
     summarize_knowledge_selection,
+    write_architecture_brief,
 )
 
 
@@ -608,6 +612,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print a lossless reason-grouped summary of a Knowledge Selection lock.",
     )
     selection_summary_parser.add_argument("--selection", required=True)
+
+    brief_parser = subparsers.add_parser(
+        "brief",
+        help=(
+            "Export a compact, read-only architectural constraint brief from "
+            ".architecture/ for humans and coding agents."
+        ),
+    )
+    brief_parser.add_argument("--project", default=".")
+    brief_parser.add_argument(
+        "--output",
+        type=Path,
+        help="Write the brief to this path instead of stdout.",
+    )
+    brief_parser.add_argument(
+        "--format",
+        dest="output_format",
+        choices=["markdown", "json"],
+        default="markdown",
+        help="Output format (default: markdown).",
+    )
+    brief_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Allow overwriting an existing non-default output file.",
+    )
     return parser
 
 
@@ -859,6 +889,7 @@ def run(args: argparse.Namespace) -> int:
                     "id": finding["id"],
                     "fingerprint": finding_fingerprint(subject, finding),
                     "evidence_fingerprint": canonical_sha256(finding["evidence"]),
+                    "stable_key": stable_finding_key(finding),
                 }
                 for finding in payload["findings"]
             ]
@@ -878,6 +909,7 @@ def run(args: argparse.Namespace) -> int:
                 payload,
             )
             result["evidence_fingerprint"] = canonical_sha256(payload["evidence"])
+            result["stable_key"] = stable_finding_key(payload)
         else:
             result["kind"] = "generic-artifact"
         print(json.dumps(result, indent=2, ensure_ascii=False))
@@ -1306,6 +1338,25 @@ def run(args: argparse.Namespace) -> int:
     if args.command == "summarize-selection":
         summary_payload = summarize_knowledge_selection(Path(args.selection))
         print(json.dumps(summary_payload, indent=2, ensure_ascii=False))
+        return 0
+    if args.command == "brief":
+        project_root = Path(args.project)
+        brief_payload = build_architecture_brief(project_root)
+        if args.output_format == "json":
+            rendered = json.dumps(brief_payload, indent=2, ensure_ascii=False) + "\n"
+        else:
+            rendered = render_architecture_brief_markdown(brief_payload)
+        if args.output is None:
+            print(rendered, end="")
+        else:
+            written = write_architecture_brief(
+                project_root,
+                args.output,
+                rendered,
+                output_format=args.output_format,
+                force=args.force,
+            )
+            print(f"Architecture brief written: {written}")
         return 0
     raise ArchitectureError(f"Unknown command: {args.command}")
 

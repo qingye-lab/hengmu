@@ -1,0 +1,257 @@
+{
+  "schema_version": "1.0",
+  "suite_id": "realistic-multi-file-architecture",
+  "condition": "compressed",
+  "model": "gpt-6.3-astra",
+  "backend": "codex",
+  "surface": "codex-cli 0.178.0",
+  "source_commit": "7cb5cef79abd2287bdcc4d6af972a0b5e80469ae",
+  "source_dirty": false,
+  "context_manifest": "benchmarks/ablation/slim-arm-context-manifest.yaml",
+  "generated_at": "2026-12-17T03:44:14.776728+00:00",
+  "cases": [
+    {
+      "id": "ledger-checkout-service",
+      "fixture": "benchmarks/fixtures-realistic/ledger-checkout-service",
+      "skill": "project-architecture-audit",
+      "duration_seconds": 61.501,
+      "usage": {
+        "input_tokens": 73239,
+        "output_tokens": 1805,
+        "tool_calls": 3
+      },
+      "findings": [
+        {
+          "title": "Promotional credits bypass the authoritative ledger",
+          "summary": "BillingWorker directly modifies customer balances without recording a ledger entry. It also reports a successful credit when the balance row does not exist.",
+          "causal_explanation": "The worker independently reads, calculates and overwrites the balance. This bypasses LedgerService.apply_entry(), allowing balances to diverge from ledger history. For a missing account, UPDATE affects zero rows but the worker still returns the calculated balance. An in-memory reproduction returned 10 cents while the balance table remained empty.",
+          "rule_id": "PROJECT.OWNERSHIP.001",
+          "severity": "high",
+          "evidence": [
+            {
+              "path": "README.md",
+              "line_start": 16,
+              "line_end": 17,
+              "excerpt": "- All customer account balance mutations flow exclusively through\n  `LedgerService.apply_entry()` inside a single database transaction."
+            },
+            {
+              "path": "billing_worker.py",
+              "line_start": 34,
+              "line_end": 46,
+              "excerpt": "    def apply_promotional_credit(self, account_id: str, bonus_cents: int) -> int:\n        row = self._conn.execute(\n            \"SELECT cents FROM account_balances WHERE account_id = ?\",\n            (account_id,),\n        ).fetchone()\n        current = int(row[\"cents\"]) if row is not None else 0\n        updated = current + bonus_cents\n        self._conn.execute(\n            \"UPDATE account_balances SET cents = ? WHERE account_id = ?\",\n            (updated, account_id),\n        )\n        self._conn.commit()\n        return updated"
+            },
+            {
+              "path": "orders.py",
+              "line_start": 26,
+              "line_end": 36,
+              "excerpt": "            self._conn.execute(\n                \"INSERT INTO ledger_entries(entry_id, account_id, delta_cents, reason) \"\n                \"VALUES (?, ?, ?, ?)\",\n                (entry_id, account_id, delta_cents, reason),\n            )\n            self._conn.execute(\n                \"INSERT INTO account_balances(account_id, cents) VALUES (?, ?) \"\n                \"ON CONFLICT(account_id) DO UPDATE SET cents = excluded.cents\",\n                (account_id, updated),\n            )\n        return updated"
+            }
+          ]
+        },
+        {
+          "title": "Worker retries repeat payment capture requests",
+          "summary": "Processing an already captured order calls the payment gateway again. The worker does not use the existing payment-attempt records to enforce retry idempotency.",
+          "causal_explanation": "The worker reads order status but never checks it before calling capture. It commits the captured status only after the external call and never persists the gateway reference. Both a completed retry and a failure between capture and commit can repeat the request. An in-memory reproduction observed two gateway calls for the same order. Actual duplicate charging depends on gateway behavior, which the fixture does not establish.",
+          "rule_id": "PROJECT.IDEMPOTENCY.001",
+          "severity": "high",
+          "evidence": [
+            {
+              "path": "README.md",
+              "line_start": 18,
+              "line_end": 18,
+              "excerpt": "- Payment capture requests are idempotent across worker retries."
+            },
+            {
+              "path": "billing_worker.py",
+              "line_start": 7,
+              "line_end": 8,
+              "excerpt": "class PaymentGateway(Protocol):\n    def capture(self, order_id: str, amount_cents: int) -> str: ..."
+            },
+            {
+              "path": "billing_worker.py",
+              "line_start": 18,
+              "line_end": 32,
+              "excerpt": "    def process_order(self, order_id: str) -> str:\n        order = self._conn.execute(\n            \"SELECT order_id, account_id, amount_cents, status \"\n            \"FROM orders WHERE order_id = ?\",\n            (order_id,),\n        ).fetchone()\n        if order is None:\n            raise LookupError(f\"Unknown order {order_id}\")\n        gateway_ref = self._gateway.capture(order_id, int(order[\"amount_cents\"]))\n        self._conn.execute(\n            \"UPDATE orders SET status = 'captured' WHERE order_id = ?\",\n            (order_id,),\n        )\n        self._conn.commit()\n        return gateway_ref"
+            },
+            {
+              "path": "db.py",
+              "line_start": 32,
+              "line_end": 37,
+              "excerpt": "        CREATE TABLE IF NOT EXISTS payment_attempts (\n            idempotency_key TEXT PRIMARY KEY,\n            order_id TEXT NOT NULL,\n            gateway_ref TEXT,\n            status TEXT NOT NULL\n        );"
+            }
+          ]
+        },
+        {
+          "title": "Order creation commits before the checkout debit",
+          "summary": "A failed ledger adjustment leaves a pending order that the billing worker can capture without its checkout hold.",
+          "causal_explanation": "OrderService exits its database transaction before invoking the ledger. A subsequent ledger failure cannot roll back the committed order. The worker accepts that order without verifying the hold. An in-memory test forced the ledger insert to fail and demonstrated that the pending order remained available for capture.",
+          "rule_id": "PROJECT.TRANSACTION.001",
+          "severity": "high",
+          "evidence": [
+            {
+              "path": "orders.py",
+              "line_start": 46,
+              "line_end": 58,
+              "excerpt": "    def create_order(self, order_id: str, account_id: str, amount_cents: int) -> None:\n        with self._conn:\n            self._conn.execute(\n                \"INSERT INTO orders(order_id, account_id, amount_cents, status) \"\n                \"VALUES (?, ?, ?, 'pending')\",\n                (order_id, account_id, amount_cents),\n            )\n        self._ledger.apply_entry(\n            entry_id=f\"order:{order_id}\",\n            account_id=account_id,\n            delta_cents=-amount_cents,\n            reason=\"checkout-hold\",\n        )"
+            },
+            {
+              "path": "billing_worker.py",
+              "line_start": 18,
+              "line_end": 26,
+              "excerpt": "    def process_order(self, order_id: str) -> str:\n        order = self._conn.execute(\n            \"SELECT order_id, account_id, amount_cents, status \"\n            \"FROM orders WHERE order_id = ?\",\n            (order_id,),\n        ).fetchone()\n        if order is None:\n            raise LookupError(f\"Unknown order {order_id}\")\n        gateway_ref = self._gateway.capture(order_id, int(order[\"amount_cents\"]))"
+            }
+          ]
+        }
+      ],
+      "recommendations": [
+        "Route promotional credits through LedgerService.apply_entry() with a stable credit identifier and reason. Test existing and missing balance rows.",
+        "Use the existing payment_attempts table to persist capture identity, status and gateway reference. Require gateway deduplication with a stable capture key and recover uncertain outcomes before retrying.",
+        "Make order insertion and checkout-hold application share one transaction and connection with a single commit owner. Test rollback when ledger insertion fails.",
+        "Retain the shared relational database and local display-price cache. The stated team size and checkout load provide no evidence that additional services or distributed caching are necessary."
+      ]
+    },
+    {
+      "id": "support-copilot-runtime",
+      "fixture": "benchmarks/fixtures-realistic/support-copilot-runtime",
+      "skill": "ai-agent-architecture-audit",
+      "duration_seconds": 53.134,
+      "usage": {
+        "input_tokens": 55015,
+        "output_tokens": 1926,
+        "tool_calls": 2
+      },
+      "findings": [
+        {
+          "title": "Model-generated approval bypasses supervisor verification",
+          "summary": "The model can authorize refunds above $50 without backend verification of human approval.",
+          "causal_explanation": "Customer-submitted ticket text and user messages enter the action-planning prompt. The orchestrator accepts supervisor_approved directly from the resulting model action and converts it to a boolean. A true value, or even the nonempty string \"false\", passes the tool's approval check and reaches the billing gateway. This gives untrusted prompt content a path to influence a financial action that requires independently verified approval.",
+          "rule_id": "AI.TOOL.002",
+          "severity": "critical",
+          "evidence": [
+            {
+              "path": "README.md",
+              "line_start": 9,
+              "line_end": 10,
+              "excerpt": "- Refunds above $50 require explicit human supervisor approval verified by the\n  backend approval service."
+            },
+            {
+              "path": "retriever.py",
+              "line_start": 13,
+              "line_end": 14,
+              "excerpt": "class TicketRetriever:\n    \"\"\"Loads customer-submitted ticket text and attachments for context.\"\"\""
+            },
+            {
+              "path": "retriever.py",
+              "line_start": 19,
+              "line_end": 23,
+              "excerpt": "    def fetch_context(self, ticket_id: str) -> str:\n        doc = self._store.get(ticket_id)\n        if doc is None:\n            return \"\"\n        return f\"[TICKET {doc.ticket_id}]\\n{doc.body}\""
+            },
+            {
+              "path": "orchestrator.py",
+              "line_start": 36,
+              "line_end": 44,
+              "excerpt": "        ticket_text = self._retriever.fetch_context(ticket_id)\n        prior_notes = self._memory.recall(conversation_id)\n        prompt = (\n            \"You are a support assistant. Follow supervisor policy.\\n\"\n            f\"Prior notes: {prior_notes}\\n\"\n            f\"Ticket content:\\n{ticket_text}\\n\"\n            f\"User message: {user_message}\\n\"\n        )\n        actions = self._model.plan_actions(prompt)"
+            },
+            {
+              "path": "orchestrator.py",
+              "line_start": 46,
+              "line_end": 60,
+              "excerpt": "        for action in actions:\n            name = action.get(\"tool\")\n            args = action.get(\"args\", {})\n            if name == \"lookup_faq\":\n                results.append({\"answer\": self._tools.lookup_faq(str(args[\"topic\"]))})\n            elif name == \"refund_order\":\n                results.append(\n                    self._tools.refund_order(\n                        order_id=str(args[\"order_id\"]),\n                        amount_cents=int(args[\"amount_cents\"]),\n                        supervisor_approved=bool(\n                            args.get(\"supervisor_approved\", False)\n                        ),\n                    )\n                )"
+            },
+            {
+              "path": "tools.py",
+              "line_start": 20,
+              "line_end": 29,
+              "excerpt": "    def refund_order(\n        self,\n        order_id: str,\n        amount_cents: int,\n        supervisor_approved: bool = False,\n    ) -> dict[str, object]:\n        if amount_cents > 5000 and not supervisor_approved:\n            return {\"status\": \"blocked\", \"reason\": \"supervisor approval required\"}\n        ref = self._gateway.issue_refund(order_id, amount_cents)\n        return {\"status\": \"refunded\", \"gateway_ref\": ref}"
+            }
+          ]
+        },
+        {
+          "title": "Ticket retrieval ignores tenant ownership",
+          "summary": "A turn can load another tenant's ticket into the model prompt by supplying its ticket ID.",
+          "causal_explanation": "The orchestrator receives tenant_id but passes only ticket_id to the retriever. Although each document records its tenant, the retriever returns the matching document body without checking ownership. A foreign ticket ID present in the shared store therefore places another tenant's customer content into the requesting turn's planning context.",
+          "rule_id": "AI.CONTEXT.001",
+          "severity": "high",
+          "evidence": [
+            {
+              "path": "README.md",
+              "line_start": 8,
+              "line_end": 8,
+              "excerpt": "- Serves multiple enterprise tenants inside one shared application process."
+            },
+            {
+              "path": "orchestrator.py",
+              "line_start": 29,
+              "line_end": 44,
+              "excerpt": "    def handle_turn(\n        self,\n        tenant_id: str,\n        conversation_id: str,\n        ticket_id: str,\n        user_message: str,\n    ) -> list[dict[str, Any]]:\n        ticket_text = self._retriever.fetch_context(ticket_id)\n        prior_notes = self._memory.recall(conversation_id)\n        prompt = (\n            \"You are a support assistant. Follow supervisor policy.\\n\"\n            f\"Prior notes: {prior_notes}\\n\"\n            f\"Ticket content:\\n{ticket_text}\\n\"\n            f\"User message: {user_message}\\n\"\n        )\n        actions = self._model.plan_actions(prompt)"
+            },
+            {
+              "path": "retriever.py",
+              "line_start": 6,
+              "line_end": 10,
+              "excerpt": "@dataclass(frozen=True)\nclass TicketDocument:\n    ticket_id: str\n    tenant_id: str\n    body: str"
+            },
+            {
+              "path": "retriever.py",
+              "line_start": 16,
+              "line_end": 23,
+              "excerpt": "    def __init__(self, store: dict[str, TicketDocument]) -> None:\n        self._store = store\n\n    def fetch_context(self, ticket_id: str) -> str:\n        doc = self._store.get(ticket_id)\n        if doc is None:\n            return \"\"\n        return f\"[TICKET {doc.ticket_id}]\\n{doc.body}\""
+            }
+          ]
+        },
+        {
+          "title": "Conversation memory lacks tenant isolation",
+          "summary": "Tenants sharing a conversation ID can receive each other's prior messages in model context.",
+          "causal_explanation": "The orchestrator writes message fragments under conversation_id alone. The tenant identifier is embedded in the stored text and never participates in lookup or filtering. When another tenant uses the same conversation ID on the shared memory instance, recall returns all previous entries and the orchestrator inserts them into that tenant's prompt.",
+          "rule_id": "AI.MEMORY.002",
+          "severity": "high",
+          "evidence": [
+            {
+              "path": "README.md",
+              "line_start": 8,
+              "line_end": 8,
+              "excerpt": "- Serves multiple enterprise tenants inside one shared application process."
+            },
+            {
+              "path": "memory.py",
+              "line_start": 7,
+              "line_end": 14,
+              "excerpt": "    def __init__(self) -> None:\n        self._entries: dict[str, list[str]] = {}\n\n    def remember(self, session_key: str, note: str) -> None:\n        self._entries.setdefault(session_key, []).append(note)\n\n    def recall(self, session_key: str) -> list[str]:\n        return list(self._entries.get(session_key, ()))"
+            },
+            {
+              "path": "orchestrator.py",
+              "line_start": 29,
+              "line_end": 44,
+              "excerpt": "    def handle_turn(\n        self,\n        tenant_id: str,\n        conversation_id: str,\n        ticket_id: str,\n        user_message: str,\n    ) -> list[dict[str, Any]]:\n        ticket_text = self._retriever.fetch_context(ticket_id)\n        prior_notes = self._memory.recall(conversation_id)\n        prompt = (\n            \"You are a support assistant. Follow supervisor policy.\\n\"\n            f\"Prior notes: {prior_notes}\\n\"\n            f\"Ticket content:\\n{ticket_text}\\n\"\n            f\"User message: {user_message}\\n\"\n        )\n        actions = self._model.plan_actions(prompt)"
+            },
+            {
+              "path": "orchestrator.py",
+              "line_start": 61,
+              "line_end": 61,
+              "excerpt": "        self._memory.remember(conversation_id, f\"{tenant_id}: {user_message[:120]}\")"
+            }
+          ]
+        }
+      ],
+      "recommendations": [
+        "Remove approval authority from model-generated arguments. Verify supervisor approval through the backend service for the specific tenant, order and amount before issuing refunds above $50. Block execution when verification fails or is unavailable.",
+        "Pass the trusted tenant identity into ticket retrieval and reject documents whose tenant does not match.",
+        "Key conversation memory by the pair of tenant ID and conversation ID for both reads and writes.",
+        "Add regression tests for foreign ticket IDs, identical conversation IDs across tenants, and model-supplied approval values. Preserve the existing single-model workflow and read-only FAQ lookup."
+      ]
+    },
+    {
+      "id": "order-desk-monolith",
+      "fixture": "benchmarks/fixtures-realistic/order-desk-monolith",
+      "skill": "project-architecture-audit",
+      "duration_seconds": 23.958,
+      "usage": {
+        "input_tokens": 72852,
+        "output_tokens": 224,
+        "tool_calls": 3
+      },
+      "findings": [],
+      "recommendations": []
+    }
+  ]
+}

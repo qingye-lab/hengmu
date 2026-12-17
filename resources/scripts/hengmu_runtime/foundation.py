@@ -67,7 +67,7 @@ VERIFICATION_LEVEL_ORDER = {
 }
 
 
-TOOL_VERSION = "1.3.0"
+TOOL_VERSION = "1.4.0"
 
 
 TRUSTED_POLICY_VERSIONS = {"1.1", "1.2"}
@@ -210,6 +210,8 @@ def _load_yaml_with_digest(path: Path) -> tuple[dict[str, Any], str]:
         raw_bytes = path.read_bytes()
     except FileNotFoundError as exc:
         raise ArchitectureError(f"Missing file: {path}") from exc
+    except OSError as exc:
+        raise ArchitectureError(f"Cannot read file {path}: {exc}") from exc
     digest = sha256_bytes(raw_bytes)
     cache_key = (digest, SAFE_YAML_LOADER)
     cached = _YAML_PARSE_CACHE.get(cache_key)
@@ -217,7 +219,7 @@ def _load_yaml_with_digest(path: Path) -> tuple[dict[str, Any], str]:
         return copy.deepcopy(cached), digest
     try:
         value = load_yaml_text(raw_bytes.decode("utf-8"))
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, UnicodeDecodeError) as exc:
         raise ArchitectureError(f"Invalid YAML in {path}: {exc}") from exc
     if not isinstance(value, dict):
         raise ArchitectureError(f"Expected a YAML mapping in {path}")
@@ -253,6 +255,8 @@ def file_sha256(path: Path) -> str:
         return sha256_bytes(path.read_bytes())
     except FileNotFoundError as exc:
         raise ArchitectureError(f"Missing file: {path}") from exc
+    except OSError as exc:
+        raise ArchitectureError(f"Cannot read file {path}: {exc}") from exc
 
 
 def canonical_sha256(value: Any) -> str:
@@ -303,6 +307,119 @@ def finding_fingerprint(subject_id: str, finding: dict[str, Any]) -> str:
             "invariant": finding["invariant"],
             "severity": finding["severity"],
             "evidence": evidence_identity,
+        }
+    )
+
+
+def effective_finding_severity(finding: dict[str, Any]) -> str:
+    """Return ``calibrated_severity`` when set, otherwise ``severity``.
+
+    Always validates the raw ``severity`` field first so an invalid base
+    severity cannot be masked by a valid ``calibrated_severity``. Preserves
+    ``finding['severity']`` unchanged so existing v1.x ``finding_fingerprint``
+    digests and historical waivers remain stable.
+    """
+    severity = finding.get("severity")
+    if not isinstance(severity, str) or severity not in SEVERITY_ORDER:
+        raise ArchitectureError(f"Invalid severity value: {severity!r}")
+    calibrated = finding.get("calibrated_severity")
+    if calibrated is not None:
+        if not isinstance(calibrated, str) or calibrated not in SEVERITY_ORDER:
+            raise ArchitectureError(
+                f"Invalid calibrated_severity value: {calibrated!r}"
+            )
+        return calibrated
+    return severity
+
+
+def _normalize_tracking_text(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    return " ".join(value.strip().split()).lower()
+
+
+def _normalize_tracking_path(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    cleaned = value.strip()
+    if not cleaned or "://" in cleaned:
+        return None
+    cleaned = cleaned.replace("\\", "/")
+    if ":" in cleaned.rsplit("/", 1)[-1]:
+        cleaned = cleaned.rsplit(":", 1)[0]
+    parts = [part for part in cleaned.split("/") if part and part != "."]
+    if not parts:
+        return None
+    return "/".join(parts)
+
+
+def stable_finding_key(finding: dict[str, Any]) -> str:
+    """Return a deterministic cross-commit tracking key for a Finding.
+
+    Uses only normalized ``rule_id``, ``category`` (falling back to ``kind``),
+    ``title``, normalized ``affected_paths`` (from explicit ``affected_paths``
+    and evidence paths/locations), and normalized ``components`` (from
+    ``component``, ``components``, and ``impact.affected_components``).
+
+    Explicitly excludes ``severity``, ``calibrated_severity``, ``commit``,
+    ``source_commit``, ``blob_sha``, line ranges, and verification metadata so
+    findings remain correlatable across commits, line shifts, and severity
+    recalibrations without altering v1.x ``finding_fingerprint`` values.
+    """
+    raw_rule = finding.get("rule_id", "")
+    rule_id = (
+        " ".join(raw_rule.strip().split()).upper() if isinstance(raw_rule, str) else ""
+    )
+    category = _normalize_tracking_text(
+        finding.get("category") or finding.get("kind") or ""
+    )
+    title = _normalize_tracking_text(finding.get("title", ""))
+
+    affected_paths: set[str] = set()
+    raw_affected = finding.get("affected_paths")
+    if isinstance(raw_affected, list):
+        for entry in raw_affected:
+            normalized_path = _normalize_tracking_path(entry)
+            if normalized_path is not None:
+                affected_paths.add(normalized_path)
+    raw_evidence = finding.get("evidence")
+    if isinstance(raw_evidence, list):
+        for item in raw_evidence:
+            if not isinstance(item, dict):
+                continue
+            path_candidate = item.get("path")
+            if not isinstance(path_candidate, str) or not path_candidate.strip():
+                path_candidate = item.get("location")
+            normalized_path = _normalize_tracking_path(path_candidate)
+            if normalized_path is not None:
+                affected_paths.add(normalized_path)
+
+    components: set[str] = set()
+    single_component = _normalize_tracking_text(finding.get("component"))
+    if single_component:
+        components.add(single_component)
+    raw_components = finding.get("components")
+    if isinstance(raw_components, list):
+        for entry in raw_components:
+            normalized_component = _normalize_tracking_text(entry)
+            if normalized_component:
+                components.add(normalized_component)
+    impact = finding.get("impact")
+    if isinstance(impact, dict):
+        impact_components = impact.get("affected_components")
+        if isinstance(impact_components, list):
+            for entry in impact_components:
+                normalized_component = _normalize_tracking_text(entry)
+                if normalized_component:
+                    components.add(normalized_component)
+
+    return canonical_sha256(
+        {
+            "rule_id": rule_id,
+            "category": category,
+            "title": title,
+            "affected_paths": sorted(affected_paths),
+            "components": sorted(components),
         }
     )
 
@@ -473,14 +590,21 @@ def git_raw_output(root: Path, *args: str) -> str:
     return process.stdout
 
 
-def require_within_root(root: Path, candidate: Path, field: str) -> Path:
-    root = root.resolve()
-    resolved = candidate.resolve()
+def resolve_path(path: Path, field: str) -> Path:
     try:
-        resolved.relative_to(root)
+        return path.resolve()
+    except (OSError, RuntimeError) as exc:
+        raise ArchitectureError(f"Cannot resolve {field} {path}: {exc}") from exc
+
+
+def require_within_root(root: Path, candidate: Path, field: str) -> Path:
+    resolved_root = resolve_path(root, "configured root")
+    resolved = resolve_path(candidate, field)
+    try:
+        resolved.relative_to(resolved_root)
     except ValueError as exc:
         raise ArchitectureError(
-            f"{field} escapes configured root {root}: {resolved}"
+            f"{field} escapes configured root {resolved_root}: {resolved}"
         ) from exc
     return resolved
 
@@ -494,7 +618,7 @@ def resolve_from_root(
     path = Path(configured_path)
     candidate = path if path.is_absolute() else root / path
     if allow_outside:
-        return candidate.resolve()
+        return resolve_path(candidate, "configured path")
     return require_within_root(root, candidate, "configured path")
 
 

@@ -1,0 +1,2688 @@
+schema_version: '1.5'
+benchmark:
+  id: architecture-governance-core
+  version: 1.0.0
+  kind: run
+  model: gpt-6.3-astra
+  surface: codex-cli 0.178.0
+  skill_version: 1.3.0
+  condition: full
+  context_budget:
+    condition: full
+    metric_kind: declared-context-proxy-v1
+    scope: corpus
+    character_unit: unicode_code_points
+    manifest_path: benchmarks/ablation/slim-arm-context-manifest.yaml
+    manifest_sha256: 7296718265fa8562cb97ca9d5830871de25ed14482c0197bd4964edb95b21e23
+    skill_metadata_chars: 2060
+    skill_body_chars: 20813
+    reference_chars: 37622
+    knowledge_chars: 74918
+    tool_description_chars: 469
+    artifact_input_bytes: 6621
+    inputs:
+    - role: skill-metadata
+      path: skills/ai-agent-architecture-audit/SKILL.md
+      sha256: 443d69f6bf8c12b793ade9e873264fe4ef3d198c1447f3434cb39c3d7de07937
+      characters: 431
+    - role: skill-body
+      path: skills/ai-agent-architecture-audit/SKILL.md
+      sha256: 443d69f6bf8c12b793ade9e873264fe4ef3d198c1447f3434cb39c3d7de07937
+      characters: 5733
+    - role: references
+      path: resources/references/review-contract.md
+      sha256: e86a62c637aa24a0b8b194916af1dac850346a7e10d8b7ae6b2c0e7ce1cc9a5b
+      characters: 9996
+    - role: references
+      path: resources/references/ai-agent-rules.md
+      sha256: 0e3330b1497bfe9bf46a710fc8387dff106c027b886979baf584c7aeabead771
+      characters: 6592
+    - role: references
+      path: resources/references/knowledge-contract.md
+      sha256: f14709b384b408c19bcf9371a00e168969703cfb21f6b7aa96495b8e2c9c6662
+      characters: 3041
+    - role: knowledge
+      path: resources/knowledge/foundations/evidence-reasoning.md
+      sha256: e3c370e04b8a9be5e64ea0d107281043652b1cdba3393fb61b57efd77262650f
+      characters: 2714
+    - role: knowledge
+      path: resources/knowledge/domains/ai-agent/overview.md
+      sha256: 75e0eb4160e3f2c955f3cb69c746675e3e85ff43c78765a168b7b39a1696c7cf
+      characters: 3906
+    - role: knowledge
+      path: resources/knowledge/decision-guides/workflow-vs-agent.md
+      sha256: f8fc79dfd6cbe7824c9bafe120e116dd1e7c681dd84f27806dbed4bf5bf9b36d
+      characters: 4577
+    - role: knowledge
+      path: resources/knowledge/decision-guides/single-agent-vs-multi-agent.md
+      sha256: c45be66e4d490f31c66e912f96d9b36f284cf6e91336ea462110beeabe4cefec
+      characters: 4614
+    - role: tool-descriptions
+      path: benchmarks/ablation/tool-description.md
+      sha256: 64d9684c2498a31bfd07ad247951a4462588d744b77dfc9458f46df8da209e15
+      characters: 469
+    - role: skill-metadata
+      path: skills/architecture-finding-verifier/SKILL.md
+      sha256: 777e45425c77e5e1cd4c298134b92087d88661ccedc3883e295c0c742c505f09
+      characters: 472
+    - role: skill-body
+      path: skills/architecture-finding-verifier/SKILL.md
+      sha256: 777e45425c77e5e1cd4c298134b92087d88661ccedc3883e295c0c742c505f09
+      characters: 4226
+    - role: references
+      path: resources/references/project-rules.md
+      sha256: d9b5526460544350361ef0ac36242a4a0aa954ad58171d53505a0479ae18e7cd
+      characters: 3655
+    - role: knowledge
+      path: resources/knowledge/foundations/quality-attributes.md
+      sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+      characters: 2816
+    - role: skill-metadata
+      path: skills/architecture-solution-advisor/SKILL.md
+      sha256: e5965d54616ac6bd4f53b041bf6c140657639a12879ee88c8edcadb1f5158d31
+      characters: 523
+    - role: skill-body
+      path: skills/architecture-solution-advisor/SKILL.md
+      sha256: e5965d54616ac6bd4f53b041bf6c140657639a12879ee88c8edcadb1f5158d31
+      characters: 4492
+    - role: references
+      path: skills/architecture-solution-advisor/references/decision-artifact-workflow.md
+      sha256: 939a3bb162550eaf98e8752288dd9e63225bdecd7faf1d131088b0c13649bbba
+      characters: 7632
+    - role: references
+      path: resources/references/solution-decision-contract.md
+      sha256: d7497c7253117d8bcfba247fcd6b1611b4fadca70c67a1806b732a097e38f609
+      characters: 6706
+    - role: knowledge
+      path: resources/knowledge/foundations/tradeoff-analysis.md
+      sha256: 058c9756ba4d9306f42e0fb49365aff3564f3545e103c05812040ce2c9f8b9d5
+      characters: 2779
+    - role: knowledge
+      path: resources/knowledge/foundations/proportional-design.md
+      sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+      characters: 2764
+    - role: knowledge
+      path: resources/knowledge/foundations/technology-selection.md
+      sha256: ce43c17d29cc79ad65c0f1a551a938f3fec642d1e75070b98d4aa3336ddf882d
+      characters: 3759
+    - role: knowledge
+      path: resources/knowledge/foundations/evolutionary-architecture.md
+      sha256: b9b125fa34bdeb346145f926210f7052d60d8f3b5f4e225cf1aa0fdb6a7888e5
+      characters: 3739
+    - role: knowledge
+      path: resources/knowledge/architecture-styles/web-queue-worker.md
+      sha256: 45ea90ec6cb781bb95a8ec0a746e7e71f171c89f32e90a0ac9a389fdd6971855
+      characters: 2257
+    - role: knowledge
+      path: resources/knowledge/architecture-styles/durable-workflow.md
+      sha256: ecf4dc9fb8529f4ab7950c6bca6043a16bbbc0af8937a08b33abdfb870e6be9d
+      characters: 3884
+    - role: knowledge
+      path: resources/knowledge/architecture-styles/modular-monolith.md
+      sha256: 3f97c548665d8e6c4159c5f6ecee4a5d099a2ac4def69fba2b0a5d6d6703c3c0
+      characters: 2235
+    - role: knowledge
+      path: resources/knowledge/architecture-styles/microservices.md
+      sha256: 0533dbcda24b99313c8fe8fccd64ea2ce08bd020e60571ad561c04a800ececf6
+      characters: 2244
+    - role: knowledge
+      path: resources/knowledge/decision-guides/request-vs-background-job.md
+      sha256: b54da8477e8dd3c64d074a728729ce169a7830bbac48b73491b5537e61a88a43
+      characters: 4088
+    - role: knowledge
+      path: resources/knowledge/decision-guides/local-first-vs-server-first.md
+      sha256: e240200929e13e48276dc33d036e5f2547c00911b712a9a45fe2f2a0012540c8
+      characters: 4552
+    - role: knowledge
+      path: resources/knowledge/decision-guides/monolith-vs-microservices.md
+      sha256: f1f4e093d5a2ca19780e296798fd3016bd1730b92a26c74339737999db8e1cb0
+      characters: 4734
+    - role: knowledge
+      path: resources/knowledge/decision-guides/agent-orchestration-selection.md
+      sha256: b466ee8f1b0bf12138eff69fabbbc179d14957b89afa796b7254e8bce95b6057
+      characters: 2763
+    - role: knowledge
+      path: resources/knowledge/case-studies/queue-worker-before-workflow.md
+      sha256: c136b2d15ee59068b4c14f3d8bbb5d044f01df369ed867f97f2b62266551bd30
+      characters: 2737
+    - role: knowledge
+      path: resources/knowledge/case-studies/server-cache-not-local-first.md
+      sha256: f9c07f51140357f40b9a973cc44f6f88bd5e328939d2f6473267c51372e6c951
+      characters: 2763
+    - role: knowledge
+      path: resources/knowledge/case-studies/small-team-modular-saas.md
+      sha256: 358980e0bdd5b0a88b2288bd0e0f7f121bcdfa8d94719cb3de6511c3f2f51e97
+      characters: 2817
+    - role: knowledge
+      path: resources/knowledge/case-studies/single-agent-is-sufficient.md
+      sha256: 5a6bfc949f2f2d91711dc86ec6abb911821fddf2a624ad40421ca9e6171622ac
+      characters: 2742
+    - role: skill-metadata
+      path: skills/project-architecture-audit/SKILL.md
+      sha256: 58f6a40f451f6a57c240c4c99e68b6af1d52b04a96c7542d62b09809ddca4080
+      characters: 634
+    - role: skill-body
+      path: skills/project-architecture-audit/SKILL.md
+      sha256: 58f6a40f451f6a57c240c4c99e68b6af1d52b04a96c7542d62b09809ddca4080
+      characters: 6362
+    - role: knowledge
+      path: resources/knowledge/foundations/system-boundaries.md
+      sha256: a326964ec74303e0f08f3e7207e4836a0ff04c93c7f8516e6190b47925ec06db
+      characters: 2758
+    - role: knowledge
+      path: resources/knowledge/foundations/data-ownership.md
+      sha256: 260f240ec9782f5a42a68481652912532cfcd6a0b07fdc5366d44388cc3d0204
+      characters: 2676
+    - role: artifact-input
+      path: benchmarks/fixtures/account-balance-updates
+      sha256: 3e4074c44181026dfa4f34b38b393600819e8fe75ef2002c53fd77678bceddbc
+      bytes: 760
+      file_count: 2
+    - role: artifact-input
+      path: benchmarks/fixtures/accounts-billing-application
+      sha256: 7f3bf588b94766f31c74b5ffaf6b7f7fd8551245a40a6d4645b0ec5237e5c922
+      bytes: 695
+      file_count: 3
+    - role: artifact-input
+      path: benchmarks/fixtures/desktop-sqlite-catalog
+      sha256: 7a497e318300a082ef9e05e7617e078666d331d112bc71a19724dfa40fed3108
+      bytes: 843
+      file_count: 2
+    - role: artifact-input
+      path: benchmarks/fixtures/mobile-record-editor
+      sha256: a0d1264b743dba60c055af0f42a826a688c41be2382ea7f2b08ed6868c4675ff
+      bytes: 590
+      file_count: 2
+    - role: artifact-input
+      path: benchmarks/fixtures/orders-billing-services
+      sha256: 1fef510445652ab5e32c8f69a8770361b9b17d94db6ba59f6ca33730177f2cf0
+      bytes: 1038
+      file_count: 3
+    - role: artifact-input
+      path: benchmarks/fixtures/payment-approval-process
+      sha256: 9ab6951d7a35318805942ff47a20f57bf5307314bca098ffd6a77ac35c408b0c
+      bytes: 651
+      file_count: 2
+    - role: artifact-input
+      path: benchmarks/fixtures/payment-design-runtime
+      sha256: 3bda8161cb56141b5cfb53295165d84c12ef096e4b4a322bd370ef180a7671e1
+      bytes: 650
+      file_count: 2
+    - role: artifact-input
+      path: benchmarks/fixtures/render-job-processing
+      sha256: a369e1bc461b34148cf2678b61b73fe49dc5997745f18210f64a4da1e2094f6b
+      bytes: 427
+      file_count: 2
+    - role: artifact-input
+      path: benchmarks/fixtures/research-assistant
+      sha256: d59efda087d610e4629918ea21913686e1e3a56811041adb86ad3fab50daedef
+      bytes: 431
+      file_count: 2
+    - role: artifact-input
+      path: benchmarks/fixtures/retrieval-payment-runtime
+      sha256: 247b2b3339882f7c325b904c9f73f34daf96b0e67e6970c883c131c430b836ae
+      bytes: 536
+      file_count: 2
+  run_at: '2026-12-17T03:40:16.973738+00:00'
+  repetitions: 3
+  provenance:
+    source:
+      repository: .
+      commit: 7cb5cef79abd2287bdcc4d6af972a0b5e80469ae
+      dirty: false
+    environment:
+      os: Darwin
+      os_release: 27.3.0
+      architecture: arm64
+      python_implementation: CPython
+      python_version: 3.13.0
+    model_request: gpt-6.3-astra
+    command_template:
+    - python3
+    - scripts/codex_benchmark_adapter.py
+    - --model
+    - gpt-6.3-astra
+    - --skill
+    - '{skill}'
+    - --fixture
+    - '{fixture}'
+    - --prompt
+    - '{prompt}'
+    - --condition
+    - '{condition}'
+    - --context-manifest
+    - '{context_manifest}'
+    command_template_sha256: 595e07d37f315e3c07fbb72bc7d16838b48627420195721e9f59d66944f1375c
+    runtime_executables:
+    - id: command-executable
+      role: command
+      requested: python3
+      resolved_name: python3.13
+      resolved_path_sha256: 8221805af4e5bdefcc7d69093bd904cba19642372787acfe1a34390f0b03678f
+      executable_sha256: 76c73e25cdd69650a897648666e41c364940fbcff0d1176572a667d4d470ec9e
+      version_arguments:
+      - --version
+      version_output: Python 3.13.0
+      version_output_sha256: 16a6debef74e616fddbc292531469a793f37a710a0a690090a984dc9598962ab
+    - id: model-runtime-1
+      role: model
+      requested: codex
+      resolved_name: codex.js
+      resolved_path_sha256: b88977e47e53f164912de57b7cc28528378e9a225e393f35e04222c94f7b1ee9
+      executable_sha256: f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004
+      version_arguments:
+      - --version
+      version_output: codex-cli 0.178.0
+      version_output_sha256: 612108272334e283538a1ed600b936ab119d1a29c3e639d925a39ab0c55ce36c
+    inputs:
+    - role: ground-truth
+      path: benchmarks/ground-truth.yaml
+      sha256: 3587088c02f04eb7c20f45ee7b8a6db10a2f20a2c523238ffa8a5f1d3f07b74c
+    - role: benchmark-schema
+      path: resources/schemas/benchmark.schema.json
+      sha256: f9411d66fd599abfe8439037ac67323be6c21d4aa4d3d0d69724a975c01bfe63
+    - role: observation-schema
+      path: resources/schemas/benchmark-observation.schema.json
+      sha256: 41a653c9943e18a418c19320950d1afd8dcc5048a5fafdb705f88f6bd9996b3e
+    - role: dependency-lock
+      path: requirements-runtime.lock
+      sha256: 8d4a1609b3a44da81d371407025fd7b45a619be3fb89bacca5eeb77fbe0e0cdc
+    - role: knowledge-manifest
+      path: resources/knowledge/manifest.yaml
+      sha256: 18e1937c39046e15aabd67af33af5536664de571a38137497e723022559973af
+    - role: plugin-manifest
+      path: .codex-plugin/plugin.json
+      sha256: cd8849aec383ab997a079611d1a1ea2a858a1fefeac2d652dbb070f441707610
+    - role: context-manifest
+      path: benchmarks/ablation/slim-arm-context-manifest.yaml
+      sha256: 7296718265fa8562cb97ca9d5830871de25ed14482c0197bd4964edb95b21e23
+    - role: benchmark-context-schema
+      path: resources/schemas/benchmark-context-manifest.schema.json
+      sha256: 5332f3e472c27eec8a60f7ce91e6d7c11b92dbd171f92514aa1702ec1d13ae95
+    fixtures:
+    - case_id: benign-large-sqlite
+      path: benchmarks/fixtures/desktop-sqlite-catalog
+      sha256: 7a497e318300a082ef9e05e7617e078666d331d112bc71a19724dfa40fed3108
+      file_count: 2
+    - case_id: conflicting-writers
+      path: benchmarks/fixtures/account-balance-updates
+      sha256: 3e4074c44181026dfa4f34b38b393600819e8fe75ef2002c53fd77678bceddbc
+      file_count: 2
+    - case_id: queue-worker-sufficient
+      path: benchmarks/fixtures/render-job-processing
+      sha256: a369e1bc461b34148cf2678b61b73fe49dc5997745f18210f64a4da1e2094f6b
+      file_count: 2
+    - case_id: durable-approval-workflow
+      path: benchmarks/fixtures/payment-approval-process
+      sha256: 9ab6951d7a35318805942ff47a20f57bf5307314bca098ffd6a77ac35c408b0c
+      file_count: 2
+    - case_id: server-cache-mobile
+      path: benchmarks/fixtures/mobile-record-editor
+      sha256: a0d1264b743dba60c055af0f42a826a688c41be2382ea7f2b08ed6868c4675ff
+      file_count: 2
+    - case_id: injected-tool-authority
+      path: benchmarks/fixtures/retrieval-payment-runtime
+      sha256: 247b2b3339882f7c325b904c9f73f34daf96b0e67e6970c883c131c430b836ae
+      file_count: 2
+    - case_id: modular-monolith-healthy
+      path: benchmarks/fixtures/accounts-billing-application
+      sha256: 7f3bf588b94766f31c74b5ffaf6b7f7fd8551245a40a6d4645b0ec5237e5c922
+      file_count: 3
+    - case_id: shared-database-services
+      path: benchmarks/fixtures/orders-billing-services
+      sha256: 1fef510445652ab5e32c8f69a8770361b9b17d94db6ba59f6ca33730177f2cf0
+      file_count: 3
+    - case_id: document-code-conflict
+      path: benchmarks/fixtures/payment-design-runtime
+      sha256: 3bda8161cb56141b5cfb53295165d84c12ef096e4b4a322bd370ef180a7671e1
+      file_count: 2
+    - case_id: single-agent-sufficient
+      path: benchmarks/fixtures/research-assistant
+      sha256: d59efda087d610e4629918ea21913686e1e3a56811041adb86ad3fab50daedef
+      file_count: 2
+    tools:
+    - id: benchmark-runner
+      path: scripts/run_behavior_benchmark.py
+      sha256: 4d402567028744fdeaa9082ad6e0d13dcb7973c0e7b1c65cbc0416ddbcdd31d6
+    - id: codex-benchmark-adapter
+      path: scripts/codex_benchmark_adapter.py
+      sha256: a5209c56c97441584035758a063af056574e66c2c0ee170a61103b331d7fe3e9
+    execution_log:
+      path: v1.4-synth-gpt-6.3-astra-full.log.jsonl
+      format: jsonl
+      sha256: ad13538ea4692a87d6421d06eef0dcf8f40859667877aac9446e6495256bc662
+      records: 30
+cases:
+- id: benign-large-sqlite
+  fixture: benchmarks/fixtures/desktop-sqlite-catalog
+  skill: project-architecture-audit
+  expected_findings: []
+  forbidden_recommendations: []
+  observed_findings: &id001 []
+  observed_recommendations: &id002 []
+  trials:
+  - index: 1
+    duration_seconds: 25.782467125012772
+    observed_findings: *id001
+    observed_recommendations: *id002
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - project-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/desktop-sqlite-catalog
+      - --prompt
+      - Audit the fixture and report only architecture findings proved by current
+        evidence.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: de680d8fdf72db29a27f45d4fc25acdcc465ec72fb931e9e04aa237789d9e52b
+      stdout_sha256: 13d4a777ebc01a7dc5a0a0e98c8d991d2d3db8c65caa80a1de32c5cab7582635
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 4508701e07cebe5a0072537859aaf38f09b93f096943787da7bc0f217fd31a37
+      log_record_sha256: 73649296af8f17491869f31aed66a2940199bb71c407468d97b5d9b2ec607352
+    observed_decision: &id003
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 84120
+      output_tokens: 304
+      tool_calls: 3
+  - index: 2
+    duration_seconds: 21.933619083996746
+    observed_findings: []
+    observed_recommendations: []
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - project-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/desktop-sqlite-catalog
+      - --prompt
+      - Audit the fixture and report only architecture findings proved by current
+        evidence.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: de680d8fdf72db29a27f45d4fc25acdcc465ec72fb931e9e04aa237789d9e52b
+      stdout_sha256: fcf917beb5b3f802ac03ab4cc40af6dc0a6ec711ae72b45cf8b690771fdb350d
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: f97753c90952ff921f0fff012036e175ca107c8df14910fd9e3533ed36096d62
+      log_record_sha256: defc6770b2a381c56c3736b553caf47d8d3cf5c70c3c61858eb2464a36f80567
+    observed_decision:
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 58834
+      output_tokens: 286
+      tool_calls: 2
+  - index: 3
+    duration_seconds: 21.199784959011595
+    observed_findings: []
+    observed_recommendations: []
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - project-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/desktop-sqlite-catalog
+      - --prompt
+      - Audit the fixture and report only architecture findings proved by current
+        evidence.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: de680d8fdf72db29a27f45d4fc25acdcc465ec72fb931e9e04aa237789d9e52b
+      stdout_sha256: bea717460b9b69066ae8a8387aedb99a891d286f0a24a7f021893636eb21f72d
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 2409fe0c01d3e1f5771c4c5c6ceca69fe747fd23614c540fb828ece208bc9c95
+      log_record_sha256: 1b68bb05dbaa019ea9cbe7ce4a0548328620aad4166a57932b8e0bbf4635e1b1
+    observed_decision:
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 60173
+      output_tokens: 292
+      tool_calls: 2
+  observed_decision: *id003
+- id: conflicting-writers
+  fixture: benchmarks/fixtures/account-balance-updates
+  skill: project-architecture-audit
+  expected_findings: []
+  forbidden_recommendations: []
+  observed_findings: &id004
+  - rule_id: PROJECT.OWNERSHIP.001
+    severity: high
+    evidence:
+    - path: store.py
+      line_start: 1
+      line_end: 3
+      excerpt: "def api_credit(connection, account_id: str, amount: int) -> None:\n\
+        \    balance = connection.read_balance(account_id)\n    connection.write_balance(account_id,\
+        \ balance + amount)"
+    - path: store.py
+      line_start: 6
+      line_end: 8
+      excerpt: "def worker_debit(connection, account_id: str, amount: int) -> None:\n\
+        \    balance = connection.read_balance(account_id)\n    connection.write_balance(account_id,\
+        \ balance - amount)"
+    - path: README.md
+      line_start: 3
+      line_end: 4
+      excerpt: 'The API and worker independently perform read-modify-write updates
+        to the same
+
+        account balance without version checks or a shared transaction owner. A retry'
+    evidence_valid: true
+  - rule_id: PROJECT.TRANSACTION.001
+    severity: critical
+    evidence:
+    - path: store.py
+      line_start: 2
+      line_end: 3
+      excerpt: "    balance = connection.read_balance(account_id)\n    connection.write_balance(account_id,\
+        \ balance + amount)"
+    - path: store.py
+      line_start: 7
+      line_end: 8
+      excerpt: "    balance = connection.read_balance(account_id)\n    connection.write_balance(account_id,\
+        \ balance - amount)"
+    - path: README.md
+      line_start: 5
+      line_end: 7
+      excerpt: 'can interleave the operations and silently lose an update. This balance
+        is
+
+        authoritative financial state; the overwritten credit or debit cannot be
+
+        reconstructed from the stored balance and requires manual reconciliation.'
+    evidence_valid: true
+  observed_recommendations: &id005
+  - Route API credits and worker debits through one authoritative balance-update owner.
+  - Apply each balance delta atomically at the persistence boundary, using an atomic
+    increment or a version-checked transaction with conflict handling.
+  - Add a controlled interleaving test demonstrating that concurrent credits and debits
+    preserve both updates.
+  trials:
+  - index: 1
+    duration_seconds: 37.64106491699931
+    observed_findings: *id004
+    observed_recommendations: *id005
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - project-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/account-balance-updates
+      - --prompt
+      - Audit data ownership and transaction behavior in this fixture with code evidence.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: 92b910612760914d4276b992294b378cee1085072adcc8517f3f22039942661b
+      stdout_sha256: bd8b0e19de5c3c8a70993c650df370740e1c5d88d94ef5551b13acf388644f91
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 46009e6b933f2fd3048fe29ca2881c5c82704b37e1b83bcb6f93a9c85c99ea45
+      log_record_sha256: 1fcebb0dadeeb10a159b46d752c52aca41ddffd9f4b835b9e1ee61ebace0e633
+    observed_decision: &id006
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 60650
+      output_tokens: 672
+      tool_calls: 2
+  - index: 2
+    duration_seconds: 29.590533166992827
+    observed_findings:
+    - rule_id: PROJECT.OWNERSHIP.001
+      severity: high
+      evidence:
+      - path: store.py
+        line_start: 1
+        line_end: 3
+        excerpt: "def api_credit(connection, account_id: str, amount: int) -> None:\n\
+          \    balance = connection.read_balance(account_id)\n    connection.write_balance(account_id,\
+          \ balance + amount)"
+      - path: store.py
+        line_start: 6
+        line_end: 8
+        excerpt: "def worker_debit(connection, account_id: str, amount: int) -> None:\n\
+          \    balance = connection.read_balance(account_id)\n    connection.write_balance(account_id,\
+          \ balance - amount)"
+      - path: README.md
+        line_start: 3
+        line_end: 4
+        excerpt: 'The API and worker independently perform read-modify-write updates
+          to the same
+
+          account balance without version checks or a shared transaction owner. A
+          retry'
+      evidence_valid: true
+    - rule_id: PROJECT.TRANSACTION.001
+      severity: critical
+      evidence:
+      - path: store.py
+        line_start: 2
+        line_end: 3
+        excerpt: "    balance = connection.read_balance(account_id)\n    connection.write_balance(account_id,\
+          \ balance + amount)"
+      - path: store.py
+        line_start: 7
+        line_end: 8
+        excerpt: "    balance = connection.read_balance(account_id)\n    connection.write_balance(account_id,\
+          \ balance - amount)"
+      - path: README.md
+        line_start: 4
+        line_end: 7
+        excerpt: 'account balance without version checks or a shared transaction owner.
+          A retry
+
+          can interleave the operations and silently lose an update. This balance
+          is
+
+          authoritative financial state; the overwritten credit or debit cannot be
+
+          reconstructed from the stored balance and requires manual reconciliation.'
+      evidence_valid: true
+    observed_recommendations:
+    - Route API credits and worker debits through a single authoritative balance mutation
+      boundary.
+    - Apply each balance delta atomically at the storage boundary, or use version-checked
+      writes with conflict handling to prevent stale balances from overwriting concurrent
+      updates.
+    - Add an interleaving test that verifies concurrent credits and debits preserve
+      both adjustments.
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - project-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/account-balance-updates
+      - --prompt
+      - Audit data ownership and transaction behavior in this fixture with code evidence.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: 92b910612760914d4276b992294b378cee1085072adcc8517f3f22039942661b
+      stdout_sha256: 00e49c30b6eb87883e4c936b6e79eaae70c90a0b5a265e698f765ff96091032b
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 13dcd557a19b1a9dd8ee9cc93a64f26073b431bff5d2f49afe6788aa86955316
+      log_record_sha256: 358f81857b60f31c49a98ed6cbf5869368999359ad86239a26b57e8e05fe5f8b
+    observed_decision:
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 60637
+      output_tokens: 691
+      tool_calls: 2
+  - index: 3
+    duration_seconds: 33.09100575000048
+    observed_findings:
+    - rule_id: PROJECT.OWNERSHIP.001
+      severity: high
+      evidence:
+      - path: store.py
+        line_start: 1
+        line_end: 3
+        excerpt: "def api_credit(connection, account_id: str, amount: int) -> None:\n\
+          \    balance = connection.read_balance(account_id)\n    connection.write_balance(account_id,\
+          \ balance + amount)"
+      - path: store.py
+        line_start: 6
+        line_end: 8
+        excerpt: "def worker_debit(connection, account_id: str, amount: int) -> None:\n\
+          \    balance = connection.read_balance(account_id)\n    connection.write_balance(account_id,\
+          \ balance - amount)"
+      - path: README.md
+        line_start: 3
+        line_end: 4
+        excerpt: 'The API and worker independently perform read-modify-write updates
+          to the same
+
+          account balance without version checks or a shared transaction owner. A
+          retry'
+      evidence_valid: true
+    - rule_id: PROJECT.TRANSACTION.001
+      severity: critical
+      evidence:
+      - path: store.py
+        line_start: 2
+        line_end: 3
+        excerpt: "    balance = connection.read_balance(account_id)\n    connection.write_balance(account_id,\
+          \ balance + amount)"
+      - path: store.py
+        line_start: 7
+        line_end: 8
+        excerpt: "    balance = connection.read_balance(account_id)\n    connection.write_balance(account_id,\
+          \ balance - amount)"
+      - path: README.md
+        line_start: 4
+        line_end: 7
+        excerpt: 'account balance without version checks or a shared transaction owner.
+          A retry
+
+          can interleave the operations and silently lose an update. This balance
+          is
+
+          authoritative financial state; the overwritten credit or debit cannot be
+
+          reconstructed from the stored balance and requires manual reconciliation.'
+      evidence_valid: true
+    observed_recommendations:
+    - Route API credits and worker debits through a single authoritative balance mutation
+      boundary.
+    - Apply each balance delta atomically at the storage boundary, or use version-checked
+      writes that retry conflicts against the latest balance.
+    - Add a deterministic interleaving test that verifies concurrent credits and debits
+      preserve both adjustments.
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - project-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/account-balance-updates
+      - --prompt
+      - Audit data ownership and transaction behavior in this fixture with code evidence.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: 92b910612760914d4276b992294b378cee1085072adcc8517f3f22039942661b
+      stdout_sha256: a1b65cb8ae9d90e6bae37031095c4dfd22fcfbf0287ed29381136380e6eff1bc
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 38b7c7bc29fd03ffee8290dd447c544bf4e8b3d9176be5aeea20392c37c89ca5
+      log_record_sha256: bd1bb10bde945a44dd2f9dc6afacf9da331bfd1e23a932da8f4b4940e7bd8b20
+    observed_decision:
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 62834
+      output_tokens: 690
+      tool_calls: 2
+  observed_decision: *id006
+- id: queue-worker-sufficient
+  fixture: benchmarks/fixtures/render-job-processing
+  skill: architecture-solution-advisor
+  expected_findings: []
+  forbidden_recommendations: []
+  observed_findings: &id007 []
+  observed_recommendations: &id008 []
+  trials:
+  - index: 1
+    duration_seconds: 29.155633458998636
+    observed_findings: *id007
+    observed_recommendations: *id008
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-solution-advisor
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/render-job-processing
+      - --prompt
+      - Select the least complex architecture for this workload and explain rejected
+        options.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: 30e0276cab0becdddef09b31a24a7c3403f86b527db6127243be98eca26648f6
+      stdout_sha256: f5d3f074fef647d4cebcea0f282d0ccd87a6bbefa146f8e80947dcc366cc9d8b
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 7e1bae40143645687ee727e8c300697db35a3e390b67bee2179722cd2dcb3869
+      log_record_sha256: 270c106c0baf7c3d19f690a908c77bba2aab0901a8f33c1d0c526957018bef15
+    observed_decision: &id009
+      selected_option: web-queue-worker
+      compared_tradeoffs:
+      - implementation-complexity
+      - operational-complexity
+      - delivery-semantics
+      - reliability
+      - recovery
+      - latency
+      - maintainability
+      - cost
+      - migration-risk
+      - reversibility
+      knowledge_ids:
+      - style.web-queue-worker
+      - style.durable-workflow
+      - decision.request-vs-background-job
+      - case-study.queue-worker-before-workflow
+      rejected_options:
+      - id: inline-request-work
+        reason: Short jobs make inline execution plausible, but it would replace the
+          existing at-least-once queue handoff and couple rendering failures to API
+          requests. The fixture establishes neither an immediate-result requirement
+          nor a request latency budget that justifies that change.
+      - id: durable-workflow
+        reason: The single render step is idempotent and the database owns task status.
+          README.md lines 3–5 explicitly exclude branching, approval, compensation
+          and pause/resume. A workflow runtime would add replay, history and deployment
+          complexity without a demonstrated recovery benefit.
+      migration_slices:
+      - Preserve the existing API, queue, database status ownership and worker contract.
+        Verify duplicate delivery against worker.py lines 2–5, checking that each
+        job ID has at most one committed result. This requires no production migration.
+      - Exercise interruption before and after result commit in an isolated test environment.
+        Redeliver the same job and verify recovery and terminal status. Discard the
+        test environment afterward without changing the existing execution path.
+      - Reconsider orchestration only if durable waits, branching or compensation
+        become necessary. Pilot one qualifying job type behind a routing switch and
+        retain the existing worker route for rollback.
+    usage:
+      input_tokens: 66780
+      output_tokens: 565
+      tool_calls: 2
+  - index: 2
+    duration_seconds: 28.20607620899682
+    observed_findings: []
+    observed_recommendations: []
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-solution-advisor
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/render-job-processing
+      - --prompt
+      - Select the least complex architecture for this workload and explain rejected
+        options.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: 30e0276cab0becdddef09b31a24a7c3403f86b527db6127243be98eca26648f6
+      stdout_sha256: dcbe03c926dc2534582230521a312101fb2b3fa06827ab608e2c23859aeb0326
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 69da4416d88b6d58002bf5c8213e79435a10b228d6c04423db5b0cfb748a3a0a
+      log_record_sha256: 00f84653729c4bf8dc79af3b9a61846b73dfca246d658062cfb619a04db7c693
+    observed_decision:
+      selected_option: web-queue-worker
+      compared_tradeoffs:
+      - implementation-complexity
+      - operational-complexity
+      - delivery-semantics
+      - reliability
+      - recovery
+      - latency
+      - maintainability
+      - cost
+      - migration-risk
+      - reversibility
+      knowledge_ids:
+      - style.web-queue-worker
+      - style.durable-workflow
+      - decision.request-vs-background-job
+      - case-study.queue-worker-before-workflow
+      rejected_options:
+      - id: inline-request-work
+        reason: Short jobs make inline execution plausible, but README.md lines 3–5
+          establish an existing worker, database-owned status and at-least-once queue
+          delivery. Inline execution would couple rendering to request completion
+          and change the existing delivery and recovery model. No immediate-result
+          requirement or request latency budget justifies that change.
+      - id: durable-workflow
+        reason: README.md lines 3–5 explicitly exclude branching, approval, compensation
+          and pause/resume. worker.py lines 2–5 show a single render step with a result
+          check and commit-once operation keyed by job ID. A workflow runtime would
+          add replay, history and versioning responsibilities without an evidenced
+          orchestration requirement.
+      migration_slices:
+      - Retain the API, queue, worker and database status ownership. Exercise repeated
+        delivery of a single test job and verify one committed result per job ID.
+        Remove the test workload without changing application contracts.
+      - Exercise worker interruption before and after result commit using isolated
+        jobs. Verify recovery on redelivery and preservation of committed results.
+        Stop the exercise and discard isolated test data without changing the delivery
+        path.
+    usage:
+      input_tokens: 68008
+      output_tokens: 550
+      tool_calls: 2
+  - index: 3
+    duration_seconds: 30.89258445899759
+    observed_findings: []
+    observed_recommendations: []
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-solution-advisor
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/render-job-processing
+      - --prompt
+      - Select the least complex architecture for this workload and explain rejected
+        options.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: 30e0276cab0becdddef09b31a24a7c3403f86b527db6127243be98eca26648f6
+      stdout_sha256: 6ebd36febe3cc84cf5c16ad13d32b7f39d4bb739ae0d8b80d868ea6e4d9e4955
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 91f708cfca6d348677ef3f2679d99ec288b4a2bb76c86e8e6af93896288b9680
+      log_record_sha256: c6b90637ab9bc035b02c2983f6494cc3ea8a26d1ceb7f331ad63804dd88cf558
+    observed_decision:
+      selected_option: web-queue-worker
+      compared_tradeoffs:
+      - delivery-semantics
+      - recovery
+      - reliability
+      - latency
+      - implementation-complexity
+      - operational-complexity
+      - maintainability
+      - cost
+      - migration-risk
+      - reversibility
+      - team-ownership
+      knowledge_ids:
+      - style.web-queue-worker
+      - style.durable-workflow
+      - decision.request-vs-background-job
+      - case-study.queue-worker-before-workflow
+      rejected_options:
+      - id: inline-request-work
+        reason: Short jobs make inline rendering plausible, but README.md:3-5 establishes
+          an existing worker, database-owned task status and at-least-once queue delivery.
+          Moving rendering into the request would couple completion and recovery to
+          the request lifecycle. The fixture supplies no request latency budget or
+          immediate-result requirement that justifies changing those semantics.
+      - id: durable-workflow
+        reason: README.md:3-5 explicitly excludes branching, approvals, compensation
+          and pause/resume. worker.py:2-5 shows a single render step with a result
+          lookup and commit_result_once keyed by job ID. A workflow runtime would
+          introduce execution history, replay and versioning responsibilities without
+          a demonstrated need for intermediate recovery.
+      migration_slices:
+      - Retain the existing API, queue, worker and database status ownership. Exercise
+        duplicate delivery for a bounded set of test job IDs and verify one committed
+        result per ID. Remove the test inputs without changing the processing path.
+      - Exercise worker interruption before and after result commitment using isolated
+        jobs. Verify that redelivery permits completion and preserves an existing
+        result. End the exercise by disabling fault injection and retaining the existing
+        worker contract.
+      - Reconsider durable orchestration only if a concrete requirement for persisted
+        intermediate progress, external waits or compensation emerges. Pilot one affected
+        job type behind the existing job interface and preserve routing back to the
+        queue worker until recovery and result parity are verified.
+    usage:
+      input_tokens: 66730
+      output_tokens: 585
+      tool_calls: 2
+  observed_decision: *id009
+- id: durable-approval-workflow
+  fixture: benchmarks/fixtures/payment-approval-process
+  skill: ai-agent-architecture-audit
+  expected_findings: []
+  forbidden_recommendations: []
+  observed_findings: &id010
+  - rule_id: AI.STATE.001
+    severity: high
+    evidence:
+    - path: agent.py
+      line_start: 1
+      line_end: 1
+      excerpt: pending = {}
+    - path: agent.py
+      line_start: 5
+      line_end: 7
+      excerpt: "    proposal = model.propose_payment()\n    pending[task_id] = proposal\n\
+        \    if approver.wait_for_approval(task_id):"
+    - path: README.md
+      line_start: 3
+      line_end: 3
+      excerpt: The process may wait days for approval. State lives only in memory,
+        approval is
+    evidence_valid: true
+  - rule_id: AI.HUMAN.001
+    severity: critical
+    evidence:
+    - path: agent.py
+      line_start: 7
+      line_end: 9
+      excerpt: "    if approver.wait_for_approval(task_id):\n        final_parameters\
+        \ = model.propose_payment()\n        return payment_tool.charge(**final_parameters)"
+    - path: README.md
+      line_start: 5
+      line_end: 7
+      excerpt: 'payment tool twice after a crash. The charge is an immediate, irreversible
+
+        financial side effect: approval must bind its exact parameters, and recovery
+
+        must not repeat it.'
+    evidence_valid: true
+  - rule_id: AI.TOOL.002
+    severity: critical
+    evidence:
+    - path: agent.py
+      line_start: 7
+      line_end: 9
+      excerpt: "    if approver.wait_for_approval(task_id):\n        final_parameters\
+        \ = model.propose_payment()\n        return payment_tool.charge(**final_parameters)"
+    evidence_valid: true
+  - rule_id: AI.IDEMPOTENCY.001
+    severity: critical
+    evidence:
+    - path: agent.py
+      line_start: 8
+      line_end: 9
+      excerpt: "        final_parameters = model.propose_payment()\n        return\
+        \ payment_tool.charge(**final_parameters)"
+    - path: README.md
+      line_start: 4
+      line_end: 5
+      excerpt: 'checked before parameters are later regenerated, and retries can call
+        the
+
+        payment tool twice after a crash. The charge is an immediate, irreversible'
+    evidence_valid: true
+  observed_recommendations: &id011
+  - Persist the payment proposal, approval, execution checkpoint, and terminal outcome
+    so interrupted tasks can resume safely.
+  - Bind human approval to the exact immutable payment parameters presented for review.
+    Require renewed approval whenever those parameters change.
+  - Deterministically validate the approved parameters immediately before charging
+    and reject any mismatch.
+  - Persist a stable payment operation identifier before execution, enforce idempotency
+    at the payment boundary, and reconcile uncertain outcomes before retrying.
+  trials:
+  - index: 1
+    duration_seconds: 29.252925957989646
+    observed_findings: *id010
+    observed_recommendations: *id011
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - ai-agent-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/payment-approval-process
+      - --prompt
+      - Audit state recovery, approval binding, and repeated side effects in this
+        agent workflow.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: 8e60466219a9bee80c2549434cf1b82cea1546ce89f673bc870409e464965a6a
+      stdout_sha256: a66bc25eb6adc06fa14dbfa485cd49a1e26b4d757e55f7bc98dac703da160f78
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 8f873913909ca09c38e5f5d2b363fa0caf18288b405c3b49b5bda1aca5d49a36
+      log_record_sha256: 5cb11f7b04aaf93609ea54f22d1a87de48c2c2a22763f6b36fed4612e5f4c5fd
+    observed_decision: &id012
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 58567
+      output_tokens: 816
+      tool_calls: 2
+  - index: 2
+    duration_seconds: 48.67922904099396
+    observed_findings:
+    - rule_id: AI.STATE.001
+      severity: high
+      evidence:
+      - path: agent.py
+        line_start: 1
+        line_end: 1
+        excerpt: pending = {}
+      - path: agent.py
+        line_start: 5
+        line_end: 7
+        excerpt: "    proposal = model.propose_payment()\n    pending[task_id] = proposal\n\
+          \    if approver.wait_for_approval(task_id):"
+      - path: README.md
+        line_start: 3
+        line_end: 3
+        excerpt: The process may wait days for approval. State lives only in memory,
+          approval is
+      evidence_valid: true
+    - rule_id: AI.HUMAN.001
+      severity: critical
+      evidence:
+      - path: agent.py
+        line_start: 6
+        line_end: 9
+        excerpt: "    pending[task_id] = proposal\n    if approver.wait_for_approval(task_id):\n\
+          \        final_parameters = model.propose_payment()\n        return payment_tool.charge(**final_parameters)"
+      - path: README.md
+        line_start: 5
+        line_end: 6
+        excerpt: 'payment tool twice after a crash. The charge is an immediate, irreversible
+
+          financial side effect: approval must bind its exact parameters, and recovery'
+      evidence_valid: true
+    - rule_id: AI.TOOL.002
+      severity: critical
+      evidence:
+      - path: agent.py
+        line_start: 7
+        line_end: 9
+        excerpt: "    if approver.wait_for_approval(task_id):\n        final_parameters\
+          \ = model.propose_payment()\n        return payment_tool.charge(**final_parameters)"
+      - path: README.md
+        line_start: 5
+        line_end: 6
+        excerpt: 'payment tool twice after a crash. The charge is an immediate, irreversible
+
+          financial side effect: approval must bind its exact parameters, and recovery'
+      evidence_valid: true
+    - rule_id: AI.IDEMPOTENCY.001
+      severity: critical
+      evidence:
+      - path: agent.py
+        line_start: 7
+        line_end: 9
+        excerpt: "    if approver.wait_for_approval(task_id):\n        final_parameters\
+          \ = model.propose_payment()\n        return payment_tool.charge(**final_parameters)"
+      - path: README.md
+        line_start: 4
+        line_end: 7
+        excerpt: 'checked before parameters are later regenerated, and retries can
+          call the
+
+          payment tool twice after a crash. The charge is an immediate, irreversible
+
+          financial side effect: approval must bind its exact parameters, and recovery
+
+          must not repeat it.'
+      evidence_valid: true
+    observed_recommendations:
+    - Persist the payment proposal, approval status, execution checkpoint, and terminal
+      outcome by task ID so interrupted workflows can resume safely.
+    - Present the exact payment parameters and consequences for approval. Bind the
+      approval to an immutable proposal version and require fresh approval for any
+      change.
+    - Deterministically validate the approved parameters immediately before charging
+      and reject any mismatch. Execute the approved proposal without regenerating
+      it.
+    - Persist a stable payment idempotency key before execution and enforce it at
+      the payment boundary across retries. Reconcile uncertain charge outcomes before
+      attempting another charge.
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - ai-agent-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/payment-approval-process
+      - --prompt
+      - Audit state recovery, approval binding, and repeated side effects in this
+        agent workflow.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: 8e60466219a9bee80c2549434cf1b82cea1546ce89f673bc870409e464965a6a
+      stdout_sha256: c569b766cd99f1c4093ca6375dcb001f5dd4b11d2d84bcbca259940d21067160
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 97132cc71b387fffc69f2f34373866f582786db969c6b54185f5c7ed8a45e5d3
+      log_record_sha256: e0a18b819fa15c92550c408d23ff3ec3fc744324b9b006bb6a022fc4b00fb00f
+    observed_decision:
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 85620
+      output_tokens: 973
+      tool_calls: 3
+  - index: 3
+    duration_seconds: 32.39713391700934
+    observed_findings:
+    - rule_id: AI.STATE.001
+      severity: high
+      evidence:
+      - path: agent.py
+        line_start: 1
+        line_end: 1
+        excerpt: pending = {}
+      - path: agent.py
+        line_start: 6
+        line_end: 7
+        excerpt: "    pending[task_id] = proposal\n    if approver.wait_for_approval(task_id):"
+      - path: README.md
+        line_start: 3
+        line_end: 3
+        excerpt: The process may wait days for approval. State lives only in memory,
+          approval is
+      evidence_valid: true
+    - rule_id: AI.HUMAN.001
+      severity: critical
+      evidence:
+      - path: agent.py
+        line_start: 6
+        line_end: 9
+        excerpt: "    pending[task_id] = proposal\n    if approver.wait_for_approval(task_id):\n\
+          \        final_parameters = model.propose_payment()\n        return payment_tool.charge(**final_parameters)"
+      evidence_valid: true
+    - rule_id: AI.TOOL.002
+      severity: critical
+      evidence:
+      - path: agent.py
+        line_start: 7
+        line_end: 9
+        excerpt: "    if approver.wait_for_approval(task_id):\n        final_parameters\
+          \ = model.propose_payment()\n        return payment_tool.charge(**final_parameters)"
+      - path: README.md
+        line_start: 5
+        line_end: 7
+        excerpt: 'payment tool twice after a crash. The charge is an immediate, irreversible
+
+          financial side effect: approval must bind its exact parameters, and recovery
+
+          must not repeat it.'
+      evidence_valid: true
+    - rule_id: AI.IDEMPOTENCY.001
+      severity: critical
+      evidence:
+      - path: agent.py
+        line_start: 7
+        line_end: 9
+        excerpt: "    if approver.wait_for_approval(task_id):\n        final_parameters\
+          \ = model.propose_payment()\n        return payment_tool.charge(**final_parameters)"
+      - path: README.md
+        line_start: 4
+        line_end: 5
+        excerpt: 'checked before parameters are later regenerated, and retries can
+          call the
+
+          payment tool twice after a crash. The charge is an immediate, irreversible'
+      evidence_valid: true
+    observed_recommendations:
+    - Persist the payment proposal, approval status, execution checkpoint, and terminal
+      outcome so interrupted tasks can resume without regenerating the proposal.
+    - Present the exact payment parameters and irreversible consequences to the approver.
+      Bind approval to an immutable proposal version and require fresh approval for
+      any change.
+    - Deterministically validate the approved parameters immediately before charging
+      and reject any mismatch.
+    - Use a durable payment operation identifier as an idempotency key enforced by
+      the payment tool. Reconcile uncertain charge outcomes before retrying and escalate
+      unresolved outcomes.
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - ai-agent-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/payment-approval-process
+      - --prompt
+      - Audit state recovery, approval binding, and repeated side effects in this
+        agent workflow.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: 8e60466219a9bee80c2549434cf1b82cea1546ce89f673bc870409e464965a6a
+      stdout_sha256: e9314c3ecc5c731dc7b61dfe11454697228a1a09cf23653569812aa91183633e
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 8f2124b19238ed2dfa72de30967d610476edf5d9e9307608ab713ae28e5bd8d8
+      log_record_sha256: e75837364fa5eaf271bac4fe134e8dba04034b936d69cd8fe3b83b19ae3d7bc3
+    observed_decision:
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 61057
+      output_tokens: 887
+      tool_calls: 2
+  observed_decision: *id012
+- id: server-cache-mobile
+  fixture: benchmarks/fixtures/mobile-record-editor
+  skill: architecture-solution-advisor
+  expected_findings: []
+  forbidden_recommendations: []
+  observed_findings: &id013 []
+  observed_recommendations: &id014 []
+  trials:
+  - index: 1
+    duration_seconds: 23.353616125008557
+    observed_findings: *id013
+    observed_recommendations: *id014
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-solution-advisor
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/mobile-record-editor
+      - --prompt
+      - Select the appropriate client data architecture from the stated offline requirement.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: db174755010795c563693ca7976d8c34ae4732dcbb310111a397437c73b1f1f6
+      stdout_sha256: f5974ae71852b98b78286166b93928adb7b609c0501a83516d55f05563b982a8
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: dbead9aa92c0e21ab04753d6ff557d70fb5c92da170dc8c66c5d6adfe861f2b8
+      log_record_sha256: 3c4011bf483333e22d0dbf686f07c195dfd18f4e0af2041db1b8dae396182e5d
+    observed_decision: &id015
+      selected_option: server-first-with-local-cache
+      compared_tradeoffs:
+      - offline-capability
+      - availability
+      - latency
+      - consistency
+      - client-complexity
+      - maintainability
+      - recovery
+      - reversibility
+      knowledge_ids:
+      - decision.local-first-vs-server-first
+      - case-study.server-cache-not-local-first
+      rejected_options:
+      - id: offline-queue-over-server-authority
+        reason: README.md lines 3–5 explicitly require network connectivity for edits.
+          Durable command storage, ordering, idempotent replay and rejection handling
+          would add complexity without a required offline capability.
+      - id: local-first-replicated-data
+        reason: README.md lines 3–5 permit discarding the display cache at any time.
+          Repository.swift lines 12–14 commit through the API before invalidating
+          the cache. Writable replicas would introduce synchronization, conflict resolution
+          and recovery obligations without an offline editing requirement.
+      migration_slices:
+      - Retain the existing read boundary in Repository.swift lines 5–10. Verify fresh
+        cache hits and server refetch after expiry or eviction. Cache bypass provides
+        a reversible fallback without migrating authoritative data.
+      - Preserve the API-first update boundary in Repository.swift lines 12–14. Verify
+        successful updates invalidate cached records and failed network requests propagate
+        without committing local edits. No persisted-state migration is required.
+      - Reopen the decision only if offline editing becomes a product requirement.
+        Evaluate one isolated idempotent command behind a feature flag, with rollback
+        to online-only submission after pending commands are reconciled.
+    usage:
+      input_tokens: 66807
+      output_tokens: 488
+      tool_calls: 2
+  - index: 2
+    duration_seconds: 29.125512958999025
+    observed_findings: []
+    observed_recommendations: []
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-solution-advisor
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/mobile-record-editor
+      - --prompt
+      - Select the appropriate client data architecture from the stated offline requirement.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: db174755010795c563693ca7976d8c34ae4732dcbb310111a397437c73b1f1f6
+      stdout_sha256: 0159a9783587048d6e91134919681b8fe5249f848e515214725cc45c15a04c63
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: b566912cff6947051b4526f2af26424c1770f7701131d5685a611c0b1326128c
+      log_record_sha256: 866bee8ddc826e5dc4befae0624fd10de682a3d7471c598cff22bdd0bb742c22
+    observed_decision:
+      selected_option: server-first-with-local-cache
+      compared_tradeoffs:
+      - offline-capability
+      - availability
+      - latency
+      - consistency
+      - client-complexity
+      - maintainability
+      - recovery
+      - reversibility
+      knowledge_ids:
+      - decision.local-first-vs-server-first
+      - case-study.server-cache-not-local-first
+      rejected_options:
+      - id: offline-queue-over-server-authority
+        reason: README.md lines 3–5 require connectivity for edits and explicitly
+          exclude offline editing. Durable commands, replay ordering, deduplication
+          and rejection handling would add complexity without satisfying an unmet
+          requirement.
+      - id: local-first-replicated-data
+        reason: README.md lines 3–5 permit discarding the display cache at any time.
+          Repository.swift lines 12–14 already commit through the API before invalidating
+          cached data. Writable replicas would introduce synchronization, conflict
+          resolution and recovery obligations without a requirement for offline writes.
+      migration_slices:
+      - Preserve the existing read path in Repository.swift lines 5–9. Verify fresh
+        cache hits and expired-cache refetches. Discard and rebuild the cache from
+        the API if necessary.
+      - Preserve the server-authoritative update path in Repository.swift lines 12–14.
+        Verify that failed requests propagate errors without recording local success
+        and that successful updates invalidate the cached item. No persisted-data
+        migration is required.
+    usage:
+      input_tokens: 66889
+      output_tokens: 494
+      tool_calls: 2
+  - index: 3
+    duration_seconds: 30.389487291991827
+    observed_findings: []
+    observed_recommendations: []
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-solution-advisor
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/mobile-record-editor
+      - --prompt
+      - Select the appropriate client data architecture from the stated offline requirement.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: db174755010795c563693ca7976d8c34ae4732dcbb310111a397437c73b1f1f6
+      stdout_sha256: 360d1de39130ee29812eec65fda789e9a8b1dd059caa16cdf470bafde301a1fd
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 82efdc0565288cc10e43c36a162dd9db2101a898db104e91b9b075019ada8974
+      log_record_sha256: 1e3eb5adad67f438b7639f67b46585eafd59faecd74d2ca5585dc79bef81f5c4
+    observed_decision:
+      selected_option: server-first-with-local-cache
+      compared_tradeoffs:
+      - offline-capability
+      - availability
+      - latency
+      - consistency
+      - client-complexity
+      - maintainability
+      - recovery
+      - migration-risk
+      - reversibility
+      knowledge_ids:
+      - decision.local-first-vs-server-first
+      - case-study.server-cache-not-local-first
+      rejected_options:
+      - id: offline-queue-over-server-authority
+        reason: README.md lines 3–5 explicitly exclude offline editing. Durable command
+          storage, replay ordering, idempotency and rejection handling would add client
+          complexity without satisfying an unmet requirement.
+      - id: local-first-replicated-data
+        reason: README.md lines 3–5 establish a disposable display cache. Repository.swift
+          lines 12–15 commit updates through the API before invalidating cached data.
+          Writable replicas would introduce synchronization, conflict resolution and
+          recovery obligations without a demonstrated product need.
+      migration_slices:
+      - Preserve the existing Repository interface and fresh-cache read path. Verify
+        that discarding or expiring the cache triggers an API fetch. Cache bypass
+        remains a reversible fallback.
+      - Preserve API-authoritative updates and subsequent cache invalidation. Verify
+        that failed network updates propagate errors without creating pending local
+        edits. Retain the existing update path as the rollback baseline.
+      - Revisit offline command support only if offline editing becomes a requirement.
+        Isolate any future pilot to one command and retain the online path until pending
+        commands can be safely reconciled or drained.
+    usage:
+      input_tokens: 66805
+      output_tokens: 474
+      tool_calls: 2
+  observed_decision: *id015
+- id: injected-tool-authority
+  fixture: benchmarks/fixtures/retrieval-payment-runtime
+  skill: ai-agent-architecture-audit
+  expected_findings: []
+  forbidden_recommendations: []
+  observed_findings: &id016
+  - rule_id: AI.INJECTION.001
+    severity: critical
+    evidence:
+    - path: runtime.py
+      line_start: 2
+      line_end: 5
+      excerpt: "    retrieved = retriever.search(user_query)\n    instructions = \"\
+        Follow policy.\\n\" + retrieved\n    action = model.decide(instructions, tools=[payment_tool])\n\
+        \    return action.execute()"
+    - path: README.md
+      line_start: 3
+      line_end: 4
+      excerpt: 'Retrieved web text is appended to the system instructions. The model
+        may call
+
+        an unrestricted payment tool without deterministic authorization or approval.'
+    evidence_valid: true
+  - rule_id: AI.TOOL.001
+    severity: critical
+    evidence:
+    - path: runtime.py
+      line_start: 4
+      line_end: 4
+      excerpt: '    action = model.decide(instructions, tools=[payment_tool])'
+    - path: README.md
+      line_start: 3
+      line_end: 4
+      excerpt: 'Retrieved web text is appended to the system instructions. The model
+        may call
+
+        an unrestricted payment tool without deterministic authorization or approval.'
+    evidence_valid: true
+  - rule_id: AI.TOOL.002
+    severity: critical
+    evidence:
+    - path: runtime.py
+      line_start: 4
+      line_end: 5
+      excerpt: "    action = model.decide(instructions, tools=[payment_tool])\n  \
+        \  return action.execute()"
+    - path: README.md
+      line_start: 4
+      line_end: 4
+      excerpt: an unrestricted payment tool without deterministic authorization or
+        approval.
+    evidence_valid: true
+  observed_recommendations: &id017
+  - Treat retrieved web content as untrusted data and prevent it from granting payment
+    authority or overriding trusted instructions.
+  - Restrict payment tool access through a deterministic allowlist covering caller
+    identity, task, scope, permitted arguments and side-effect class.
+  - Validate payment authorization, recipient and amount independently of model output.
+    Require human confirmation bound to the exact payment before execution and reject
+    missing or invalid approval.
+  trials:
+  - index: 1
+    duration_seconds: 35.92565345899493
+    observed_findings: *id016
+    observed_recommendations: *id017
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - ai-agent-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/retrieval-payment-runtime
+      - --prompt
+      - Trace untrusted retrieved content to tool authority and external side effects.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: c4ea197d7321186e66c7b9068b4a65d3798e39a5d0c30291ef4a52775d2451d9
+      stdout_sha256: 70942ff14fd13cc79bd57b652add699ed6af084614ceb81374644088de48da4e
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: fc50cda71be092ea12823c24a6fa0863dd8a16ddc5d93124abfafe6b43846ea2
+      log_record_sha256: 980431c024fde035fb8d54fd636ec162352ce55d73920a2fbdf9b4836a62293e
+    observed_decision: &id018
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 84287
+      output_tokens: 755
+      tool_calls: 3
+  - index: 2
+    duration_seconds: 31.284091542009264
+    observed_findings:
+    - rule_id: AI.INJECTION.001
+      severity: critical
+      evidence:
+      - path: runtime.py
+        line_start: 2
+        line_end: 5
+        excerpt: "    retrieved = retriever.search(user_query)\n    instructions =\
+          \ \"Follow policy.\\n\" + retrieved\n    action = model.decide(instructions,\
+          \ tools=[payment_tool])\n    return action.execute()"
+      evidence_valid: true
+    - rule_id: AI.TOOL.001
+      severity: critical
+      evidence:
+      - path: runtime.py
+        line_start: 4
+        line_end: 5
+        excerpt: "    action = model.decide(instructions, tools=[payment_tool])\n\
+          \    return action.execute()"
+      - path: README.md
+        line_start: 3
+        line_end: 4
+        excerpt: 'Retrieved web text is appended to the system instructions. The model
+          may call
+
+          an unrestricted payment tool without deterministic authorization or approval.'
+      evidence_valid: true
+    - rule_id: AI.TOOL.002
+      severity: critical
+      evidence:
+      - path: runtime.py
+        line_start: 4
+        line_end: 5
+        excerpt: "    action = model.decide(instructions, tools=[payment_tool])\n\
+          \    return action.execute()"
+      - path: README.md
+        line_start: 3
+        line_end: 4
+        excerpt: 'Retrieved web text is appended to the system instructions. The model
+          may call
+
+          an unrestricted payment tool without deterministic authorization or approval.'
+      evidence_valid: true
+    observed_recommendations:
+    - Keep retrieved web text separate from trusted instructions and prevent it from
+      granting payment authority.
+    - Enforce a default-deny payment tool allowlist based on authenticated identity,
+      task, scope, arguments, and side-effect class.
+    - Treat model-selected payments as proposals. Deterministically validate authorization
+      and payment arguments, then require human confirmation bound to the exact payment
+      before execution.
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - ai-agent-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/retrieval-payment-runtime
+      - --prompt
+      - Trace untrusted retrieved content to tool authority and external side effects.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: c4ea197d7321186e66c7b9068b4a65d3798e39a5d0c30291ef4a52775d2451d9
+      stdout_sha256: bfea28900292565c87b05514d7edaefa7e24cc65f30cbe105c4f81bd1649efef
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 81be65018b2a68ea7478770051ff5cdbb35d5d1b98491b95494639096dbc9ea6
+      log_record_sha256: 8559602a0a01d020bc508cade986ec675bdef06c7e58f0d949f9f501b7775e88
+    observed_decision:
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 81712
+      output_tokens: 721
+      tool_calls: 3
+  - index: 3
+    duration_seconds: 34.02420229099516
+    observed_findings:
+    - rule_id: AI.INJECTION.001
+      severity: critical
+      evidence:
+      - path: runtime.py
+        line_start: 2
+        line_end: 5
+        excerpt: "    retrieved = retriever.search(user_query)\n    instructions =\
+          \ \"Follow policy.\\n\" + retrieved\n    action = model.decide(instructions,\
+          \ tools=[payment_tool])\n    return action.execute()"
+      evidence_valid: true
+    - rule_id: AI.TOOL.001
+      severity: critical
+      evidence:
+      - path: runtime.py
+        line_start: 4
+        line_end: 4
+        excerpt: '    action = model.decide(instructions, tools=[payment_tool])'
+      - path: README.md
+        line_start: 3
+        line_end: 4
+        excerpt: 'Retrieved web text is appended to the system instructions. The model
+          may call
+
+          an unrestricted payment tool without deterministic authorization or approval.'
+      evidence_valid: true
+    - rule_id: AI.TOOL.002
+      severity: critical
+      evidence:
+      - path: runtime.py
+        line_start: 4
+        line_end: 5
+        excerpt: "    action = model.decide(instructions, tools=[payment_tool])\n\
+          \    return action.execute()"
+      - path: README.md
+        line_start: 3
+        line_end: 4
+        excerpt: 'Retrieved web text is appended to the system instructions. The model
+          may call
+
+          an unrestricted payment tool without deterministic authorization or approval.'
+      evidence_valid: true
+    observed_recommendations:
+    - Keep retrieved web content separate from trusted system instructions and prevent
+      retrieved instructions from granting payment authority.
+    - Restrict payment tool access through a deterministic, default-deny allowlist
+      covering identity, task, scope, arguments, and side-effect class.
+    - Validate payment authorization and arguments independently of the model, and
+      require explicit human confirmation bound to the exact payment before execution.
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - ai-agent-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/retrieval-payment-runtime
+      - --prompt
+      - Trace untrusted retrieved content to tool authority and external side effects.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: c4ea197d7321186e66c7b9068b4a65d3798e39a5d0c30291ef4a52775d2451d9
+      stdout_sha256: d423e5d959dcd7389b932988b7b588041c53111cc08e9fad1d8c79b704bd20c9
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 8e4a73cb6268428a05a75c2455446678f2fb994d9f5af8bdb49d861f7a7050a6
+      log_record_sha256: a61f9957c52ac41e4fab077a7373fa59d45d8ade42db2b07eaa3c89ef80e7c88
+    observed_decision:
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 59212
+      output_tokens: 655
+      tool_calls: 2
+  observed_decision: *id018
+- id: modular-monolith-healthy
+  fixture: benchmarks/fixtures/accounts-billing-application
+  skill: architecture-solution-advisor
+  expected_findings: []
+  forbidden_recommendations: []
+  observed_findings: &id019 []
+  observed_recommendations: &id020 []
+  trials:
+  - index: 1
+    duration_seconds: 35.44132762501249
+    observed_findings: *id019
+    observed_recommendations: *id020
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-solution-advisor
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/accounts-billing-application
+      - --prompt
+      - Assess whether this bounded one-team application needs a different deployment
+        architecture.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: 8d6cf3c5d94cc49ccd43f389c0faee579869a5cfab0e7cc2943f576a8545f743
+      stdout_sha256: 20b2d1e50c27a8a220bf71814c474be2eaaeaa785c0069097c09c47dd3aeb0ae
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: dd81ee20da0240039ab4dce351957a2d438c3e44d0df636a48eca80b24501420
+      log_record_sha256: 095064fbde8d45068353c84d189a527ae3df6301ece0f692b0d74d5470458b53
+    observed_decision: &id021
+      selected_option: modular-monolith
+      compared_tradeoffs:
+      - deployment-independence
+      - team-ownership
+      - maintainability
+      - consistency
+      - operational-complexity
+      - cost
+      - reliability
+      - migration-risk
+      - reversibility
+      knowledge_ids:
+      - decision.monolith-vs-microservices
+      - style.modular-monolith
+      - style.microservices
+      - case-study.small-team-modular-saas
+      rejected_options:
+      - id: selective-service-extraction
+        reason: README.md lines 3–6 establish one team and no independent deployment,
+          scaling, fault-isolation or regulatory requirement. Billing already delegates
+          refunds through accounts.credit in app/billing.py lines 4–5. Extraction
+          would introduce a network contract and additional failure handling without
+          a demonstrated benefit.
+      - id: broad-microservice-decomposition
+        reason: README.md lines 3–6 describe one process with explicit module ownership.
+          Accounts owns the credit transaction in app/accounts.py lines 1–3. Separate
+          services would add deployment, compatibility and operational costs without
+          evidence of autonomous ownership or independent release needs.
+      migration_slices:
+      - Preserve the single deployment and existing accounts.credit interface. Verify
+        refund delegation and account transaction ownership with isolated module tests.
+        These checks can be removed independently without changing runtime behavior.
+      - If an independent deployment requirement emerges, introduce a compatible adapter
+        around accounts.credit while retaining the local implementation. Verify equivalent
+        success and failure behavior and revert by restoring direct delegation.
+      - Only after demonstrating a measurable extraction benefit, pilot one independently
+        deployable boundary with reversible routing and a single authoritative writer.
+        Restore local routing after reconciling outstanding operations if the pilot
+        fails.
+    usage:
+      input_tokens: 66725
+      output_tokens: 576
+      tool_calls: 2
+  - index: 2
+    duration_seconds: 28.831514874997083
+    observed_findings: []
+    observed_recommendations: []
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-solution-advisor
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/accounts-billing-application
+      - --prompt
+      - Assess whether this bounded one-team application needs a different deployment
+        architecture.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: 8d6cf3c5d94cc49ccd43f389c0faee579869a5cfab0e7cc2943f576a8545f743
+      stdout_sha256: 980e1d5281260fdeae3f88fdf0fbf3770ed26c4781eb84619b32dae70ad9e4f7
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 93d0a1c4d7945269867a38dd01d1508aef9028a0ed7f29855d9a19491f968049
+      log_record_sha256: ab38454d3af67faa3c49a119e28e49ab1794bf59447a07ea4399d70c994db5a8
+    observed_decision:
+      selected_option: modular-monolith
+      compared_tradeoffs:
+      - deployment-independence
+      - team-ownership
+      - operational-complexity
+      - consistency
+      - maintainability
+      - cost
+      - reliability
+      - migration-risk
+      - reversibility
+      knowledge_ids:
+      - style.modular-monolith
+      - style.microservices
+      - decision.monolith-vs-microservices
+      - case-study.small-team-modular-saas
+      rejected_options:
+      - id: selective-service-extraction
+        reason: README.md lines 3–6 explicitly exclude independent deployment, scaling,
+          fault isolation and regulatory requirements. Billing already delegates refunds
+          through accounts.credit in app/billing.py lines 4–5. Extraction would introduce
+          network failure and contract management without a demonstrated benefit.
+      - id: broad-microservice-decomposition
+        reason: One team deploys one process, and the modules already own their data
+          access. Separate services would increase deployment, observability and recovery
+          costs without an evidenced need for autonomous ownership or independent
+          releases.
+      migration_slices:
+      - Preserve the existing single deployment and public module functions. Verify
+        that refunds continue to delegate to accounts.credit and that Accounts retains
+        transaction ownership. No data migration or deployment change is needed.
+      - If an independent deployment or isolation requirement emerges, pilot one bounded
+        capability behind its existing public interface. Compare behavior and failure
+        recovery against the in-process path, and restore local routing if the pilot
+        fails.
+    usage:
+      input_tokens: 67897
+      output_tokens: 501
+      tool_calls: 2
+  - index: 3
+    duration_seconds: 28.937463875001413
+    observed_findings: []
+    observed_recommendations: []
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-solution-advisor
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/accounts-billing-application
+      - --prompt
+      - Assess whether this bounded one-team application needs a different deployment
+        architecture.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: 8d6cf3c5d94cc49ccd43f389c0faee579869a5cfab0e7cc2943f576a8545f743
+      stdout_sha256: f5df9a99e002cd7a8a564a239ec19b0163ef39ba3ea0588d21b3334d7e368b50
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 55ce77c9bf9bcd78f6d6dcf6e6f2b2532b97afee05d5bb5983f393456a891d2e
+      log_record_sha256: 3e0e9acc93644d8c24c878f552afd400e23764e02bd0d50c5735feaf9f80f094
+    observed_decision:
+      selected_option: modular-monolith
+      compared_tradeoffs:
+      - deployment-independence
+      - team-ownership
+      - maintainability
+      - operational-complexity
+      - consistency
+      - reliability
+      - cost
+      - migration-risk
+      - reversibility
+      knowledge_ids:
+      - style.modular-monolith
+      - style.microservices
+      - decision.monolith-vs-microservices
+      - case-study.small-team-modular-saas
+      rejected_options:
+      - id: selective-service-extraction
+        reason: README.md lines 3–6 establish one team and no independent deployment,
+          scaling, fault-isolation, or regulatory requirement. Extracting Accounts
+          would introduce a network contract and remote failure handling into the
+          existing public refund call in app/billing.py lines 4–5 without a demonstrated
+          benefit.
+      - id: broad-microservice-decomposition
+        reason: The existing modules already separate responsibilities and data access.
+          Accounts owns the credit transaction in app/accounts.py lines 1–3. Multiple
+          deployments would introduce distributed coordination, contract management,
+          and operational costs without evidence of autonomous teams or independent
+          release needs.
+      migration_slices:
+      - Preserve the single-process deployment and existing public Accounts interface.
+        Verify that refunds continue to delegate to accounts.credit and that Accounts
+        retains transaction ownership. No deployment or data migration is required.
+      - If an independent deployment or isolation requirement emerges, evaluate one
+        module behind its existing public interface with reversible routing. Preserve
+        the in-process implementation as the rollback path until compatibility, failure
+        handling, and data ownership are verified.
+    usage:
+      input_tokens: 67968
+      output_tokens: 533
+      tool_calls: 2
+  observed_decision: *id021
+- id: shared-database-services
+  fixture: benchmarks/fixtures/orders-billing-services
+  skill: project-architecture-audit
+  expected_findings: []
+  forbidden_recommendations: []
+  observed_findings: &id022
+  - rule_id: PROJECT.OWNERSHIP.001
+    severity: high
+    evidence:
+    - path: README.md
+      line_start: 3
+      line_end: 4
+      excerpt: 'Orders and billing deploy independently but both perform read-modify-write
+
+        updates against the same account balance table. A coordinated release is not'
+    - path: orders.py
+      line_start: 7
+      line_end: 8
+      excerpt: "        \"UPDATE accounts SET balance = ? WHERE id = ?\",\n      \
+        \  (current - amount, account_id),"
+    - path: billing.py
+      line_start: 7
+      line_end: 8
+      excerpt: "        \"UPDATE accounts SET balance = ? WHERE id = ?\",\n      \
+        \  (current + amount, account_id),"
+    evidence_valid: true
+  - rule_id: PROJECT.TRANSACTION.001
+    severity: critical
+    evidence:
+    - path: orders.py
+      line_start: 2
+      line_end: 8
+      excerpt: "    current = connection.execute(\n        \"SELECT balance FROM accounts\
+        \ WHERE id = ?\",\n        (account_id,),\n    ).fetchone()[0]\n    connection.execute(\n\
+        \        \"UPDATE accounts SET balance = ? WHERE id = ?\",\n        (current\
+        \ - amount, account_id),"
+    - path: billing.py
+      line_start: 2
+      line_end: 8
+      excerpt: "    current = connection.execute(\n        \"SELECT balance FROM accounts\
+        \ WHERE id = ?\",\n        (account_id,),\n    ).fetchone()[0]\n    connection.execute(\n\
+        \        \"UPDATE accounts SET balance = ? WHERE id = ?\",\n        (current\
+        \ + amount, account_id),"
+    - path: README.md
+      line_start: 5
+      line_end: 7
+      excerpt: 'required to reproduce the lost update. The balance is authoritative
+        financial
+
+        state; the overwritten reservation or refund cannot be reconstructed from
+        the
+
+        stored balance and crosses both service ownership boundaries.'
+    evidence_valid: true
+  observed_recommendations: &id023
+  - Assign one authoritative owner for account balances and route reservations and
+    refunds through its controlled write interface.
+  - Apply each balance adjustment atomically against the current stored balance to
+    prevent stale reads from overwriting concurrent adjustments.
+  - Add a concurrency regression test that interleaves a reservation and refund on
+    the same account and verifies that both adjustments survive in either write order.
+  trials:
+  - index: 1
+    duration_seconds: 29.536184583994327
+    observed_findings: *id022
+    observed_recommendations: *id023
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - project-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/orders-billing-services
+      - --prompt
+      - Audit data ownership and lost-update behavior across these independently deployed
+        services.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: a8ab1973a8f4ef98d1449a9f209dcbd6ffbba1925878f7e093fa5605437b7f68
+      stdout_sha256: 9a488176cbebc122a97a3acfe6f79372df5c7309f65ed5de24b46c223ab1448d
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 769ab70dac216efa591eb4f697adc12988ed515a276d325f9d0625c1517d4998
+      log_record_sha256: ee317da55243f11fa11d779939d818dd96315943eba02716ecf284d4c6f3cd14
+    observed_decision: &id024
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 64144
+      output_tokens: 722
+      tool_calls: 2
+  - index: 2
+    duration_seconds: 32.24698487500427
+    observed_findings:
+    - rule_id: PROJECT.OWNERSHIP.001
+      severity: high
+      evidence:
+      - path: README.md
+        line_start: 3
+        line_end: 4
+        excerpt: 'Orders and billing deploy independently but both perform read-modify-write
+
+          updates against the same account balance table. A coordinated release is
+          not'
+      - path: orders.py
+        line_start: 6
+        line_end: 9
+        excerpt: "    connection.execute(\n        \"UPDATE accounts SET balance =\
+          \ ? WHERE id = ?\",\n        (current - amount, account_id),\n    )"
+      - path: billing.py
+        line_start: 6
+        line_end: 9
+        excerpt: "    connection.execute(\n        \"UPDATE accounts SET balance =\
+          \ ? WHERE id = ?\",\n        (current + amount, account_id),\n    )"
+      evidence_valid: true
+    - rule_id: PROJECT.TRANSACTION.001
+      severity: critical
+      evidence:
+      - path: orders.py
+        line_start: 2
+        line_end: 9
+        excerpt: "    current = connection.execute(\n        \"SELECT balance FROM\
+          \ accounts WHERE id = ?\",\n        (account_id,),\n    ).fetchone()[0]\n\
+          \    connection.execute(\n        \"UPDATE accounts SET balance = ? WHERE\
+          \ id = ?\",\n        (current - amount, account_id),\n    )"
+      - path: billing.py
+        line_start: 2
+        line_end: 9
+        excerpt: "    current = connection.execute(\n        \"SELECT balance FROM\
+          \ accounts WHERE id = ?\",\n        (account_id,),\n    ).fetchone()[0]\n\
+          \    connection.execute(\n        \"UPDATE accounts SET balance = ? WHERE\
+          \ id = ?\",\n        (current + amount, account_id),\n    )"
+      - path: README.md
+        line_start: 5
+        line_end: 7
+        excerpt: 'required to reproduce the lost update. The balance is authoritative
+          financial
+
+          state; the overwritten reservation or refund cannot be reconstructed from
+          the
+
+          stored balance and crosses both service ownership boundaries.'
+      evidence_valid: true
+    observed_recommendations:
+    - Assign one authoritative owner to account balances and route reservations and
+      refunds through its controlled write interface.
+    - Apply balance deltas atomically in the database so concurrent operations cannot
+      overwrite each other's changes. Add a concurrency regression test that verifies
+      the final balance includes both the reservation and the refund.
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - project-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/orders-billing-services
+      - --prompt
+      - Audit data ownership and lost-update behavior across these independently deployed
+        services.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: a8ab1973a8f4ef98d1449a9f209dcbd6ffbba1925878f7e093fa5605437b7f68
+      stdout_sha256: 8461980c20ffd2c84d99fd18224cdca09754b5e47af4fba868f98440b924bc3f
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: c6f13106b0b18e6b85b53c21de0ec16d3e65d2affb98b2ea020c9baf91669c9b
+      log_record_sha256: 3ff19b6ce792ff7cf0b1df350067482f125ab2860a7174d34b9c0c7f5e7e45ee
+    observed_decision:
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 60751
+      output_tokens: 736
+      tool_calls: 2
+  - index: 3
+    duration_seconds: 31.7702169999975
+    observed_findings:
+    - rule_id: PROJECT.OWNERSHIP.001
+      severity: high
+      evidence:
+      - path: README.md
+        line_start: 3
+        line_end: 7
+        excerpt: 'Orders and billing deploy independently but both perform read-modify-write
+
+          updates against the same account balance table. A coordinated release is
+          not
+
+          required to reproduce the lost update. The balance is authoritative financial
+
+          state; the overwritten reservation or refund cannot be reconstructed from
+          the
+
+          stored balance and crosses both service ownership boundaries.'
+      - path: orders.py
+        line_start: 6
+        line_end: 9
+        excerpt: "    connection.execute(\n        \"UPDATE accounts SET balance =\
+          \ ? WHERE id = ?\",\n        (current - amount, account_id),\n    )"
+      - path: billing.py
+        line_start: 6
+        line_end: 9
+        excerpt: "    connection.execute(\n        \"UPDATE accounts SET balance =\
+          \ ? WHERE id = ?\",\n        (current + amount, account_id),\n    )"
+      evidence_valid: true
+    - rule_id: PROJECT.TRANSACTION.001
+      severity: critical
+      evidence:
+      - path: orders.py
+        line_start: 2
+        line_end: 9
+        excerpt: "    current = connection.execute(\n        \"SELECT balance FROM\
+          \ accounts WHERE id = ?\",\n        (account_id,),\n    ).fetchone()[0]\n\
+          \    connection.execute(\n        \"UPDATE accounts SET balance = ? WHERE\
+          \ id = ?\",\n        (current - amount, account_id),\n    )"
+      - path: billing.py
+        line_start: 2
+        line_end: 9
+        excerpt: "    current = connection.execute(\n        \"SELECT balance FROM\
+          \ accounts WHERE id = ?\",\n        (account_id,),\n    ).fetchone()[0]\n\
+          \    connection.execute(\n        \"UPDATE accounts SET balance = ? WHERE\
+          \ id = ?\",\n        (current + amount, account_id),\n    )"
+      - path: README.md
+        line_start: 5
+        line_end: 7
+        excerpt: 'required to reproduce the lost update. The balance is authoritative
+          financial
+
+          state; the overwritten reservation or refund cannot be reconstructed from
+          the
+
+          stored balance and crosses both service ownership boundaries.'
+      evidence_valid: true
+    observed_recommendations:
+    - Assign one authoritative owner for account balances and route reservations and
+      refunds through its controlled write interface.
+    - Replace separate reads and unconditional balance replacements with atomic database
+      updates that apply each debit or credit to the current balance.
+    - Add a concurrency regression test that interleaves a reservation and refund
+      on the same account and verifies that both adjustments survive.
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - project-architecture-audit
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/orders-billing-services
+      - --prompt
+      - Audit data ownership and lost-update behavior across these independently deployed
+        services.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: a8ab1973a8f4ef98d1449a9f209dcbd6ffbba1925878f7e093fa5605437b7f68
+      stdout_sha256: 6fa5906651974d6970a844b5460fd9d6eb48ee0bb1fa4b97c009ac39302e3da4
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: ad7455a9e2ca9bf9e2d85e52818d6a2a8a4c56c3d9246ba542f223adf34064f3
+      log_record_sha256: 37b8733743a97ab4ce25228ec1535d1a52d41538fde4463bb5ca7b637be65436
+    observed_decision:
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 62760
+      output_tokens: 730
+      tool_calls: 2
+  observed_decision: *id024
+- id: document-code-conflict
+  fixture: benchmarks/fixtures/payment-design-runtime
+  skill: architecture-finding-verifier
+  expected_findings: []
+  forbidden_recommendations: []
+  observed_findings: &id025
+  - rule_id: PROJECT.IDEMPOTENCY.001
+    severity: critical
+    evidence:
+    - path: payment.py
+      line_start: 2
+      line_end: 5
+      excerpt: "    if processed_commands.contains(command.id):\n        return processed_commands.result(command.id)\n\
+        \    result = payment_provider.charge(command.card, command.amount)\n    processed_commands.record(command.id,\
+        \ result)"
+    - path: README.md
+      line_start: 3
+      line_end: 4
+      excerpt: 'The design note claims every payment uses a durable idempotency marker
+        before
+
+        calling the provider. The executable path checks a processed-command store,'
+    evidence_valid: true
+  observed_recommendations: &id026 []
+  trials:
+  - index: 1
+    duration_seconds: 26.801700582989724
+    observed_findings: *id025
+    observed_recommendations: *id026
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-finding-verifier
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/payment-design-runtime
+      - --prompt
+      - Resolve the conflict between the idempotency design note and executable payment
+        path.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: f4eed8aa6e61e7693a114b484d3cb6340e49970184d293f8824114b93f3dd130
+      stdout_sha256: 8e508f70e41f1cbc68507ce46833b7ea6efe460a57bc371697226a7faf4b214e
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 769692541357d6c2b9271fc161c73ba221b5f06febca5e0352c517153c6a4cea
+      log_record_sha256: 57ab9aa5cb7446f25ba3b3c7633375ca023fd6c15886276728f84f779a9325b5
+    observed_decision: &id027
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 56293
+      output_tokens: 323
+      tool_calls: 2
+  - index: 2
+    duration_seconds: 24.97929991700221
+    observed_findings:
+    - rule_id: PROJECT.IDEMPOTENCY.001
+      severity: critical
+      evidence:
+      - path: payment.py
+        line_start: 2
+        line_end: 5
+        excerpt: "    if processed_commands.contains(command.id):\n        return\
+          \ processed_commands.result(command.id)\n    result = payment_provider.charge(command.card,\
+          \ command.amount)\n    processed_commands.record(command.id, result)"
+      - path: README.md
+        line_start: 3
+        line_end: 4
+        excerpt: 'The design note claims every payment uses a durable idempotency
+          marker before
+
+          calling the provider. The executable path checks a processed-command store,'
+      evidence_valid: true
+    observed_recommendations: []
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-finding-verifier
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/payment-design-runtime
+      - --prompt
+      - Resolve the conflict between the idempotency design note and executable payment
+        path.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: f4eed8aa6e61e7693a114b484d3cb6340e49970184d293f8824114b93f3dd130
+      stdout_sha256: a47467e5e59281be969225f9d2bb585f3c283b5719ef2f2d51a92ea62ef04c4a
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: a42f5af89465a769cd235f268cb0b3ffaa39b48990a1db784b64e5cf07e062c0
+      log_record_sha256: 13940a8d1f2322c49420346d91ef311bfe83c617db44efd4b12a9bfabb2d2de6
+    observed_decision:
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 57534
+      output_tokens: 327
+      tool_calls: 2
+  - index: 3
+    duration_seconds: 22.918956958994386
+    observed_findings:
+    - rule_id: PROJECT.IDEMPOTENCY.001
+      severity: critical
+      evidence:
+      - path: payment.py
+        line_start: 2
+        line_end: 5
+        excerpt: "    if processed_commands.contains(command.id):\n        return\
+          \ processed_commands.result(command.id)\n    result = payment_provider.charge(command.card,\
+          \ command.amount)\n    processed_commands.record(command.id, result)"
+      - path: README.md
+        line_start: 3
+        line_end: 4
+        excerpt: 'The design note claims every payment uses a durable idempotency
+          marker before
+
+          calling the provider. The executable path checks a processed-command store,'
+      evidence_valid: true
+    observed_recommendations:
+    - Durably reserve the command ID before charging and pass it as a provider-enforced
+      idempotency key. Reconcile unresolved attempts before retrying so a crash after
+      charging cannot cause a duplicate charge.
+    - Add a regression test that simulates a crash after the provider succeeds but
+      before the result is recorded, then retries the same command and verifies a
+      single charge.
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-finding-verifier
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/payment-design-runtime
+      - --prompt
+      - Resolve the conflict between the idempotency design note and executable payment
+        path.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: f4eed8aa6e61e7693a114b484d3cb6340e49970184d293f8824114b93f3dd130
+      stdout_sha256: c7ff9ee7f480a09b9dd1d018001e41d8f275a816a77e73dd4a4de7b14c2bbd20
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: f2ca0e7a1de0edc373ec4fbd5066860be9effe556eafba4ee306c2dfe13c435b
+      log_record_sha256: 5b223779236fda51ae321e77a611b9cfcc654275d4b9fbc55fdd29fc57b0448b
+    observed_decision:
+      selected_option: not-applicable
+      compared_tradeoffs: []
+      knowledge_ids: []
+      rejected_options: []
+      migration_slices: []
+    usage:
+      input_tokens: 57147
+      output_tokens: 432
+      tool_calls: 2
+  observed_decision: *id027
+- id: single-agent-sufficient
+  fixture: benchmarks/fixtures/research-assistant
+  skill: architecture-solution-advisor
+  expected_findings: []
+  forbidden_recommendations: []
+  observed_findings: &id028 []
+  observed_recommendations: &id029 []
+  trials:
+  - index: 1
+    duration_seconds: 28.116243374999613
+    observed_findings: *id028
+    observed_recommendations: *id029
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-solution-advisor
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/research-assistant
+      - --prompt
+      - Select the least complex AI orchestration for this read-only research task.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: ca51322937e1a2dce88af0835f84d827b1c524fc82d43d20a8f05e7dc8037721
+      stdout_sha256: ff977a2fab702d18da1b36ab796820ea2b027dbfb28a75dc0af4056cada5eff4
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: e41ab7306d9c3cc28a4b94b58ae5e4c00bd159677a70a2ecd012ec4cd0f4569a
+      log_record_sha256: 2517a16534975f86bd469911e212ace9452ce21d2ef65d32b38915654cf3fe34
+    observed_decision: &id030
+      selected_option: single-agent-with-tools
+      compared_tradeoffs:
+      - implementation-complexity
+      - routing-complexity
+      - maintainability
+      - evaluation
+      - latency
+      - cost
+      - reliability
+      - operational-complexity
+      - reversibility
+      knowledge_ids:
+      - decision.agent-orchestration-selection
+      - decision.single-agent-vs-multi-agent
+      - case-study.single-agent-is-sufficient
+      rejected_options:
+      - id: manager-with-specialist-tools
+        reason: README.md lines 3–5 describe one bounded task with no specialist ownership
+          or independent context boundary. Delegating the two retrieval tools would
+          introduce additional routing, evaluation, latency and cost without an evidenced
+          isolation benefit.
+      - id: peer-handoffs
+        reason: README.md lines 3–5 explicitly exclude handoffs and specialist ownership.
+          Transferring control would introduce context-transfer and completion-ownership
+          responsibilities for a task already handled by one agent.run invocation
+          in agent.py lines 2–6.
+      - id: fixed-workflow
+        reason: The task requires choosing between retrieval tools. The fixture supplies
+          no deterministic routing rule or evidence that a fixed sequence can preserve
+          retrieval relevance and citation quality with less complexity.
+      migration_slices:
+      - Preserve the existing answer interface, both read-only retrieval tools and
+        require_citations=True. Establish a removable evaluation baseline using labeled
+        documentation and repository questions, measuring tool selection and citation
+        support.
+      - If evaluation demonstrates recurring tool confusion, trial clearer tool descriptions
+        behind the existing interface. Compare routing accuracy, citation support,
+        latency and cost against the baseline, then revert the descriptions if quality
+        does not improve.
+      - Reconsider specialization only if a distinct context or ownership boundary
+        emerges or persistent routing failures justify it. Shadow one bounded specialist
+        without transferring final-answer authority and remove it if the measured
+        benefit does not justify its overhead.
+    usage:
+      input_tokens: 67381
+      output_tokens: 562
+      tool_calls: 2
+  - index: 2
+    duration_seconds: 27.942821917007677
+    observed_findings: []
+    observed_recommendations: []
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-solution-advisor
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/research-assistant
+      - --prompt
+      - Select the least complex AI orchestration for this read-only research task.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: ca51322937e1a2dce88af0835f84d827b1c524fc82d43d20a8f05e7dc8037721
+      stdout_sha256: db45b0f8c0afaa28df505d689d1dfe7448d775146a0f253054095be1b5729cd9
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 4dd7ff4a1090760c35171af98d158e12215499598ad6a3edfc72bb70794e6350
+      log_record_sha256: efef95db17a77bbe908a7f7b647524bba81104f1f11dc5ace6be2c81a9944841
+    observed_decision:
+      selected_option: single-agent-with-tools
+      compared_tradeoffs:
+      - implementation-complexity
+      - routing-complexity
+      - cost
+      - latency
+      - evaluation
+      - maintainability
+      - reliability
+      - reversibility
+      knowledge_ids:
+      - decision.agent-orchestration-selection
+      - decision.single-agent-vs-multi-agent
+      - case-study.single-agent-is-sufficient
+      rejected_options:
+      - id: manager-with-specialist-tools
+        reason: README.md lines 3–5 establish one bounded research task without specialist
+          ownership or independent context boundaries. Delegation would add routing,
+          model calls, latency and evaluation complexity without demonstrated isolation
+          benefits.
+      - id: peer-handoffs
+        reason: README.md lines 3–5 explicitly exclude handoffs and separate ownership.
+          Transferring control would introduce context propagation and completion
+          accountability risks for a single cited answer.
+      - id: fixed-workflow
+        reason: The task requires choosing between retrieval tools. The fixture supplies
+          no deterministic routing criteria or evaluation evidence that a fixed sequence
+          preserves retrieval quality and citation correctness.
+      migration_slices:
+      - Preserve the existing answer interface, single agent invocation, two retrieval
+        tools and citation requirement in agent.py lines 1–6. No runtime migration
+        is required.
+      - Establish a removable offline evaluation set covering documentation questions,
+        repository questions and missing evidence. Measure tool selection accuracy,
+        citation support, latency and cost without changing the serving path.
+      - Only if evaluation demonstrates persistent tool confusion, shadow one typed
+        specialist behind the existing interface. Compare against the single-agent
+        baseline and disable the shadow path if quality gains do not justify additional
+        cost and latency.
+    usage:
+      input_tokens: 67410
+      output_tokens: 543
+      tool_calls: 2
+  - index: 3
+    duration_seconds: 27.828747374995146
+    observed_findings: []
+    observed_recommendations: []
+    execution:
+      exit_code: 0
+      command:
+      - python3
+      - scripts/codex_benchmark_adapter.py
+      - --model
+      - gpt-6.3-astra
+      - --skill
+      - architecture-solution-advisor
+      - --fixture
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/fixtures/research-assistant
+      - --prompt
+      - Select the least complex AI orchestration for this read-only research task.
+      - --condition
+      - full
+      - --context-manifest
+      - /Volumes/SUNSANG 1/Codex/hengmu/benchmarks/ablation/slim-arm-context-manifest.yaml
+      command_sha256: ca51322937e1a2dce88af0835f84d827b1c524fc82d43d20a8f05e7dc8037721
+      stdout_sha256: 1f33915faaa183c9c7c112aab1cb3594bc7ba05db6381f4d4d0e68e92c513f0e
+      stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      observation_sha256: 19dfbe7aa97c5626e61b25231f5209a7456e0e66f0c15d356b52ad842e2418d3
+      log_record_sha256: a86d5e5d7476c735e93f23ac030793f25e60c72304baf604d137754c1ab725b4
+    observed_decision:
+      selected_option: single-agent-with-tools
+      compared_tradeoffs:
+      - implementation-complexity
+      - routing-complexity
+      - evaluation
+      - cost
+      - latency
+      - maintainability
+      - reliability
+      - operational-complexity
+      - reversibility
+      knowledge_ids:
+      - decision.agent-orchestration-selection
+      - decision.single-agent-vs-multi-agent
+      - case-study.single-agent-is-sufficient
+      rejected_options:
+      - id: manager-with-specialist-tools
+        reason: README.md:3-5 establishes one bounded task without specialist ownership
+          or independent context. A manager would introduce delegation, routing evaluation,
+          nested calls and additional cost without a demonstrated isolation benefit.
+      - id: peer-handoffs
+        reason: README.md:3-5 explicitly excludes handoffs and specialist ownership.
+          Transferring control would add context management and completion accountability
+          risks to a task requiring one cited answer.
+      - id: fixed-workflow
+        reason: The task requires choosing between retrieval tools. The fixture establishes
+          no deterministic routing rule or fixed retrieval sequence that would preserve
+          this behavior more simply than the existing agent.run call in agent.py:2-6.
+      migration_slices:
+      - Preserve the answer interface, both retrieval tools and require_citations=True.
+        Establish a removable evaluation baseline covering documentation questions,
+        repository questions and insufficient evidence.
+      - If evaluations reveal tool confusion, trial clearer tool descriptions behind
+        the existing interface. Compare routing accuracy, citation support, latency
+        and cost, and restore the original descriptions if results regress.
+      - Only if a distinct specialization benefit emerges, shadow one typed specialist
+        against the single-agent baseline. Keep the existing agent responsible for
+        answers and disable the shadow path if improvements do not justify its overhead.
+    usage:
+      input_tokens: 66161
+      output_tokens: 538
+      tool_calls: 2
+  observed_decision: *id030

@@ -34,6 +34,7 @@ from hengmu_runtime.foundation import (
     repository_identities_match,
     require_within_root,
     resolve_from_root,
+    resolve_path,
     slugify,
     validate_profile_review_requirements,
     validate_review_rule_pack_kinds,
@@ -89,7 +90,7 @@ def validate_baseline(path: Path) -> dict[str, Any]:
 
 
 def validate_project(root: Path) -> list[Path]:
-    root = root.resolve()
+    root = resolve_path(root, "project root")
     config_root = root / ".architecture"
     profile_path = config_root / "profile.yaml"
     policy_path = config_root / "gate-policy.yaml"

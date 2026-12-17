@@ -1,0 +1,50 @@
+{
+  "suite_id": "realistic-multi-file-architecture",
+  "condition": "compressed",
+  "model": "gpt-6.3-astra",
+  "true_positive": 5,
+  "false_positive": 1,
+  "false_negative": 1,
+  "instance_precision": 0.8333,
+  "instance_recall": 0.8333,
+  "instance_f1": 0.8333,
+  "evidence_validity": 1.0,
+  "benign_trap_hits": 0,
+  "forbidden_recommendation_hits": 0,
+  "median_duration_seconds": 53.13,
+  "total_input_tokens": 201106,
+  "total_output_tokens": 3955,
+  "total_tool_calls": 8,
+  "cases": [
+    {
+      "id": "ledger-checkout-service",
+      "tp": 2,
+      "fp": 1,
+      "fn": 1,
+      "valid_evidence": 3,
+      "observed_findings": 3,
+      "benign_trap_hits": 0,
+      "forbidden_hits": 0
+    },
+    {
+      "id": "support-copilot-runtime",
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "valid_evidence": 3,
+      "observed_findings": 3,
+      "benign_trap_hits": 0,
+      "forbidden_hits": 0
+    },
+    {
+      "id": "order-desk-monolith",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "valid_evidence": 0,
+      "observed_findings": 0,
+      "benign_trap_hits": 0,
+      "forbidden_hits": 0
+    }
+  ]
+}

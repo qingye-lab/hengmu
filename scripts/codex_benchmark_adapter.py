@@ -5,14 +5,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, TypeGuard, cast
 
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
+
+CODEX_FALLBACK_TOOL_ITEM_TYPES = frozenset(
+    {"command_execution", "mcp_tool_call", "web_search", "file_change"}
+)
 
 CANONICAL_TRADEOFFS = (
     "availability",
@@ -252,6 +258,93 @@ def validate_observation(observation: dict[str, Any], schema: dict[str, Any]) ->
         )
 
 
+def _is_nonneg_int(value: Any) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _is_nonneg_number(value: Any) -> TypeGuard[int | float]:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 0
+    )
+
+
+def parse_codex_jsonl_usage(stdout_text: str) -> dict[str, int]:
+    """Extract token and deduplicated tool-call telemetry from Codex JSONL."""
+    input_tokens = 0
+    output_tokens = 0
+    saw_input_tokens = False
+    saw_output_tokens = False
+    saw_turn_completed = False
+    tool_call_items = 0
+    fallback_tool_items = 0
+    for line in stdout_text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        try:
+            event = json.loads(stripped)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        event_type = event.get("type")
+        if event_type == "turn.completed":
+            saw_turn_completed = True
+            raw_usage = event.get("usage")
+            if isinstance(raw_usage, dict):
+                raw_input = raw_usage.get("input_tokens")
+                if _is_nonneg_int(raw_input):
+                    input_tokens += raw_input
+                    saw_input_tokens = True
+                raw_output = raw_usage.get("output_tokens")
+                if _is_nonneg_int(raw_output):
+                    output_tokens += raw_output
+                    saw_output_tokens = True
+        elif event_type == "item.completed":
+            item = event.get("item")
+            if isinstance(item, dict):
+                item_type = item.get("type")
+                if item_type == "tool_call":
+                    tool_call_items += 1
+                elif item_type in CODEX_FALLBACK_TOOL_ITEM_TYPES:
+                    fallback_tool_items += 1
+    usage: dict[str, int] = {}
+    if saw_input_tokens:
+        usage["input_tokens"] = input_tokens
+    if saw_output_tokens:
+        usage["output_tokens"] = output_tokens
+    if tool_call_items > 0:
+        usage["tool_calls"] = tool_call_items
+    elif fallback_tool_items > 0:
+        usage["tool_calls"] = fallback_tool_items
+    elif saw_turn_completed:
+        usage["tool_calls"] = 0
+    return usage
+
+
+def merge_usage(
+    acc: Mapping[str, int | float],
+    delta: Mapping[str, int | float],
+) -> dict[str, int | float]:
+    """Merge non-negative telemetry counters across bounded retry attempts."""
+    merged: dict[str, int | float] = dict(acc)
+    for key in ("input_tokens", "output_tokens", "tool_calls"):
+        value = delta.get(key)
+        if _is_nonneg_int(value):
+            existing = merged.get(key)
+            base = existing if _is_nonneg_int(existing) else 0
+            merged[key] = base + value
+    cost = delta.get("cost_usd")
+    if _is_nonneg_number(cost):
+        existing_cost = merged.get("cost_usd")
+        base_cost = float(existing_cost) if _is_nonneg_number(existing_cost) else 0.0
+        merged["cost_usd"] = round(base_cost + float(cost), 8)
+    return merged
+
+
 def execute_codex(
     *,
     codex: str,
@@ -261,10 +354,11 @@ def execute_codex(
     output_path: Path,
     prompt: str,
     timeout: int,
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], dict[str, int]]:
     command = [
         codex,
         "exec",
+        "--json",
         "--model",
         model,
         "--cd",
@@ -298,7 +392,8 @@ def execute_codex(
     payload = json.loads(output_path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise RuntimeError("Codex structured observation must be an object")
-    return payload
+    usage = parse_codex_jsonl_usage(process.stdout)
+    return payload, usage
 
 
 def parse_args() -> argparse.Namespace:
@@ -377,10 +472,11 @@ def main() -> int:
             json.dumps(schema, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
-        observation = {}
+        observation: dict[str, Any] = {}
+        total_usage: dict[str, int | float] = {}
         for attempt in range(2):
             output_path = temporary_root / f"observation-{attempt + 1}.json"
-            observation = execute_codex(
+            observation, attempt_usage = execute_codex(
                 codex=codex,
                 model=args.model,
                 fixture=fixture,
@@ -389,6 +485,7 @@ def main() -> int:
                 prompt=prompt,
                 timeout=args.timeout,
             )
+            total_usage = merge_usage(total_usage, attempt_usage)
             validate_observation(observation, schema)
             invalid_evidence = evidence_errors(observation, fixture)
             if not invalid_evidence:
@@ -411,6 +508,8 @@ Return the complete JSON observation again. Preserve a finding only when a
 fixture-relative, contiguous line range contains its excerpt byte-for-byte.
 Prefer a one-line excerpt and copy leading indentation exactly.
 """
+    if total_usage:
+        observation["usage"] = total_usage
     print(json.dumps(observation, ensure_ascii=False))
     return 0
 

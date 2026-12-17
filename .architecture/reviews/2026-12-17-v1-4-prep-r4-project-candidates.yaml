@@ -1,0 +1,1218 @@
+schema_version: '1.2'
+review:
+  id: hengmu-20261217-v1-4-prep-r4-project-candidates
+  kind: project
+  workflow: project-architecture
+  subject:
+    id: hengmu
+    name: Hengmu
+    repository: .
+  performed_at: '2026-12-17T02:29:00+00:00'
+  commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+  scope:
+  - .
+  verification_state: candidates
+  reviewers:
+  - architecture-auditor
+  profile: .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-profile.yaml
+  repository_identity: hengmu
+  profile_sha256: 46c234494d08ece566600e573eea4b79be31ab692351e7ea2a775e29168a450a
+  dirty_tree: false
+  rule_packs:
+  - id: plugin-platform
+    version: 1.0.0
+    sha256: 7ae17488df7a78ce1b857d3f842bd51b87de4ec30576fbe250cfa991472b3700
+  - id: project-core
+    version: 1.0.0
+    sha256: b211d548ad5fe367b9dab8416051c43f3a206da81bd2a8e7596cd788ed3f100c
+  - id: test-automation-platform
+    version: 1.0.0
+    sha256: 23efb3c02cd9e4e2ec2cb83d1505b30dd780aff2a9ac7157506b361cb783c5aa
+  scope_manifest:
+  - .
+summary:
+  architecture: 'Hengmu at a2209ab retains its modular 11-module offline Python runtime
+    behind resources/scripts/architecture_tool.py and its nine public Skills while
+    completing v1.4 preparation and adversarial hardening across commits 06c2253,
+    4ca6fc7, 64cc202, 52fbc64, and a2209ab: additive calibrated_severity schema with
+    raw-severity-first validation in effective_finding_severity and fail-closed upward
+    escalation gating (preventing waivers, baselines, and risk acceptances bound only
+    to lower raw severity from suppressing escalated risks while preserving same-tier
+    and downward compatibility), deterministic cross-commit stable_finding_key tracking,
+    a hardened read-only brief command with entry-level .architecture/ containment,
+    _require_contained_file enforcement across all six control-plane files and reviews_dir
+    YAML entries, transactional local parsing of profile.yaml, gate-policy.yaml, risk-acceptances.yaml,
+    and baseline.yaml, fail-closed ADR authority enforcement (authorized_decision_makers
+    = set()) whenever gate-policy.yaml is corrupt, partially invalid, or escapes root,
+    graceful UTF-8/OSError/directory degradation for Markdown and YAML inputs (with
+    _load_yaml_with_digest and file_sha256 wrapping OSError/IsADirectoryError into
+    ArchitectureError and find_latest_review enforcing regular-file checks), unconditional
+    refusal of symlink and directory output targets in write_architecture_brief with
+    case-insensitive (_casefolded_parts/_path_equals_ci/_relative_parts_ci/_path_within_ci
+    + Path.samefile) canonical governance protection covering reviews/evidence/runs/rules,
+    canonical files, and profile-declared protected_files/protected_dirs before default_outputs,
+    OSError-wrapped atomic write with temp-file cleanup returning CLI exit code 2,
+    timezone-enforced timestamp handling, dirty-worktree freshness visibility, expanded
+    test-results dependency closure, aligned docs/roadmap.md ablation pointers, and
+    the materialized slim-arm context manifest matching archive/hengmu-slim-compressed-arm.
+    The deterministic 288-test / 196-subtest suite (484 JUnit testcases), ruff, strict
+    mypy, validate_repository, validate-project, validate-history-anchors, 75% runtime
+    branch coverage, and 97% changed-line coverage relative to ecbc85c all pass. This
+    full source-level reassessment across all 31 rules, 6 critical flows, and 13 selected
+    knowledge entries found no remaining candidate defect supported by the inspected
+    evidence. This is not a verification verdict.'
+  raw_findings: 0
+  confirmed: 0
+  rejected: 0
+  needs_evidence: 0
+coverage:
+- rule_id: PROJECT.BOUNDARY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/architecture_tool.py
+    line_start: 24
+    line_end: 213
+    observation: The compatibility facade re-exports the CLI, validators, providers,
+      decisions, and v1.4 helpers (stable_finding_key, effective_finding_severity,
+      and brief workflows) without embedding business logic.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 532244083f363ff79b3901efa927d31f3a934a12
+  - path: skills/hengmu/SKILL.md
+    line_start: 24
+    line_end: 39
+    observation: The entry router preserves distinct workflow boundaries and routes
+      repository assessment to project-architecture-audit without assuming verification
+      authority.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 19f859ecd6778d7da2b19cfb65d2f2ded5b4f102
+- rule_id: PROJECT.DEPENDENCY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/architecture_tool.py
+    line_start: 24
+    line_end: 213
+    observation: The public facade imports from hengmu_runtime modules in one direction
+      and exposes explicit __all__ entries including the tracking and brief APIs.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 532244083f363ff79b3901efa927d31f3a934a12
+  - path: resources/scripts/hengmu_runtime/foundation.py
+    line_start: 26
+    line_end: 48
+    observation: The compatibility bridge resolves public module overrides for callers
+      and tests while keeping runtime policy independent of delivery frameworks.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 276ad49ceadc848bca55b7848b6b245ed0dcf72a
+- rule_id: PROJECT.COHESION.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/foundation.py
+    line_start: 314
+    line_end: 424
+    observation: Raw-severity-first effective_finding_severity resolution and pure
+      cross-commit stable_finding_key normalization live in foundation.py alongside
+      finding_fingerprint.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 276ad49ceadc848bca55b7848b6b245ed0dcf72a
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 555
+    line_end: 1898
+    observation: Contained-file helpers, transactional brief extraction, ADR trust
+      checks, Markdown rendering, case-insensitive path helpers, root-contained profile
+      path protection, and OSError-safe atomic export writing remain cleanly factored
+      inside workflows.py.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+- rule_id: PROJECT.FRONTEND.001
+  finding_ids: []
+  status: not_applicable
+  reason: The static documentation site does not own business rules or run a governance
+    backend. The authoritative surface under review is the local CLI.
+- rule_id: PROJECT.DATA.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/schemas/finding.schema.json
+    line_start: 47
+    line_end: 53
+    observation: Finding schema adds optional calibrated_severity with the same five-level
+      enum while retaining additionalProperties false and required raw severity.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: b6fcd19777b35f3688974660444123dc01232ae0
+  - path: resources/scripts/hengmu_runtime/foundation.py
+    line_start: 314
+    line_end: 332
+    observation: effective_finding_severity validates raw finding.severity against
+      SEVERITY_ORDER before checking calibrated_severity so invalid base severity
+      cannot be masked.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 276ad49ceadc848bca55b7848b6b245ed0dcf72a
+  - path: resources/scripts/hengmu_runtime/reviews.py
+    line_start: 181
+    line_end: 187
+    observation: Review validation rejects strength findings whose raw severity or
+      effective_finding_severity is not info, preventing severity drift on strength
+      records.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: a5cee74d88a11981696ad3324181f14205733fcd
+  - path: resources/scripts/hengmu_runtime/decisions.py
+    line_start: 1012
+    line_end: 1076
+    observation: Decisions validate their own knowledge selection against declared
+      project facts and profile and require exact snapshot equality.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: ba01773de466c1a401765203a2507d75e40a65ee
+- rule_id: PROJECT.OWNERSHIP.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 1737
+    line_end: 1898
+    observation: _casefolded_parts, _path_equals_ci, _relative_parts_ci, and _path_within_ci
+      enforce cross-platform case-insensitive plus samefile protection over .architecture/{reviews,evidence,runs,rules},
+      canonical governance files, and root-contained _profile_protected_paths before
+      default_outputs; symlinks and directories are unconditionally refused even with
+      --force.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: resources/scripts/hengmu_runtime/cli.py
+    line_start: 616
+    line_end: 641
+    observation: The brief subcommand exposes --force alongside --project, --output,
+      and --format, forwarding force=args.force into write_architecture_brief.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 3dc5c508028679c36f4d08b05a5b3bd5cf5f2b57
+  - path: skills/architecture-finding-verifier/SKILL.md
+    line_start: 74
+    line_end: 107
+    observation: Candidate and verified review ownership remains separated; verifiers
+      write a new verified artifact and preserve the candidate.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 26b5a15eeb9d00946424b4af78581941dc570175
+- rule_id: PROJECT.CONTRACT.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/cli.py
+    line_start: 616
+    line_end: 641
+    observation: The brief subcommand preserves existing CLI contracts and exit code
+      2 error mapping while adding optional --force for explicit non-default overwrites.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 3dc5c508028679c36f4d08b05a5b3bd5cf5f2b57
+  - path: resources/scripts/hengmu_runtime/cli.py
+    line_start: 1364
+    line_end: 1377
+    observation: CLI main catches ArchitectureError and returns exit code 2 consistently
+      for all wrapped filesystem, directory, and governance-guard errors.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 3dc5c508028679c36f4d08b05a5b3bd5cf5f2b57
+  - path: resources/scripts/fingerprint_artifact.py
+    line_start: 33
+    line_end: 61
+    observation: Standalone fingerprint_artifact and CLI fingerprint-artifact emit
+      additive stable_key fields while keeping legacy finding_fingerprint and evidence_fingerprint
+      intact.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: a15e03b348e45809b0e8e4701a8fb840cfbb1521
+  - path: docs/roadmap.md
+    line_start: 71
+    line_end: 77
+    observation: Roadmap v1.4.0 three-arm ablation goal points directly to benchmarks/ablation/slim-arm-context-manifest.yaml
+      matching tag archive/hengmu-slim-compressed-arm.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 7e82afd8ae998984f7853e7daa48ab1085aefb2a
+  - path: benchmarks/ablation/slim-arm-context-manifest.yaml
+    line_start: 1
+    line_end: 134
+    observation: Materializes the three-arm ablation manifest binding benchmarks/ablation/slim-arm/**
+      verbatim from tag archive/hengmu-slim-compressed-arm.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 1dbfa199a0b163c98c77535ed723f103f2f16c2a
+- rule_id: PROJECT.TRANSACTION.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 758
+    line_end: 1004
+    observation: build_architecture_brief parses profile.yaml and gate-policy.yaml
+      into local variables and commits state only in the else branch after full validation,
+      eliminating partial project_meta, path, or waiver pollution on error.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: resources/scripts/hengmu_runtime/control_plane.py
+    line_start: 582
+    line_end: 628
+    observation: Project initialization validates staged templates before atomic rename,
+      and prepare-project-audit reuses valid existing control planes.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8c5053bc18e8b97a0374670b727fae7cac0925bb
+  - path: resources/scripts/hengmu_runtime/reviews.py
+    line_start: 1778
+    line_end: 1815
+    observation: seal_review stages to a temporary file, runs strict validation and
+      Git evidence verification before atomic publish, and cleans up the temporary
+      file in finally.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: a5cee74d88a11981696ad3324181f14205733fcd
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 1881
+    line_end: 1898
+    observation: write_architecture_brief wraps mkdir, tempfile.mkstemp, write_text,
+      and atomic replace in try/except OSError converting failures to ArchitectureError
+      and cleaning up temp_path in finally.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+- rule_id: PROJECT.IDEMPOTENCY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/cli.py
+    line_start: 1342
+    line_end: 1360
+    observation: Running brief without --output writes strictly to stdout with zero
+      filesystem mutation; repeated invocations over the same repository state produce
+      deterministic output.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 3dc5c508028679c36f4d08b05a5b3bd5cf5f2b57
+  - path: tests/test_v14_roadmap_and_brief_prep.py
+    line_start: 1267
+    line_end: 1291
+    observation: Automated test verifies that brief stdout execution leaves the repository
+      file tree completely unchanged.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 4bf047964d00622838eb4cd4464221a65bd315c6
+  - path: tests/test_architecture_tool.py
+    line_start: 3276
+    line_end: 3312
+    observation: Sealing tests confirm refusal of existing destinations, historical
+      in-place replacement, and conflicting Rule Pack sets.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 3b57db9de3521327564f8f2e55c21bcf5c6680d9
+- rule_id: PROJECT.RELIABILITY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/foundation.py
+    line_start: 208
+    line_end: 260
+    observation: _load_yaml_with_digest and file_sha256 catch both FileNotFoundError
+      and OSError (including IsADirectoryError) plus yaml.YAMLError and UnicodeDecodeError,
+      converting filesystem/decode failures into ArchitectureError.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 276ad49ceadc848bca55b7848b6b245ed0dcf72a
+  - path: resources/scripts/hengmu_runtime/reviews.py
+    line_start: 1088
+    line_end: 1108
+    observation: find_latest_review enforces require_within_root, explicit is_file()
+      regular-file validation, and timezone-aware parse_timestamp so directory entries
+      or malformed timestamps raise ArchitectureError (CLI exit 2) instead of crashing.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: a5cee74d88a11981696ad3324181f14205733fcd
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 833
+    line_end: 915
+    observation: build_architecture_brief wraps constraints.md and critical-flows.md
+      containment and UTF-8 reads in try/except (ArchitectureError, UnicodeDecodeError,
+      OSError), recording invalid-artifact gaps instead of crashing.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 1437
+    line_end: 1456
+    observation: build_architecture_brief enforces _require_contained_file on every
+      reviews_dir.glob('*.yaml') entry so directories or directory symlinks degrade
+      cleanly into invalid-artifact unresolved gaps without crashing.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 1863
+    line_end: 1898
+    observation: write_architecture_brief rejects directory targets explicitly and
+      wraps parent directory creation, mkstemp, write, and replace OSError (file parent,
+      file-symlink parent, symlink loop) into ArchitectureError with temp-file cleanup.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 635
+    line_end: 706
+    observation: Provider execution retains explicit timeouts, isolated cache roots,
+      and strict JUnit/SARIF semantic failure evaluation.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+- rule_id: PROJECT.STATE.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/reviews.py
+    line_start: 803
+    line_end: 893
+    observation: Verified reviews must bind an exact candidate snapshot, review ID,
+      SHA-256, finding ID set, and semantic fingerprints; calibrated_severity changes
+      remain permitted during independent verification without mutating candidate
+      semantics.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: a5cee74d88a11981696ad3324181f14205733fcd
+  - path: resources/scripts/hengmu_runtime/reviews.py
+    line_start: 1302
+    line_end: 1445
+    observation: review_diff tracks calibrated_severity transitions and correlates
+      renamed findings across commits via stable_finding_key without altering finding
+      lifecycle states.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: a5cee74d88a11981696ad3324181f14205733fcd
+  - path: resources/scripts/hengmu_runtime/decisions.py
+    line_start: 593
+    line_end: 660
+    observation: Design Brief approval still requires authorized signers, matching
+      signatures, and repository-contained evidence digests.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: ba01773de466c1a401765203a2507d75e40a65ee
+- rule_id: PROJECT.SECURITY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/gate.py
+    line_start: 776
+    line_end: 919
+    observation: gate_from_config computes severity_escalated = SEVERITY_ORDER[effective_severity]
+      > SEVERITY_ORDER[raw_severity] and fails closed when upward calibrated_severity
+      escalation encounters waivers, baselines, or risk acceptances bound only to
+      lower raw severity, while preserving backward compatibility for same-tier and
+      downward recalibrations.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: b0f5bd1e888fa8d7beb40148794478556e1e472f
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 612
+    line_end: 730
+    observation: _require_contained_file and entry-level require_within_root on .architecture
+      abort immediately on out-of-root symlinks before reading any control-plane file.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 917
+    line_end: 1004
+    observation: When gate-policy.yaml exists or is a symlink and fails containment,
+      parsing, or validation, build_architecture_brief sets authorized_decision_makers
+      = set() (fail-closed) so no accepted ADR can enter active_decisions or trigger
+      supersedes.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 1737
+    line_end: 1898
+    observation: Case-insensitive path guards (_casefolded_parts, _path_equals_ci,
+      _relative_parts_ci, _path_within_ci + Path.samefile) and root-contained _profile_protected_paths
+      prevent brief writes from bypassing canonical governance protection via mixed-case
+      paths, hardlinks, in-repo directory symlinks, or .architecture symlinks even
+      with --force.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 47
+    line_end: 132
+    observation: Provider command validation continues to reject shell entry points,
+      installers, and non-offline wrappers prior to execution.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+- rule_id: PROJECT.PRIVACY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/run_test_evidence.py
+    line_start: 11
+    line_end: 35
+    observation: The deterministic test wrapper refuses existing outputs, strips local
+      hostname attributes from JUnit XML before provider hashing, and propagates pytest
+      exit codes.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 95614f71080159b8a3248f6c2cbabcf1cf256737
+  - path: tests/test_evidence_provider_catalog.py
+    line_start: 31
+    line_end: 46
+    observation: Redaction tests confirm hostname removal while preserving failure
+      counts and messages.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 3a13d8fd6a96118c433a129d97093d087ec83d6c
+- rule_id: PROJECT.OBSERVABILITY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 645
+    line_end: 675
+    observation: build_architecture_brief invokes git_is_clean(root), exposes freshness.dirty_tree
+      as a boolean, and appends an explicit dirty-worktree unresolved gap whenever
+      uncommitted working-tree changes exist.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 1285
+    line_end: 1350
+    observation: Freshness reports dirty-worktree when HEAD matches latest_review_commit
+      on a dirty tree, preserves stale-commit with dirty_tree true when already stale,
+      and avoids duplicate unknown-evidence gaps.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 1580
+    line_end: 1620
+    observation: render_architecture_brief_markdown renders explicit worktree clean/dirty
+      state in the Freshness header and surfaces dirty-worktree entries under Unresolved
+      Gaps.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+- rule_id: PROJECT.CONFIG.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: .architecture/gate-policy.yaml
+    line_start: 67
+    line_end: 107
+    observation: Gate policy classifies resources/scripts/architecture_tool.py, resources/scripts/hengmu_runtime/**,
+      and resources/schemas/** under critical, public-contract, and security paths
+      with fresh-review and decision gates enabled.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 5f35bc0969971cfe3089eff0034fcb8b27bfbbc7
+  - path: tests/test_p0_trust_kernel.py
+    line_start: 76
+    line_end: 92
+    observation: Policy path matcher tests verify coverage of facade, gate, review,
+      and nested runtime modules.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 88302b20de1f1bf389f7011a299c4261366cb3fc
+- rule_id: PROJECT.PERFORMANCE.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/foundation.py
+    line_start: 181
+    line_end: 251
+    observation: YAML parsing retains CSafeLoader and bounded content-addressed deepcopy
+      caching for validation hot paths.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 276ad49ceadc848bca55b7848b6b245ed0dcf72a
+  - path: resources/scripts/hengmu_runtime/foundation.py
+    line_start: 673
+    line_end: 732
+    observation: git_blobs_bytes retains hardened batched git cat-file --batch reading
+      with OID, blob type, framing, and control-character checks.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 276ad49ceadc848bca55b7848b6b245ed0dcf72a
+  - path: resources/scripts/hengmu_runtime/gate.py
+    line_start: 150
+    line_end: 267
+    observation: completed_required_reviews retains timezone-aware pre-filtering and
+      newest-first validation short-circuiting.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: b0f5bd1e888fa8d7beb40148794478556e1e472f
+- rule_id: PROJECT.TEST.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: tests/test_v14_roadmap_and_brief_prep.py
+    line_start: 477
+    line_end: 759
+    observation: Regression tests prove upward calibrated_severity escalation blocks
+      waivers, baselines, and risk acceptances while same-tier and downward calibrations
+      preserve historical compatibility.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 4bf047964d00622838eb4cd4464221a65bd315c6
+  - path: tests/test_v14_roadmap_and_brief_prep.py
+    line_start: 1826
+    line_end: 2415
+    observation: Adversarial probe regression tests prove zero external leakage across
+      .architecture and all six control-plane symlinks (Probes 1/1B/1C/3/4/7), transactional
+      rejection of partial profile.yaml pollution (Probe 17), unconditional symlink
+      write refusal and non-resolved default_outputs (Probes 5A/5B), in-repo .architecture
+      symlink governance protection (Probe 6), root-contained _profile_protected_paths
+      (Probe 18), fail-closed ADR trust on corrupt or escaping gate-policy.yaml (Probe
+      10), and non-UTF-8 Markdown/YAML graceful degradation (Probe 8).
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 4bf047964d00622838eb4cd4464221a65bd315c6
+  - path: tests/test_v14_roadmap_and_brief_prep.py
+    line_start: 2416
+    line_end: 2779
+    observation: Regression tests verify cross-platform case-insensitive governance
+      write guards across mixed-case dirs/files, custom profile paths, hardlinks,
+      in-repo directory symlinks, and .architecture -> REAL-ARCH symlinks with CLI
+      exit code 2 and zero file mutation, plus OSError/IsADirectoryError handling
+      for directory YAML entries, directory targets, file/symlink parents, symlink
+      loops, and atomic temp-file cleanup.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 4bf047964d00622838eb4cd4464221a65bd315c6
+  - path: tests/test_behavior_benchmark.py
+    line_start: 641
+    line_end: 800
+    observation: Ablation tests verify pinned SHA-256 digests of all 8 materialized
+      slim-arm files, context budget invariants, and end-to-end benchmark-score provenance
+      validation.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: f3a382bfa1ffc5dc24c73f01be7c03a34fd99fa5
+- rule_id: PROJECT.DEPLOY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/package_plugin.py
+    line_start: 38
+    line_end: 47
+    observation: Runtime allowlist includes only COMMON_RUNTIME_FILES, resources/,
+      and skills/, excluding benchmarks/ablation/slim-arm/** and docs/roadmap.md from
+      shipped plugin archives.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 2f9a23f6aea9d2b2fa157f1833e18c4ee93b3640
+  - path: scripts/package_plugin.py
+    line_start: 168
+    line_end: 219
+    observation: Both Codex and Agent Plugins archives build deterministically with
+      fixed ZIP metadata, symlink refusal, and cache exclusion.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 2f9a23f6aea9d2b2fa157f1833e18c4ee93b3640
+  - path: .github/workflows/ci.yml
+    line_start: 55
+    line_end: 185
+    observation: CI retains deduplicated static/validation/gate/SBOM steps on Ubuntu
+      Python 3.13, full push/tag matrix coverage, and cross-OS smoke checks.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 031171b2764484633b30b090b9ebf38f84defd67
+- rule_id: PROJECT.CHANGE.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/schemas/finding.schema.json
+    line_start: 47
+    line_end: 53
+    observation: calibrated_severity is purely additive and optional in finding.schema.json,
+      preserving readability and validation of all legacy 1.0/1.1/1.2 reviews.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: b6fcd19777b35f3688974660444123dc01232ae0
+  - path: tests/test_v14_roadmap_and_brief_prep.py
+    line_start: 293
+    line_end: 318
+    observation: Regression test verifies all historical verified reviews in .architecture/reviews/
+      still validate and produce identical finding_fingerprint digests with or without
+      calibrated_severity.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 4bf047964d00622838eb4cd4464221a65bd315c6
+  - path: resources/scripts/hengmu_runtime/gate.py
+    line_start: 610
+    line_end: 667
+    observation: Diff-aware change classification continues to detect critical, security,
+      and public-contract path edits between base commit, reviewed commit, and HEAD.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: b0f5bd1e888fa8d7beb40148794478556e1e472f
+- rule_id: PROJECT.DEBT.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/foundation.py
+    line_start: 26
+    line_end: 48
+    observation: The compatibility bridge stays bounded to facade override resolution;
+      no circular dependencies or global mutable state were introduced by v1.4 prep
+      or adversarial hardening changes.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 276ad49ceadc848bca55b7848b6b245ed0dcf72a
+  - path: resources/scripts/artifact_types.py
+    line_start: 1
+    line_end: 35
+    observation: Finding TypedDict adds calibrated_severity as NotRequired[str], keeping
+      strict mypy typing aligned with finding.schema.json.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: f31229ec05209f52592d4c23a7651912c2c3ff0f
+- rule_id: PROJECT.DESIGN.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: docs/roadmap.md
+    line_start: 43
+    line_end: 59
+    observation: Roadmap codifies a minimal file-level handoff boundary (.architecture/brief.md)
+      with Rootloom rather than adding cross-tool orchestration or an MCP server.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 7e82afd8ae998984f7853e7daa48ab1085aefb2a
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 555
+    line_end: 675
+    observation: Brief extraction, containment helpers, and trust checks reuse existing
+      YAML/schema validators and Git helpers without introducing external dependencies,
+      daemons, or network access.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+- rule_id: PLUGIN.MANIFEST.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: .codex-plugin/plugin.json
+    line_start: 1
+    line_end: 32
+    observation: Native 1.3.0 manifest remains intact with matching plugin identity,
+      ./skills/ entry point, and declared capabilities.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 5ab17a3bd2cdf9b82846110d5b77b4431afacc7c
+  - path: plugin.json
+    line_start: 1
+    line_end: 25
+    observation: Portable manifest matches native name, repository, version, and license
+      fields without identity drift.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 1099ce905884cd1cdc41f84e0b2fb02b3c52b523
+  - path: tests/test_package_plugin.py
+    line_start: 125
+    line_end: 225
+    observation: Negative packaging tests guard against missing native provenance,
+      unsafe archive paths, and cross-manifest identity drift.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: cd5150554a44f429167b311efe962ebd4c6e5e1c
+- rule_id: PLUGIN.AUTHORITY.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: skills/architecture-finding-verifier/SKILL.md
+    line_start: 74
+    line_end: 107
+    observation: Verification authority remains separated from audit and routing Skills;
+      no new host capability grants were added.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 26b5a15eeb9d00946424b4af78581941dc570175
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 47
+    line_end: 132
+    observation: Non-shell provider command validation continues to enforce least-authority
+      command restrictions.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+- rule_id: PLUGIN.ISOLATION.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 635
+    line_end: 706
+    observation: Provider subprocess execution retains allowlisted environment variables,
+      isolated temporary cache directories, and bounded timeouts.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+  - path: tests/test_p0_trust_kernel.py
+    line_start: 164
+    line_end: 229
+    observation: Negative trust-kernel tests verify fail-closed provider result parsing
+      for failing, zero-test, all-skipped, and malformed reports.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 88302b20de1f1bf389f7011a299c4261366cb3fc
+- rule_id: PLUGIN.LIFECYCLE.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/package_plugin.py
+    line_start: 168
+    line_end: 219
+    observation: Packaging maintains reproducible dual-format archive assembly without
+      leaking benchmark ablation files into runtime packages.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 2f9a23f6aea9d2b2fa157f1833e18c4ee93b3640
+  - path: scripts/publish_release.py
+    line_start: 174
+    line_end: 263
+    observation: Release draft preparation and immutable publication remain distinct
+      fail-closed phases.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8af34086bba8805cb7748f00ba20e3d99878412d
+- rule_id: PLUGIN.SUPPLYCHAIN.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: .github/workflows/release.yml
+    line_start: 121
+    line_end: 166
+    observation: Tag release workflow verifies checksums, binds provenance and SPDX
+      SBOM attestations, and prepares drafts without publishing.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: f5a67f31621a07c9d6956179aab285ba1f182dca
+  - path: tests/test_supply_chain.py
+    line_start: 211
+    line_end: 288
+    observation: Supply-chain tests cross-check archive inventory, SHA-256 checksums,
+      and SBOM records against tampering.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: c189fcaefd62fcc8f9c3311fd522fe040a8e26b7
+- rule_id: TESTPLATFORM.RUN.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 635
+    line_end: 706
+    observation: Provider runs record immutable run IDs, commit before/after, dirty-tree
+      flags before/after, timeouts, and terminal exit outcomes.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 1026
+    line_end: 1084
+    observation: Replay validation recalculates pass status from exit code and structured
+      output while rejecting dirty trees or moved HEAD.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+- rule_id: TESTPLATFORM.ISOLATION.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 47
+    line_end: 132
+    observation: Command validation refuses shells, package installers, and networked
+      wrappers prior to subprocess execution.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 635
+    line_end: 706
+    observation: Isolated temporary cache paths and allowlisted environment variables
+      bound test provider subprocesses.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+- rule_id: TESTPLATFORM.EVIDENCE.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: .architecture/evidence-providers.yaml
+    line_start: 60
+    line_end: 95
+    observation: test-results dependency_inputs closure binds benchmarks/ablation/slim-arm-context-manifest.yaml,
+      benchmarks/ablation/slim-arm/**, benchmarks/ablation/context-manifest.yaml,
+      benchmarks/ablation/skills/**, benchmarks/ablation/tool-description.md, benchmarks/ground-truth.yaml,
+      docs/roadmap.md, skills/**, .codex-plugin/plugin.json, and plugin.json alongside
+      runtime, scripts, fixtures, and tests.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 2332cbe6041eb4e4bd4fe08528c65a059adee0bc
+  - path: scripts/run_test_evidence.py
+    line_start: 11
+    line_end: 35
+    observation: Captures JUnit XML, redacts local hostname attributes prior to hashing,
+      and preserves pytest exit status.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 95614f71080159b8a3248f6c2cbabcf1cf256737
+- rule_id: TESTPLATFORM.SCHEDULE.001
+  finding_ids: []
+  status: not_applicable
+  reason: One project-local bounded subprocess runs at a time per invocation. No distributed
+    tenant queue, capacity allocator, or worker lease exists.
+- rule_id: TESTPLATFORM.FLAKE.001
+  finding_ids: []
+  status: assessed
+  evidence:
+  - path: scripts/run_test_evidence.py
+    line_start: 11
+    line_end: 35
+    observation: Runs pytest once with no hidden retries and preserves exit codes.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 95614f71080159b8a3248f6c2cbabcf1cf256737
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 322
+    line_end: 435
+    observation: Failing JUnit counts, errors, zero executed cases, all-skipped runs,
+      and unsuccessful SARIF invocations cannot pass validation.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+findings: []
+evidence_sources:
+- .architecture/constraints.md
+- .architecture/critical-flows.md
+- .architecture/evidence-providers.yaml
+- .architecture/evidence/test-results-20261217t022701795615z-a2209abf479a.yaml
+- .architecture/gate-policy.yaml
+- .architecture/profile.yaml
+- .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-knowledge-context.yaml
+- .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-knowledge-selection.yaml
+- .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-profile.yaml
+- .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-repository-facts.yaml
+- .codex-plugin/plugin.json
+- .github/workflows/ci.yml
+- .github/workflows/release.yml
+- benchmarks/ablation/context-manifest.yaml
+- benchmarks/ablation/slim-arm-context-manifest.yaml
+- benchmarks/ablation/slim-arm/resources/references/audit-run.md
+- benchmarks/ablation/slim-arm/resources/references/knowledge-contract.md
+- benchmarks/ablation/slim-arm/resources/references/review-contract.md
+- benchmarks/ablation/slim-arm/skills/ai-agent-architecture-audit/SKILL.md
+- benchmarks/ablation/slim-arm/skills/architecture-finding-verifier/SKILL.md
+- benchmarks/ablation/slim-arm/skills/architecture-solution-advisor/SKILL.md
+- benchmarks/ablation/slim-arm/skills/architecture-solution-advisor/references/decision-artifact-workflow.md
+- benchmarks/ablation/slim-arm/skills/project-architecture-audit/SKILL.md
+- docs/roadmap.md
+- plugin.json
+- requirements-runtime.lock
+- requirements.txt
+- resources/schemas/architecture-decision.schema.json
+- resources/schemas/finding.schema.json
+- resources/schemas/review.schema.json
+- resources/scripts/architecture_tool.py
+- resources/scripts/artifact_types.py
+- resources/scripts/build_project_profile.py
+- resources/scripts/fingerprint_artifact.py
+- resources/scripts/hengmu_runtime/benchmark.py
+- resources/scripts/hengmu_runtime/cli.py
+- resources/scripts/hengmu_runtime/control_plane.py
+- resources/scripts/hengmu_runtime/decisions.py
+- resources/scripts/hengmu_runtime/foundation.py
+- resources/scripts/hengmu_runtime/gate.py
+- resources/scripts/hengmu_runtime/providers.py
+- resources/scripts/hengmu_runtime/reviews.py
+- resources/scripts/hengmu_runtime/selector_provenance.py
+- resources/scripts/hengmu_runtime/workflows.py
+- resources/scripts/inspect_repository.py
+- resources/scripts/select_knowledge.py
+- scripts/codex_benchmark_adapter.py
+- scripts/package_plugin.py
+- scripts/publish_release.py
+- scripts/run_behavior_benchmark.py
+- scripts/run_test_evidence.py
+- scripts/score_realistic_benchmark.py
+- scripts/validate_repository.py
+- skills/architecture-finding-verifier/SKILL.md
+- skills/hengmu/SKILL.md
+- tests/test_architecture_tool.py
+- tests/test_behavior_benchmark.py
+- tests/test_ci_gate.py
+- tests/test_codex_benchmark_adapter.py
+- tests/test_constrained_target_architecture.py
+- tests/test_evidence_provider_catalog.py
+- tests/test_p0_trust_kernel.py
+- tests/test_p1_workflows.py
+- tests/test_package_plugin.py
+- tests/test_realistic_benchmark.py
+- tests/test_supply_chain.py
+- tests/test_target_architecture.py
+- tests/test_v14_roadmap_and_brief_prep.py
+limitations:
+- All 31 rules across all three Rule Packs and all 6 critical flows were reassessed
+  directly at a2209ab after remediation of the two defects surfaced during r3 independent
+  verification at 52fbc64 (case-insensitive governance path bypass in write_architecture_brief
+  and uncaught OSError/IsADirectoryError exit-code-1 crashes).
+- The deterministic test-results provider executed 288 tests and 196 subtests (484
+  JUnit testcases) on macOS with Python 3.13.0; clean requirements-runtime.lock behavior
+  without optional rfc3339-validator was exercised in pytest via FormatChecker mocking.
+- Minor non-architectural parsing edge cases not promoted to candidate findings include
+  _normalize_tracking_path using rsplit(':', 1) on file:line:col locations and _parse_constraints_markdown
+  not tracking fenced code blocks.
+- No hosted multi-OS GitHub Actions run, tag release attestation, or live three-arm
+  LLM ablation benchmark trial was executed in this offline Stage A audit.
+coverage_complete: true
+repository_facts:
+  path: .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-repository-facts.yaml
+  sha256: 8be62daecf3b0662dd5376c9d954caf4f8833259a438d239537d03479e0faadf
+knowledge_selection:
+  path: .architecture/reviews/inputs/2026-12-17-v1-4-prep-r4-knowledge-selection.yaml
+  sha256: dd4f75b27dbee6e2835e990f40ad83c6cbda7c414ab1cb80103aa28124fd3c2f
+selected_knowledge:
+- id: foundation.data-ownership
+  version: 1.0.0
+  sha256: 260f240ec9782f5a42a68481652912532cfcd6a0b07fdc5366d44388cc3d0204
+- id: foundation.evidence-reasoning
+  version: 1.0.0
+  sha256: e3c370e04b8a9be5e64ea0d107281043652b1cdba3393fb61b57efd77262650f
+- id: foundation.proportional-design
+  version: 1.0.0
+  sha256: ccfa63d523fab3503c47dbf73fc7a9ae85c7fc516856bcf422322c0d92a409df
+- id: foundation.quality-attributes
+  version: 1.0.0
+  sha256: 50d92ab7563d70605408ba4592d9445f79f6eb0cecb50195471b56e42418b680
+- id: foundation.system-boundaries
+  version: 1.0.0
+  sha256: a326964ec74303e0f08f3e7207e4836a0ff04c93c7f8516e6190b47925ec06db
+- id: domain.plugin-platform
+  version: 1.0.0
+  sha256: 94f290a401f859deb04fb7d109591273d27da3937330075c07d947559562529a
+- id: domain.test-automation-platform
+  version: 1.0.0
+  sha256: 6b6c0766f5f0f53a7fa18139d94ee5ad8a5d8f4ed6fe941ac22f52d01d81b058
+- id: decision.integration-style-selection
+  version: 1.0.0
+  sha256: 8f512dcaab1da2ca17e8768339b5dfa2d5bf2d92d0771c3f88316fa78837c17f
+- id: migration.sync-to-event-integration
+  version: 1.0.0
+  sha256: 5a74a79f30232192cd9cbb16885785f739144e252ba3677ae7906c2edda78cad
+- id: pattern.idempotency-key
+  version: 1.0.0
+  sha256: 468592aed0baefffd8c287cee02e55c557671a810576633c833375e387822e1a
+- id: pattern.materialized-view
+  version: 2.0.0
+  sha256: 4a50e9b46004f2eb68e8b5123da1d77653aea169f3fa6870447a374d30d57fdf
+- id: decision.cache-strategy
+  version: 2.0.0
+  sha256: c6a0df6a66cc23048d674421c871e0d0dc60742b9e306bfe10433b47892d868d
+- id: decision.database-selection
+  version: 2.0.0
+  sha256: cfe185b25924899c8e275b3f132ee1a816dc0aac613aa6a9699d40b25fd308a0
+critical_flow_coverage:
+- id: plugin-discovery-and-skill-execution
+  status: assessed
+  reason: Both native and portable manifests remain identity-aligned and point to
+    the same nine public Skills; architecture_tool.py cleanly re-exports brief and
+    finding-tracking helpers and CLI brief supports --force with consistent exit-code-2
+    ArchitectureError handling.
+  evidence:
+  - path: .codex-plugin/plugin.json
+    line_start: 1
+    line_end: 32
+    observation: Native 1.3.0 manifest retains plugin identity, ./skills/ entry point,
+      and declared capabilities.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 5ab17a3bd2cdf9b82846110d5b77b4431afacc7c
+  - path: plugin.json
+    line_start: 1
+    line_end: 25
+    observation: Portable manifest matches native name, version, repository, and license
+      fields.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 1099ce905884cd1cdc41f84e0b2fb02b3c52b523
+  - path: skills/hengmu/SKILL.md
+    line_start: 24
+    line_end: 39
+    observation: Router maps assessment requests to project-architecture-audit without
+      merging verification authority.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 19f859ecd6778d7da2b19cfb65d2f2ded5b4f102
+  - path: resources/scripts/architecture_tool.py
+    line_start: 24
+    line_end: 213
+    observation: Public CLI facade exports existing workflows alongside the v1.4 brief
+      and finding-tracking APIs.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 532244083f363ff79b3901efa927d31f3a934a12
+  - path: resources/scripts/hengmu_runtime/cli.py
+    line_start: 616
+    line_end: 641
+    observation: CLI parser registers brief with --project, --output, --format, and
+      --force.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 3dc5c508028679c36f4d08b05a5b3bd5cf5f2b57
+- id: finding-verification-and-policy-enforcement
+  status: assessed
+  reason: 'All v1.4 prep, r2 adversarial, and r3 directory/OSError findings in this
+    flow are resolved at a2209ab: effective_finding_severity validates raw severity
+    first; upward calibrated_severity escalation fails closed against lower-severity
+    waivers/baselines/risk acceptances; _load_yaml_with_digest and file_sha256 convert
+    OSError/IsADirectoryError to ArchitectureError; find_latest_review enforces containment,
+    regular-file validation, and timezone-aware timestamps; build_architecture_brief
+    enforces root containment and regular-file checks across .architecture, all six
+    control-plane files, and reviews_dir YAML entries, parses profile/policy transactionally,
+    fails closed on ADR trust when gate-policy.yaml is corrupt or escapes root, and
+    degrades gracefully on non-UTF-8 and directory inputs; and test-results dependency_inputs
+    covers all test-asserted files.'
+  evidence:
+  - path: resources/scripts/hengmu_runtime/foundation.py
+    line_start: 208
+    line_end: 260
+    observation: _load_yaml_with_digest and file_sha256 catch FileNotFoundError and
+      OSError (including IsADirectoryError) and raise ArchitectureError consistently.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 276ad49ceadc848bca55b7848b6b245ed0dcf72a
+  - path: resources/scripts/hengmu_runtime/foundation.py
+    line_start: 314
+    line_end: 332
+    observation: effective_finding_severity validates raw severity against SEVERITY_ORDER
+      before evaluating calibrated_severity.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 276ad49ceadc848bca55b7848b6b245ed0dcf72a
+  - path: resources/scripts/hengmu_runtime/gate.py
+    line_start: 776
+    line_end: 919
+    observation: Finding gate blocks upward calibrated_severity escalation from inheriting
+      waivers, baselines, or risk acceptances bound only to lower raw severity while
+      preserving same-tier and downward compatibility.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: b0f5bd1e888fa8d7beb40148794478556e1e472f
+  - path: resources/scripts/hengmu_runtime/reviews.py
+    line_start: 1088
+    line_end: 1108
+    observation: find_latest_review enforces require_within_root, explicit is_file()
+      validation, and timezone-aware parse_timestamp.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: a5cee74d88a11981696ad3324181f14205733fcd
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 612
+    line_end: 1004
+    observation: build_architecture_brief enforces root containment on .architecture
+      and every control-plane file, parses profile and gate policy transactionally,
+      fails closed on ADR authorization when policy is corrupt or escapes root, and
+      degrades gracefully on non-UTF-8 Markdown.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 1437
+    line_end: 1456
+    observation: reviews_dir.glob('*.yaml') uses _require_contained_file so directories
+      and directory symlinks degrade into invalid-artifact unresolved gaps without
+      crashing.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: .architecture/evidence-providers.yaml
+    line_start: 60
+    line_end: 95
+    observation: test-results dependency_inputs includes benchmarks/ablation/slim-arm/**,
+      slim-arm-context-manifest.yaml, docs/roadmap.md, skills/**, and plugin manifests.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 2332cbe6041eb4e4bd4fe08528c65a059adee0bc
+  - path: resources/scripts/hengmu_runtime/providers.py
+    line_start: 1026
+    line_end: 1084
+    observation: Provider validation recalculates pass status and rejects dirty state,
+      moved HEAD, or modified dependency inputs.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 0c967f7aff7d6d8d7d7806540c05ee78695c466e
+- id: architecture-knowledge-and-behavior-evaluation
+  status: assessed
+  reason: Selector provenance, fixture role isolation, slim-arm benchmark manifest
+    materialization, roadmap manifest alignment, and test-results dependency closure
+    all pass contract checks at a2209ab.
+  evidence:
+  - path: benchmarks/ablation/slim-arm-context-manifest.yaml
+    line_start: 1
+    line_end: 134
+    observation: Declares paired base, compressed (pinned to archive/hengmu-slim-compressed-arm),
+      and full treatments with identical workflow-required Knowledge.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 1dbfa199a0b163c98c77535ed723f103f2f16c2a
+  - path: docs/roadmap.md
+    line_start: 71
+    line_end: 77
+    observation: Directs operators to benchmarks/ablation/slim-arm-context-manifest.yaml
+      for the pinned archive/hengmu-slim-compressed-arm three-arm ablation.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 7e82afd8ae998984f7853e7daa48ab1085aefb2a
+  - path: tests/test_behavior_benchmark.py
+    line_start: 641
+    line_end: 800
+    observation: Verifies exact SHA-256 digests of all 8 slim-arm files, strictly
+      smaller compressed skill body budget than full, and valid benchmark-score provenance.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: f3a382bfa1ffc5dc24c73f01be7c03a34fd99fa5
+  - path: resources/scripts/hengmu_runtime/selector_provenance.py
+    line_start: 326
+    line_end: 376
+    observation: Selector provenance checks result digests, rejects archived locks
+      when current runtime replay is required, and enforces knowledge freshness by
+      default.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 21720c17395dfe62af6ec87b6f9faaf18788bd9d
+  - path: resources/scripts/inspect_repository.py
+    line_start: 218
+    line_end: 253
+    observation: Benchmark fixtures retain distinct roles and materialized Markdown
+      slim-arm files do not pollute production language or artifact facts.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 968f69a2d6305282675e9672069e29bb85b4720a
+- id: greenfield-architecture-decision
+  status: assessed
+  reason: Greenfield Design Brief initialization and schema 1.3/1.4 Decision validation
+    remain unchanged and fail-closed on missing approvals or mismatched knowledge
+    snapshots.
+  evidence:
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 168
+    line_end: 236
+    observation: Standalone draft Design Briefs default to root without creating partial
+      .architecture/ state, strip approval metadata, and require --force plus draft
+      status before overwrite.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: resources/scripts/hengmu_runtime/decisions.py
+    line_start: 593
+    line_end: 660
+    observation: Design Brief approval enforcement requires authorized signers, matching
+      signatures, and repository-contained evidence hashes.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: ba01773de466c1a401765203a2507d75e40a65ee
+  - path: tests/test_constrained_target_architecture.py
+    line_start: 206
+    line_end: 279
+    observation: Contract tests enforce valid constraints and approved Design Briefs
+      while rejecting drafts or incomplete target decisions.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 20673c4a18014d72bca0d73d0b15f103bb3d63f4
+- id: safe-project-initialization
+  status: assessed
+  reason: Staged atomic project initialization, zero-side-effect brief stdout execution,
+    and hardened brief --output protection (unconditionally refusing symlink and directory
+    targets, enforcing case-insensitive + samefile canonical governance protection
+    over reviews/evidence/runs/rules, canonical files, and profile-declared paths
+    before default_outputs, keeping default_outputs non-symlinked, enforcing root
+    containment in _profile_protected_paths, and wrapping write OSErrors into ArchitectureError
+    with temp-file cleanup) are all verified at a2209ab.
+  evidence:
+  - path: resources/scripts/hengmu_runtime/control_plane.py
+    line_start: 582
+    line_end: 628
+    observation: Staged validation precedes atomic directory rename, and prepare-project-audit
+      reuses existing valid control planes without overwriting.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8c5053bc18e8b97a0374670b727fae7cac0925bb
+  - path: resources/scripts/hengmu_runtime/workflows.py
+    line_start: 1737
+    line_end: 1898
+    observation: Case-insensitive path guards (_casefolded_parts, _path_equals_ci,
+      _relative_parts_ci, _path_within_ci + Path.samefile), root-contained _profile_protected_paths,
+      explicit directory target rejection, non-symlink default_outputs checks, and
+      OSError-wrapped atomic write with temp-file cleanup protect all canonical governance
+      artifacts across case-insensitive and case-sensitive filesystems.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 8b2fea2fb5d74b6f1abb2cd50aa178c5411263a7
+  - path: tests/test_v14_roadmap_and_brief_prep.py
+    line_start: 2099
+    line_end: 2779
+    observation: Regression tests verify Probes 5A/5B, 6, 18, mixed-case governance
+      bypass refusal, hardlink samefile protection, in-repo directory and .architecture
+      symlinks, directory targets, non-directory/symlink-loop parents, and atomic
+      write cleanup with exact CLI exit code 2.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 4bf047964d00622838eb4cd4464221a65bd315c6
+- id: deterministic-release-packaging
+  status: assessed
+  reason: Explicit runtime allowlists exclude benchmarks/ablation/slim-arm/** and
+    docs/roadmap.md while including updated finding.schema.json and hardened runtime
+    modules; deterministic archive assembly and tag release gates remain intact.
+  evidence:
+  - path: scripts/package_plugin.py
+    line_start: 38
+    line_end: 47
+    observation: Runtime package allowlist covers only COMMON_RUNTIME_FILES, resources/,
+      and skills/, keeping benchmark ablation assets out of shipped packages.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 2f9a23f6aea9d2b2fa157f1833e18c4ee93b3640
+  - path: scripts/package_plugin.py
+    line_start: 168
+    line_end: 219
+    observation: Sorted allowlisted files, fixed ZIP metadata, symlink refusal, and
+      cache exclusion preserve byte-for-byte reproducibility across both archive formats.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: 2f9a23f6aea9d2b2fa157f1833e18c4ee93b3640
+  - path: tests/test_package_plugin.py
+    line_start: 33
+    line_end: 124
+    observation: Reproducibility and archive inventory tests cover both Codex and
+      Agent Plugins formats.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: cd5150554a44f429167b311efe962ebd4c6e5e1c
+  - path: .github/workflows/release.yml
+    line_start: 121
+    line_end: 166
+    observation: Release workflow verifies package checksums, binds provenance and
+      SPDX SBOM attestations, and prepares drafts without auto-publishing.
+    commit: a2209abf479a8eb47cab1289198f39a5fc9bc9bc
+    blob_sha: f5a67f31621a07c9d6956179aab285ba1f182dca
+unknowns:
+- Hosted cross-platform GitHub Actions results on Ubuntu, macOS, and Windows runners
+  have not yet run for commits 06c2253, 4ca6fc7, 64cc202, 52fbc64, and a2209ab.
+- Three-arm live model ablation metrics (recall, precision, false-positive rate, over-design
+  rate, token cost) for benchmarks/ablation/slim-arm-context-manifest.yaml remain
+  pending actual benchmark execution.
+tool_evidence:
+- provider_id: test-results
+  run_path: .architecture/evidence/test-results-20261217t022701795615z-a2209abf479a.yaml
+  run_sha256: f1325c968f10abeec10c52e9584709ad4c9e6ae9712c6f7525b559e197098f47

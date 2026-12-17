@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import platform
@@ -17,7 +18,7 @@ from typing import Any
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 
-DEFAULT_SKILL_VERSION = "1.3.0"
+DEFAULT_SKILL_VERSION = "1.4.0"
 TREATMENT_CONDITIONS = ("base", "full", "compressed")
 
 
@@ -408,6 +409,47 @@ def collect_runtime_provenance(
     return records
 
 
+def _discover_sibling_python_imports(
+    root: Path, initial_paths: list[Path]
+) -> list[Path]:
+    """Transitively include sibling .py helper modules imported by command tools."""
+    discovered: list[Path] = []
+    seen: set[Path] = set()
+    queue: list[Path] = list(initial_paths)
+    while queue:
+        current = queue.pop(0).resolve()
+        if current in seen:
+            continue
+        seen.add(current)
+        discovered.append(current)
+        if current.suffix != ".py" or not current.is_file():
+            continue
+        try:
+            tree = ast.parse(current.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError, UnicodeDecodeError):
+            continue
+        imported_modules: list[str] = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imported_modules.extend(
+                    alias.name.split(".")[0] for alias in node.names
+                )
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imported_modules.append(node.module.split(".")[0])
+        for mod_name in sorted(set(imported_modules)):
+            sibling = current.parent / f"{mod_name}.py"
+            if not sibling.is_file():
+                continue
+            try:
+                relative_to_root(root, sibling, "imported helper tool")
+            except ValueError:
+                continue
+            resolved_sibling = sibling.resolve()
+            if resolved_sibling not in seen:
+                queue.append(resolved_sibling)
+    return discovered
+
+
 def collect_provenance(
     *,
     root: Path,
@@ -467,6 +509,7 @@ def collect_provenance(
             except ValueError:
                 continue
             tool_paths.append(candidate.resolve())
+    tool_paths = _discover_sibling_python_imports(root, tool_paths)
     tools = []
     seen_paths: set[str] = set()
     for path in tool_paths:
