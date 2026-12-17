@@ -7,7 +7,61 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-17
+
+### Added
+
+- Add backward-compatible cross-commit Finding tracking (`stable_finding_key`)
+  and optional `calibrated_severity` support in `finding.schema.json`,
+  `fingerprint-artifact`, `review-diff`, `review-bindings`, `render-report`,
+  and layered quality gates while preserving all existing `v1.x`
+  `finding_fingerprint` digests and historical exceptions bit-for-bit.
+  Escalating `calibrated_severity` refuses to inherit waivers, baselines, or
+  risk acceptances bound to a lower raw severity.
+- Add read-only `architecture_tool.py brief --project <dir>` (Markdown and JSON
+  output, optional atomic `--output` export with fail-closed symlink,
+  case-insensitive canonical-governance, and `--force` guards) exporting
+  project metadata, HEAD/review freshness, active decisions, hard constraints,
+  critical flows, active exceptions, and explicit `unknown`/`missing` gaps.
+- Add three-arm slim-arm ablation manifest
+  (`benchmarks/ablation/slim-arm-context-manifest.yaml` referencing
+  `archive/hengmu-slim-compressed-arm`), Codex JSONL telemetry, a read-only
+  anti-leak Claude Code benchmark adapter (`scripts/claude_benchmark_adapter.py`),
+  a dual-backend realistic multi-file benchmark runner
+  (`scripts/run_realistic_benchmark.py`), transitive sibling-import provenance
+  hashing in `scripts/run_behavior_benchmark.py`, and dual-model behavioral
+  evidence (`gpt-6.3-astra` & `claude-sonnet-5-5`: 180 adversarial trials and
+  18 realistic multi-file trials).
+
+### Changed
+
+- Synthesize the four benchmarked public Skills (`project-architecture-audit`,
+  `ai-agent-architecture-audit`, `architecture-finding-verifier`,
+  `architecture-solution-advisor`), cutting Skill body prose by 37.0% vs
+  `1.3.0` (`33,039 -> 20,813` chars) while preserving byte-identical YAML
+  frontmatter, all reference paths, CLI contracts, progressive disclosure,
+  strict role separation, explicit `high` vs `critical` severity calibration,
+  and required `case-study.*` Knowledge citation discipline.
+- Extend `validate_benchmark_provenance` with a fail-closed canonical adapter
+  path allowlist supporting both `codex-benchmark-adapter` and
+  `claude-benchmark-adapter` without breaking historical runs.
+- Update `docs/roadmap.md` to define the decoupled `.architecture/brief.md`
+  handoff boundary and phased post-`1.4.0` acceptance gates.
+
+### Fixed
+
+- Harden `build_architecture_brief`, `write_architecture_brief`, and
+  `find_latest_review` against escaping symlinks, non-regular files,
+  mixed-case canonical governance overwrites, non-UTF-8 inputs, and path
+  resolution `OSError`s so CLI exits fail closed with exit code `2`.
+- Fix Windows CRLF/LF line-ending drift in `tests/test_p0_trust_kernel.py` and
+  directory symlink handling in `tests/test_v14_roadmap_and_brief_prep.py` so
+  all eight multi-OS CI lanes pass cleanly.
+
 ## [1.3.0] - 2026-12-16
+
+Release status: merged to `main` (PR #53) and consolidated into `1.4.0` prior
+to GitHub Release tag publication.
 
 ### Added
 

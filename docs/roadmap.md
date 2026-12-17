@@ -64,38 +64,40 @@ on empirical evidence from earlier phases rather than calendar dates.
 
 ### `v1.4.0` — Behavioral Assurance & Finding Closure
 
-Status: active preparation (next minor release).
+Status: shipped (`2026-12-17`).
 
-Goals:
+Delivered:
 
-- **Three-arm ablation evidence**: run the paired evaluation declared in
+- **Three-arm dual-model ablation & realistic evidence**: executed the paired
+  evaluation declared in
   [benchmarks/ablation/slim-arm-context-manifest.yaml](../benchmarks/ablation/slim-arm-context-manifest.yaml)
-  comparing the bare model (`base`), the compressed Skill arm pinned at tag
-  `archive/hengmu-slim-compressed-arm` (`compressed`), and full Hengmu (`full`).
-  Measure recall, precision, groundedness, token cost, and explicitly include
-  healthy-repository **false-positive rate** and **over-design rate** (see
-  [docs/evaluation.md](evaluation.md)).
-- **Backward-compatible cross-commit Finding tracking**: preserve all existing
+  comparing bare model (`base`), the preserved compressed Skill arm pinned at
+  tag `archive/hengmu-slim-compressed-arm` (`compressed`), and synthesized
+  `v1.4` `full` across `gpt-6.3-astra` and `claude-sonnet-5-5` (180 adversarial
+  trials + 18 realistic multi-file trials; see
+  [1.4.0 dual-model report](../benchmarks/reports/1.4.0-dual-model-ablation-and-realistic.md)
+  and [docs/evaluation.md](evaluation.md)), recording zero false positives and
+  zero over-design on the healthy fixtures alongside explicit remaining recall
+  and severity-calibration gaps.
+- **Data-driven Skill synthesis**: cut body prose across the four benchmarked
+  Skills by 37.0% vs `v1.3.0` (`33,039 -> 20,813` chars) while preserving
+  byte-identical routing frontmatter, reference contracts, role separation,
+  severity calibration, and required `case-study.*` Knowledge citation
+  discipline.
+- **Backward-compatible cross-commit Finding tracking**: preserved all existing
   `v1.x` `finding_fingerprint` digests, historical reviews, waivers, baselines,
   and risk acceptances bit-for-bit while adding a pure deterministic
-  `stable_finding_key` (excluding `severity`, `commit`, and `blob_sha`) and
-  optional `calibrated_severity` support so cross-commit deduplication,
-  `review-diff` correlation, and severity recalibration do not break legacy
-  fingerprints.
-- **Finding closure loop**: close the lifecycle from confirmed Finding to
-  remediation status updates and verified fix/commit back-links across reviews.
-- **Data-driven Knowledge pruning**: trim, merge, or retire Knowledge entries
-  and redundant guidance prose that show no net behavioral lift in the
-  three-arm ablation results rather than keeping unverified context volume.
+  `stable_finding_key` (excluding `severity`, `commit`, and `blob_sha`),
+  optional `calibrated_severity` gating with fail-closed escalation checks,
+  and `review-diff` cross-commit correlation.
+- **Read-only constraint brief foundation**: shipped `architecture_tool.py brief`
+  (Markdown and JSON output with atomic write guards) ahead of `v1.5.0`
+  `.architecture/brief.md` standardization.
 
-Independent acceptance gate:
+Remaining carry-over into `v1.5.0+`:
 
-- published three-arm ablation report with reproducible observations and
-  healthy-repository false-positive/over-design rates;
-- 100% backward compatibility proven against retained historical reviews,
-  waivers, baselines, and schemas;
-- end-to-end tests passing for stable cross-commit tracking, calibrated
-  severity gating, and Finding closure.
+- automated remediation-status back-links across reviews and further pruning of
+  unbenchmarked Knowledge prose guided by follow-up empirical runs.
 
 ### `v1.5.0` — Frictionless Governance & Brief Handoff
 

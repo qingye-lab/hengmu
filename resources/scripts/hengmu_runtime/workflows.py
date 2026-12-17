@@ -1816,11 +1816,15 @@ def write_architecture_brief(
     root = project_root.expanduser().resolve()
     candidate = output_path.expanduser()
     target = candidate if candidate.is_absolute() else root / candidate
-    resolved = require_within_root(root, target, "brief output")
-    if target.is_symlink() or (
-        target.name not in {"", ".", ".."}
-        and (target.parent.resolve() / target.name).is_symlink()
-    ):
+    try:
+        resolved = require_within_root(root, target, "brief output")
+        is_symlink_target = target.is_symlink() or (
+            target.name not in {"", ".", ".."}
+            and (target.parent.resolve() / target.name).is_symlink()
+        )
+    except OSError as exc:
+        raise ArchitectureError(f"Cannot write brief output {target}: {exc}") from exc
+    if is_symlink_target:
         raise ArchitectureError(
             f"Refusing to write brief output through symlink: {target}"
         )

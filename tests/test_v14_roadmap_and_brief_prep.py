@@ -36,12 +36,30 @@ def _git(root: Path, *args: str) -> str:
 
 def _init_git_repo(root: Path) -> str:
     _git(root, "init", "-q")
+    _git(root, "config", "core.autocrlf", "false")
     _git(root, "config", "user.name", "Test User")
     _git(root, "config", "user.email", "test@example.com")
-    (root / "app.py").write_text("def handle():\n    return 'ok'\n", encoding="utf-8")
+    (root / "app.py").write_text(
+        "def handle():\n    return 'ok'\n", encoding="utf-8", newline="\n"
+    )
     _git(root, "add", "app.py")
     _git(root, "commit", "-qm", "Initial commit")
     return _git(root, "rev-parse", "HEAD")
+
+
+def _symlink_or_skip(
+    test_case: unittest.TestCase,
+    link: Path,
+    target: Path | str,
+    *,
+    target_is_directory: bool = False,
+) -> None:
+    try:
+        link.symlink_to(target, target_is_directory=target_is_directory)
+    except OSError as exc:
+        if os.name == "nt" and getattr(exc, "winerror", None) == 1314:
+            test_case.skipTest("Windows environment lacks symlink creation privilege")
+        raise
 
 
 def _sample_finding(
@@ -1552,7 +1570,9 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
             outside_adr["decision"]["supersedes"] = "ADR-LEGIT-001"
             outside_file = outside_dir / "outside-decision.yaml"
             architecture_tool.write_yaml(outside_file, outside_adr)
-            (arch / "reviews" / "2026-12-16-outside-link.yaml").symlink_to(outside_file)
+            _symlink_or_skip(
+                self, arch / "reviews" / "2026-12-16-outside-link.yaml", outside_file
+            )
 
             brief = architecture_tool.build_architecture_brief(
                 self.root, today=date(2026, 12, 16)
@@ -1590,8 +1610,10 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
             outside_review.write_text(
                 ver_path.read_text(encoding="utf-8"), encoding="utf-8"
             )
-            (arch / "reviews" / "2026-12-17-escape-verified.yaml").symlink_to(
-                outside_review
+            _symlink_or_skip(
+                self,
+                arch / "reviews" / "2026-12-17-escape-verified.yaml",
+                outside_review,
             )
             with self.assertRaisesRegex(
                 architecture_tool.ArchitectureError, "escapes configured root"
@@ -1615,7 +1637,12 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
             ext_root.mkdir()
             _init_git_repo(ext_root)
             (ext_root / ".architecture").mkdir()
-            (ext_root / ".architecture" / "reviews").symlink_to(outside_dir)
+            _symlink_or_skip(
+                self,
+                ext_root / ".architecture" / "reviews",
+                outside_dir,
+                target_is_directory=True,
+            )
             brief_symlink_dir = architecture_tool.build_architecture_brief(
                 ext_root, today=date(2026, 12, 16)
             )
@@ -1942,7 +1969,12 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
             repo_dir_link = outside / "repo-arch-symlink"
             repo_dir_link.mkdir()
             _init_git_repo(repo_dir_link)
-            (repo_dir_link / ".architecture").symlink_to(outside_arch)
+            _symlink_or_skip(
+                self,
+                repo_dir_link / ".architecture",
+                outside_arch,
+                target_is_directory=True,
+            )
             brief_dir_link = architecture_tool.build_architecture_brief(
                 repo_dir_link, today=date(2026, 12, 16)
             )
@@ -1996,7 +2028,7 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
                     architecture_tool.init_project(sub_args)
                     target_file = repo_sub / ".architecture" / filename
                     target_file.unlink()
-                    target_file.symlink_to(outside_arch / filename)
+                    _symlink_or_skip(self, target_file, outside_arch / filename)
 
                     brief_file_link = architecture_tool.build_architecture_brief(
                         repo_sub, today=date(2026, 12, 16)
@@ -2020,8 +2052,10 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
             _init_git_repo(repo_nonreg)
             nonreg_arch = repo_nonreg / ".architecture"
             nonreg_arch.mkdir()
-            (nonreg_arch / "constraints.md").symlink_to(
-                nonreg_arch / "does-not-exist.md"
+            _symlink_or_skip(
+                self,
+                nonreg_arch / "constraints.md",
+                nonreg_arch / "does-not-exist.md",
             )
             (nonreg_arch / "reviews").write_text("not a dir\n", encoding="utf-8")
             brief_nonreg = architecture_tool.build_architecture_brief(
@@ -2109,8 +2143,8 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
 
         # Probe 5A: .architecture/brief.md -> ../README.md must refuse write even
         # with --force, and Probe 5B: README.md without --force must still refuse!
-        (arch / "brief.md").symlink_to(Path("..") / "README.md")
-        (arch / "brief.json").symlink_to(Path("..") / "plugin.json")
+        _symlink_or_skip(self, arch / "brief.md", Path("..") / "README.md")
+        _symlink_or_skip(self, arch / "brief.json", Path("..") / "plugin.json")
 
         for force_flag in (False, True):
             with (
@@ -2166,7 +2200,7 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
         real_arch = self.root / "real-arch"
         arch.rename(real_arch)
         (real_arch / "profile.yaml").unlink()
-        arch.symlink_to("real-arch")
+        _symlink_or_skip(self, arch, "real-arch", target_is_directory=True)
         original_constraints = (real_arch / "constraints.md").read_text(
             encoding="utf-8"
         )
@@ -2211,7 +2245,7 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
                 "project:\n  constraints_file: docs/leaked.md\n",
                 encoding="utf-8",
             )
-            (real_arch / "profile.yaml").symlink_to(outside_profile)
+            _symlink_or_skip(self, real_arch / "profile.yaml", outside_profile)
             with (
                 mock.patch.object(
                     runtime_workflows,
@@ -2244,7 +2278,7 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
 
             # Outside .architecture symlink fails closed in both helpers
             arch.unlink()
-            arch.symlink_to(outside_dir)
+            _symlink_or_skip(self, arch, outside_dir, target_is_directory=True)
             with self.assertRaisesRegex(
                 architecture_tool.ArchitectureError, "escapes configured root"
             ):
@@ -2369,7 +2403,7 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
             evil_policy["roles"]["decision_makers"] = ["rogue-actor"]
             architecture_tool.write_yaml(outside_policy, evil_policy)
             policy_path.unlink()
-            policy_path.symlink_to(outside_policy)
+            _symlink_or_skip(self, policy_path, outside_policy)
             brief_symlink = architecture_tool.build_architecture_brief(
                 self.root, today=date(2026, 12, 16)
             )
@@ -2440,8 +2474,11 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
 
         (arch / "runs").mkdir(exist_ok=True)
         (arch / "rules").mkdir(exist_ok=True)
-        (self.root / "dir_link").symlink_to(
-            Path(".architecture") / "REVIEWS", target_is_directory=True
+        _symlink_or_skip(
+            self,
+            self.root / "dir_link",
+            Path(".architecture") / "REVIEWS",
+            target_is_directory=True,
         )
 
         blocked_cases = [
@@ -2574,7 +2611,7 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
         real_arch_upper = self.root / "REAL-ARCH"
         arch.rename(real_arch_upper)
         (real_arch_upper / "profile.yaml").unlink()
-        arch.symlink_to("REAL-ARCH", target_is_directory=True)
+        _symlink_or_skip(self, arch, "REAL-ARCH", target_is_directory=True)
         for rel_target in (
             "real-arch/constraints.md",
             "REAL-ARCH/CONSTRAINTS.MD",
@@ -2623,7 +2660,12 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
         (reviews_dir / "nested.yaml").mkdir()
         sub_dir = reviews_dir / "inputs"
         sub_dir.mkdir(exist_ok=True)
-        (reviews_dir / "sub-link.yaml").symlink_to(sub_dir, target_is_directory=True)
+        _symlink_or_skip(
+            self,
+            reviews_dir / "sub-link.yaml",
+            sub_dir,
+            target_is_directory=True,
+        )
 
         # Read-only brief degrades gracefully (CLI exit 0) with invalid-artifact gaps
         brief_with_dirs = architecture_tool.build_architecture_brief(
@@ -2692,9 +2734,9 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
         (self.root / "plain_file").write_text("regular file\n", encoding="utf-8")
         readme = self.root / "README.md"
         readme.write_text("# README\n", encoding="utf-8")
-        (self.root / "link_to_readme").symlink_to(readme)
-        (self.root / "loop_a").symlink_to(self.root / "loop_b")
-        (self.root / "loop_b").symlink_to(self.root / "loop_a")
+        _symlink_or_skip(self, self.root / "link_to_readme", readme)
+        _symlink_or_skip(self, self.root / "loop_a", self.root / "loop_b")
+        _symlink_or_skip(self, self.root / "loop_b", self.root / "loop_a")
 
         bad_outputs = [
             (".architecture/brief.md", "directory"),
@@ -2757,7 +2799,25 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
             self.assertEqual(proc_bad.returncode, 2)
             self.assertNotIn("Traceback", proc_bad.stderr)
 
-        # 5. Atomic write OSError during replace cleans up the temporary file
+        # 5. Resolution-phase OSError (e.g., symlink loop on Windows) wraps cleanly
+        with (
+            mock.patch.object(
+                runtime_workflows,
+                "require_within_root",
+                side_effect=OSError("simulated symlink loop during resolve"),
+            ),
+            self.assertRaisesRegex(
+                architecture_tool.ArchitectureError, "Cannot write brief output"
+            ),
+        ):
+            architecture_tool.write_architecture_brief(
+                self.root,
+                Path("docs/resolve-fail.md"),
+                "# Brief\n",
+                output_format="markdown",
+            )
+
+        # 6. Atomic write OSError during replace cleans up the temporary file
         (arch / "brief.md").rmdir()
         docs_dir = self.root / "docs"
         docs_dir.mkdir(exist_ok=True)

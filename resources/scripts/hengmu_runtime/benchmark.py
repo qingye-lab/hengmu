@@ -490,9 +490,7 @@ def validate_benchmark_provenance(
         "codex-benchmark-adapter": "scripts/codex_benchmark_adapter.py",
         "claude-benchmark-adapter": "scripts/claude_benchmark_adapter.py",
     }
-    adapter_tools = [
-        item for item in tools if item["id"] in allowed_adapter_paths
-    ]
+    adapter_tools = [item for item in tools if item["id"] in allowed_adapter_paths]
     if not adapter_tools:
         raise ArchitectureError(
             "Benchmark provenance is missing a recognized benchmark adapter "

@@ -903,9 +903,7 @@ class BehaviorBenchmarkTests(unittest.TestCase):
                 yaml.safe_dump(result, sort_keys=False, allow_unicode=True),
                 encoding="utf-8",
             )
-            with self.assertRaisesRegex(
-                ArchitectureError, "adapter path mismatch"
-            ):
+            with self.assertRaisesRegex(ArchitectureError, "adapter path mismatch"):
                 runtime_benchmark.score_benchmark(
                     ROOT / "benchmarks" / "ground-truth.yaml",
                     spoofed,

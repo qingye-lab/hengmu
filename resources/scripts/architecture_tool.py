@@ -209,7 +209,7 @@ from select_knowledge import (
 )
 
 # Keep top-level literal for static version contract validation.
-TOOL_VERSION = "1.3.0"
+TOOL_VERSION = "1.4.0"
 
 __all__ = [
     "BENCHMARK_TREATMENT_CONDITIONS",

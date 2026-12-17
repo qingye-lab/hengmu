@@ -26,6 +26,10 @@ class P0TrustKernelTests(unittest.TestCase):
         self.root = Path(self.tempdir.name).resolve()
         subprocess.run(["git", "-C", str(self.root), "init", "-q"], check=True)
         subprocess.run(
+            ["git", "-C", str(self.root), "config", "core.autocrlf", "false"],
+            check=True,
+        )
+        subprocess.run(
             ["git", "-C", str(self.root), "config", "user.name", "Test User"],
             check=True,
         )
@@ -33,7 +37,9 @@ class P0TrustKernelTests(unittest.TestCase):
             ["git", "-C", str(self.root), "config", "user.email", "test@example.com"],
             check=True,
         )
-        (self.root / "README.md").write_text("# Test repo\n", encoding="utf-8")
+        (self.root / "README.md").write_text(
+            "# Test repo\n", encoding="utf-8", newline="\n"
+        )
         subprocess.run(["git", "-C", str(self.root), "add", "README.md"], check=True)
         subprocess.run(
             ["git", "-C", str(self.root), "commit", "-qm", "Initial commit"],
@@ -383,18 +389,18 @@ class P0TrustKernelTests(unittest.TestCase):
         tree = self.root / "resources" / "knowledge"
         tree.mkdir(parents=True)
         entry = tree / "entry.md"
-        entry.write_text("original\n", encoding="utf-8")
+        entry.write_text("original\n", encoding="utf-8", newline="\n")
         removed = tree / "old.md"
-        removed.write_text("original\n", encoding="utf-8")
+        removed.write_text("original\n", encoding="utf-8", newline="\n")
         subprocess.run(["git", "-C", str(self.root), "add", "."], check=True)
         subprocess.run(
             ["git", "-C", str(self.root), "commit", "-qm", "Anchor"], check=True
         )
         commit = architecture_tool.current_git_commit(self.root)
         self.assertEqual(select_knowledge.knowledge_anchor_drift(self.root, commit), [])
-        entry.write_text("changed\n", encoding="utf-8")
+        entry.write_text("changed\n", encoding="utf-8", newline="\n")
         removed.unlink()
-        (tree / "new.md").write_text("new\n", encoding="utf-8")
+        (tree / "new.md").write_text("new\n", encoding="utf-8", newline="\n")
         self.assertEqual(
             architecture_tool.verify_selector_source_inputs(
                 self.root, {"commit": commit}
@@ -413,9 +419,10 @@ class P0TrustKernelTests(unittest.TestCase):
         manifest_path.write_text(
             json.dumps({"name": "anchor-drift", "version": "1.0.0"}),
             encoding="utf-8",
+            newline="\n",
         )
         lock_path = self.root / "requirements-runtime.lock"
-        lock_path.write_text("PyYAML==6.0.3\n", encoding="utf-8")
+        lock_path.write_text("PyYAML==6.0.3\n", encoding="utf-8", newline="\n")
         subprocess.run(["git", "-C", str(self.root), "add", "."], check=True)
         subprocess.run(
             ["git", "-C", str(self.root), "commit", "-qm", "Anchor commit"],
@@ -433,7 +440,7 @@ class P0TrustKernelTests(unittest.TestCase):
         )
         self.assertEqual(drifted_before, [])
 
-        lock_path.write_text("PyYAML==6.0.4\n", encoding="utf-8")
+        lock_path.write_text("PyYAML==6.0.4\n", encoding="utf-8", newline="\n")
         drifted_after = architecture_tool.verify_selector_source_inputs(
             self.root, selector_source
         )
