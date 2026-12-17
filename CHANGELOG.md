@@ -13,14 +13,16 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 - Preserve configured repo-relative POSIX artifact subjects (`constraints.md`,
   `critical-flows.md`, `risk-acceptances.yaml`, `reviews/`) in
-  `build_architecture_brief` even when `Path.resolve()` stops on an in-root
-  symlink loop partner (as observed on Windows Python 3.14), preventing
-  symlink partner names from leaking into `unresolved_gaps[*].subject`.
+  `build_architecture_brief` when the lexical path resolves to the same target
+  as `resolve_from_root` (including Windows Python 3.14 symlink loops where
+  `Path.resolve()` stops on an in-root loop partner), while falling back to the
+  resolved path when `..` follows a symlink so both `unresolved_gaps[*].subject`
+  and `hard_constraints[*].source` report the true artifact path.
 - Normalize Windows path separators in
   `tests/test_realistic_benchmark.py::test_prompts_enforce_condition_inputs_and_never_leak_ground_truth`
   and pass `target_is_directory=True` for directory symlink loops in
-  `tests/test_v14_roadmap_and_brief_prep.py` so the full 8-lane Linux, macOS,
-  and Windows CI matrix passes across Python 3.11–3.14.
+  `tests/test_v14_roadmap_and_brief_prep.py` for Linux, macOS, and Windows CI
+  parity across Python 3.11–3.14.
 
 ## [1.4.0] - 2026-12-17
 

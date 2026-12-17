@@ -32,6 +32,7 @@ from hengmu_runtime.foundation import (
     parse_timestamp,
     require_within_root,
     resolve_from_root,
+    resolve_path,
     slugify,
     stable_finding_key,
     write_yaml,
@@ -627,14 +628,17 @@ def _require_contained_file(root: Path, candidate: Path, field: str) -> Path:
 def _configured_display_rel(
     root: Path, configured_path: str, resolved_path: Path
 ) -> str:
-    """Return the configured repo-relative POSIX path without symlink targets."""
+    """Return configured repo-relative POSIX path when it resolves to resolved_path."""
     raw = Path(configured_path)
     candidate = raw if raw.is_absolute() else root / raw
     normalized = Path(os.path.normpath(str(candidate)))
     try:
-        return normalized.relative_to(root).as_posix()
-    except ValueError:
-        return resolved_path.relative_to(root).as_posix()
+        rel = normalized.relative_to(root).as_posix()
+        if resolve_path(normalized, "configured path") == resolved_path:
+            return rel
+    except (ValueError, ArchitectureError):
+        pass
+    return resolved_path.relative_to(root).as_posix()
 
 
 def build_architecture_brief(

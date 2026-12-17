@@ -3095,37 +3095,42 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
             architecture_tool.write_yaml(policy_path, policy)
 
             partner_map = {
-                ".architecture/constraints.md": partner_constraints,
-                ".architecture/critical-flows.md": partner_flows,
-                ".architecture/risk-acceptances.yaml": partner_acceptances,
-                ".architecture/reviews": partner_reviews,
+                arch / "constraints.md": partner_constraints,
+                arch / "critical-flows.md": partner_flows,
+                arch / "risk-acceptances.yaml": partner_acceptances,
+                arch / "reviews": partner_reviews,
             }
-            real_resolve_from_root = runtime_workflows.resolve_from_root
+            real_resolve_path = runtime_foundation.resolve_path
 
-            def fake_resolve_from_root(
-                root: Path, configured_path: str, *, allow_outside: bool = False
-            ) -> Path:
-                if configured_path in partner_map:
-                    return partner_map[configured_path]
-                return real_resolve_from_root(
-                    root, configured_path, allow_outside=allow_outside
-                )
+            def fake_resolve_path(path: Path, field: str) -> Path:
+                if path in partner_map:
+                    return partner_map[path]
+                return real_resolve_path(path, field)
 
-            with mock.patch.object(
-                runtime_workflows,
-                "resolve_from_root",
-                side_effect=fake_resolve_from_root,
+            with (
+                mock.patch.object(
+                    runtime_foundation, "resolve_path", side_effect=fake_resolve_path
+                ),
+                mock.patch.object(
+                    runtime_workflows, "resolve_path", side_effect=fake_resolve_path
+                ),
             ):
                 brief = architecture_tool.build_architecture_brief(
                     repo, today=date(2026, 12, 17)
                 )
 
+            expected_subjects = {
+                ".architecture/constraints.md",
+                ".architecture/critical-flows.md",
+                ".architecture/risk-acceptances.yaml",
+                ".architecture/reviews",
+            }
             invalid_subjects = {
                 g["subject"]
                 for g in brief["unresolved_gaps"]
                 if g["kind"] == "invalid-artifact"
             }
-            self.assertTrue(set(partner_map).issubset(invalid_subjects))
+            self.assertTrue(expected_subjects.issubset(invalid_subjects))
             self.assertFalse(
                 any(".partner-" in subj for subj in invalid_subjects),
                 msg=f"Partner path leaked into subjects: {invalid_subjects}",
@@ -3138,6 +3143,36 @@ class V14TrackingAndBriefPrepTests(unittest.TestCase):
                 arch / "constraints.md",
             )
             self.assertEqual(fallback, ".architecture/constraints.md")
+
+            # Verify symlink + `..` traversal attributes the actual target file
+            # read rather than a lexically folded path.
+            docs_dir = repo / "docs"
+            docs_sub = docs_dir / "sub"
+            docs_sub.mkdir(parents=True)
+            real_constraints = docs_dir / "constraints.md"
+            real_constraints.write_text(
+                "# Constraints\n\n## Hard constraints\n\n- Real docs constraint.\n",
+                encoding="utf-8",
+            )
+            _symlink_or_skip(
+                self, arch / "deep", Path("../docs/sub"), target_is_directory=True
+            )
+            profile_path = arch / "profile.yaml"
+            profile = architecture_tool.load_yaml(profile_path)
+            profile["project"]["constraints_file"] = (
+                ".architecture/deep/../constraints.md"
+            )
+            architecture_tool.write_yaml(profile_path, profile)
+            brief_symlink_dotdot = architecture_tool.build_architecture_brief(
+                repo, today=date(2026, 12, 17)
+            )
+            doc_constraints = [
+                item
+                for item in brief_symlink_dotdot["hard_constraints"]
+                if item["text"] == "Real docs constraint."
+            ]
+            self.assertEqual(len(doc_constraints), 1)
+            self.assertEqual(doc_constraints[0]["source"], "docs/constraints.md")
 
     def test_brief_dogfood_repository_and_updated_roadmap_contract(self) -> None:
         brief = architecture_tool.build_architecture_brief(ROOT)
